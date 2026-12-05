@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-05T23:34:45.785Z",
+  "generatedAt": "2026-12-05T23:47:19.642Z",
   "stats": {
     "zones": 33,
     "rooms": 742,
-    "illustratedRooms": 4,
+    "illustratedRooms": 9,
     "objects": 503,
     "mobiles": 106
   },
@@ -1336,7 +1336,7 @@
         "Cold",
         "Outdoors"
       ],
-      "image": null,
+      "image": "/rooms/blizzard68.jpg",
       "artPrompt": "1980s classic fantasy paperback cover oil painting (dramatic snow-swept alpine mountain passes and frozen crags under brooding storm clouds). First-person adventurer view of \"Gate of Sorcerers\" (BLIZZARD zone): You are outside The Gate of Sorcerers. Its mighty pillars tower up around you, shielding you from the worst of the snow that is falling and from some of the icy winds. The ancient arched gateway between the pillars leads north into a wide magically lit passage which disappears into the roots of the earth. You may enter the gate to the north, a lighted inn to the east, or trudge south into the snows. Atmosphere cues: Cold, Outdoors. Rich traditional oil-on-canvas brushwork inspired by Alan Lee, John Howe, Keith Parkinson, Larry Elmore, and subtle Terry Pratchett / Josh Kirby whimsy. Dramatic lighting, painterly depth, no text, no UI, no watermarks."
     },
     {
@@ -3881,7 +3881,7 @@
       "lflags": [
         "Outdoors"
       ],
-      "image": null,
+      "image": "/rooms/valley32.jpg",
       "artPrompt": "1980s classic fantasy paperback cover oil painting (misty Tolkien-inspired primeval valley, ancient trees, sunlit glades and stone bridges). First-person adventurer view of \"End Of Valley\" (VALLEY zone): You are at the southern end of the valley. The trees continue north, east and west from here, but to the south everything ends in a huge black cliff, which soars high up above you at close to vertical for several hundred feet. On its top your eyes seem to catch the flicker of something glittering. A narrow rocky crack leads south down the narrowing gap between the cliffs. Atmosphere cues: Outdoors. Rich traditional oil-on-canvas brushwork inspired by Alan Lee, John Howe, Keith Parkinson, Larry Elmore, and subtle Terry Pratchett / Josh Kirby whimsy. Dramatic lighting, painterly depth, no text, no UI, no watermarks."
     },
     {
@@ -3951,7 +3951,7 @@
       "lflags": [
         "Outdoors"
       ],
-      "image": null,
+      "image": "/rooms/valley62.jpg",
       "artPrompt": "1980s classic fantasy paperback cover oil painting (misty Tolkien-inspired primeval valley, ancient trees, sunlit glades and stone bridges). First-person adventurer view of \"End Of Gap\" (VALLEY zone): You are in a narrow rocky gap, which closes up to the south, ending in a wide arched tunnel, with a carved entrance. The tunnel plunges south into the mountain depths. To the north the gap widens up leading back out into the forest. Atmosphere cues: Outdoors. Rich traditional oil-on-canvas brushwork inspired by Alan Lee, John Howe, Keith Parkinson, Larry Elmore, and subtle Terry Pratchett / Josh Kirby whimsy. Dramatic lighting, painterly depth, no text, no UI, no watermarks."
     },
     {
@@ -3987,7 +3987,7 @@
         "south": -671
       },
       "lflags": [],
-      "image": null,
+      "image": "/rooms/valley71.jpg",
       "artPrompt": "1980s classic fantasy paperback cover oil painting (misty Tolkien-inspired primeval valley, ancient trees, sunlit glades and stone bridges). First-person adventurer view of \"Deep Tunnel\" (VALLEY zone): You are following a deep, seemingly magically lit tunnel, which plunges beneath the mountain. The tunnel continues north and south. Rich traditional oil-on-canvas brushwork inspired by Alan Lee, John Howe, Keith Parkinson, Larry Elmore, and subtle Terry Pratchett / Josh Kirby whimsy. Dramatic lighting, painterly depth, no text, no UI, no watermarks."
     },
     {
@@ -4003,7 +4003,7 @@
         "south": -167
       },
       "lflags": [],
-      "image": null,
+      "image": "/rooms/valley72.jpg",
       "artPrompt": "1980s classic fantasy paperback cover oil painting (misty Tolkien-inspired primeval valley, ancient trees, sunlit glades and stone bridges). First-person adventurer view of \"Dark Tunnel\" (VALLEY zone): You are following a dim magically lit tunnel which burrows deep underground. The walls glow gently showing off the myriad sparkling colors of the tunnel walls, which were quite evidently dug, and are certainly not natural. Rich traditional oil-on-canvas brushwork inspired by Alan Lee, John Howe, Keith Parkinson, Larry Elmore, and subtle Terry Pratchett / Josh Kirby whimsy. Dramatic lighting, painterly depth, no text, no UI, no watermarks."
     },
     {
