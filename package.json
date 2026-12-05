@@ -1,0 +1,13 @@
+{
+  "name": "abermud4-graphical",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AberMUD IV (4.100.4) Text & Graphical Adventure Interface with 1980s Fantasy Room Art",
+  "scripts": {
+    "extract": "node scripts/extract-world.mjs",
+    "bridge": "node bridge/server.mjs",
+    "dev:web": "npm --prefix web run dev",
+    "build": "node scripts/extract-world.mjs && npm --prefix web run build",
+    "start": "node scripts/extract-world.mjs && node bridge/server.mjs"
+  }
+}

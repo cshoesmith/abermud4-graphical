@@ -1,0 +1,44 @@
+# Compiled binaries and objects
+*.o
+abermud
+abermudd
+aberwho
+convertloc
+generate
+goaway
+Exec
+
+# Auto-generated build artifacts
+rooms.c
+locations.h
+mobiles.h
+objects.h
+verbs.h
+pflags.h
+pflagnames.h
+lflags.h
+lflagnames.h
+oflags.h
+oflagnames.h
+DATA/system/locations
+DATA/system/reset.txt
+DATA/system/reset_data
+DATA/system/reset_n
+
+# Live runtime world, player accounts, and logs
+world_file
+DATA/player/user_file
+DATA/player/user_file.b
+DATA/player/user_file.bak
+DATA/player/uaf_rand
+DATA/player/uaf_rand.bak
+DATA/player/auf_rand
+DATA/player/u
+DATA/player/u1
+DATA/player/u2
+DATA/player/*.hp300
+DATA/logs/*
+!DATA/logs/.gitkeep
+SNOOP/*
+MSGS/*
+BUGS

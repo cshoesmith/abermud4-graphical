@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.awk text eol=lf
+Up text eol=lf
+Down text eol=lf
+GNUmakefile text eol=lf

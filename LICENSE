@@ -1,0 +1,109 @@
+===============================================================================
+LICENSING SUMMARY
+===============================================================================
+
+This repository contains a 2026 Linux/WSL2 port and revival of the historical
+AberMUD IV (v4.100.4) codebase. Different parts of this repository are subject
+to different terms:
+
+1. Upstream AberMUD IV source code, design, and world/scenario data:
+   Subject to the original AberMUD Conditions of Distribution (non-commercial)
+   reproduced below, Copyright (C) 1987-1990 Alan Cox, Richard Acott, Jim
+   Finnis, Leon Thrane, and the AberMUD IV contributors (see README.md and
+   DATA/info/credits).
+
+2. Portions of blib.c:
+   Copyright (c) 1987 Regents of the University of California (3-clause BSD;
+   see the header in blib.c).
+
+3. 2026 Linux/WSL2 revival patches, build fixes, helper scripts
+   (start-server.sh, stop-server.sh), and documentation (README.md):
+   Licensed under the MIT License below, Copyright (c) 2026 cshoesmith.
+
+
+===============================================================================
+1. ORIGINAL ABERMUD CONDITIONS OF DISTRIBUTION (NON-COMMERCIAL)
+===============================================================================
+
+Conditions Of Distribution Of AberMUD
+-------------------------------------
+
+    The Software, both source code, design and scenario are copyright Alan Cox,
+Richard Acott, Jim Finnis, And Leon Thrane, save for the Blizzard pass section
+of the scenario which is (C)1988 Alan Cox, save for versions of the scenario
+on the ZX Spectrum 128K microcomputer.
+			(C) 1987/88 All rights reserved.
+
+    The software is freely distributable providing that the distribution
+conditions and the restrictions placed upon the distribution, as stated herein
+are also passed on with the software and that none of the rights to
+distribute AberMUD and to use it may be denied to the recepient, neither
+may the recepient be asked to surrender any of these rights. It is the duty of
+the distributor to ensure that this file is distributed WITHOUT MODIFICATION and
+to take reasonable steps to ensure that the recepient of the software is aware
+of its existance.
+
+    The software shall not be used in any form or variation to make any form of
+commercial gains, be they financial or otherwise. Anyone wishing to use the
+software for commercial gains should contact the authors, as listed above in
+the copyright message.
+
+    The software shall not be distributed to other people, unless this message,
+and the original source are distributed. You are welcome to distribute
+modified sources ONLY if the original is included too. We welcome the
+distribution of modified sources, or versions of the software ported to other
+machines, subject to these conditions.
+
+    No additional of any form will be made available nor will any advice be
+given on its upkeep and modification save if the authors decide to do so on
+their own whim.
+
+    The credits list for the game may not be altered save for the addition
+of new credits, which must be clearly seperated from the original credits
+with a statement which makes it clear that the extra credits are NOT credits
+to the original version.
+
+    None of the names on the copyright message printed by this program shall
+be removed from the copyright message.
+
+These conditions on the release of AberMUD are to be governed by the law
+of England as of 17/5/1988.
+
+	WE PROVIDE NO WARRANY OF ANY SORT FOR THIS SOFTWARE. ABERMUD IS
+PROVIDED "AS IS" WITHOUT ANY WARRANTY OF ANY KIND, EITHER EXPRESSED OR
+IMPLIED INCLUDING, BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY AND
+FITNESS FOR ANY PURPOSE. THE TOTAL RISK AS TO QUALITY AND PERFORMANCE OF
+ABERMUD IS YOURS. SHOULD THE SOFTWARE PROVE DEFECTIVE WE MAKE NO UNDERTAKING
+TO CORRECT OR REPAIR FAULTS WITHIN THE SOFTWARE.
+	WE, AND ANY OTHER DISTRIBUTORS OF THIS SOFTWARE AND MODIFIED FORMS OF
+THIS SOFTWARE ARE NOT LIABLE FOR ANY DAMAGES CAUSED BY THE OPERATION OR
+FAILURE TO OPERATE OF ABERMUD UNDER ANY CIRCUMSTANCES, AND REGARDLESS OF
+THE FORM THOSE DAMAGES MAY TAKE, EVEN IF YOU HAVE BEEN ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGES OR OF ANY OTHER CLAIM.
+
+
+===============================================================================
+2. MIT LICENSE (2026 LINUX/WSL2 REVIVAL PATCHES, SCRIPTS, AND DOCUMENTATION ONLY)
+===============================================================================
+
+MIT License
+
+Copyright (c) 2026 cshoesmith
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

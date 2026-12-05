@@ -1,0 +1,46 @@
+# Node / Web
+node_modules/
+web/dist/
+
+# Compiled AberMUD IV C binaries & generated build artifacts
+mud/*.o
+mud/abermud
+mud/abermudd
+mud/aberwho
+mud/convertloc
+mud/generate
+mud/goaway
+mud/Exec
+mud/rooms.c
+mud/locations.h
+mud/mobiles.h
+mud/objects.h
+mud/verbs.h
+mud/pflags.h
+mud/pflagnames.h
+mud/lflags.h
+mud/lflagnames.h
+mud/oflags.h
+mud/oflagnames.h
+mud/DATA/system/locations
+mud/DATA/system/reset.txt
+mud/DATA/system/reset_data
+mud/DATA/system/reset_n
+
+# Live runtime world, player accounts, and logs (never ship passwords!)
+mud/world_file
+mud/DATA/player/user_file
+mud/DATA/player/user_file.b
+mud/DATA/player/user_file.bak
+mud/DATA/player/uaf_rand
+mud/DATA/player/uaf_rand.bak
+mud/DATA/player/auf_rand
+mud/DATA/player/u
+mud/DATA/player/u1
+mud/DATA/player/u2
+mud/DATA/player/*.hp300
+mud/DATA/logs/*
+!mud/DATA/logs/.gitkeep
+mud/SNOOP/*
+mud/MSGS/*
+mud/BUGS
