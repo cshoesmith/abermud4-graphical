@@ -1,0 +1,65 @@
+# AberMUD IV Graphical Edition — To-Do List
+
+## Standard Workflow for Every New Room Photo
+
+Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKey>.jpg`, complete **all three steps**:
+
+1. **Generate & save artwork** (`web/public/rooms/<roomKey>.jpg`, 16:9 oil-painting style inspired by 1980s Tolkien, Sword & Sorcery, and Terry Pratchett fantasy book covers).
+2. **Review weather exposure & generate bitmap mask**:
+   - **Outdoors room** (`Outdoors` flag, open sky): no mask needed — full-frame weather applies automatically.
+   - **Indoor room with visible outdoor openings** (windows, open doorways, archways, balconies):
+     1. Measure the opening polygon coordinates (`0–100%`) against the image.
+     2. Add the room entry to `scripts/weather-masks.json`.
+     3. Run `npm run masks` to build `web/public/rooms/masks/<roomKey>.png`.
+     4. Visually verify the mask hugs every window/doorway edge cleanly.
+   - **Sealed indoor / underground room** (caves, tunnels, windowless crypts):
+     - Add `"<roomKey>"` to the `"sheltered"` list in `scripts/weather-masks.json`.
+3. **Run the audit check**:
+   ```bash
+   npm run audit-rooms
+   ```
+   Confirm `0` unreviewed indoor room photos remain, then commit both the artwork and its mask/config together.
+
+---
+
+## Room Artwork & Weather Mask Progress
+
+### Completed Rooms (9 / 742)
+
+| Room Key | Title | Flags | Weather Setup | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `start1` | The Temple Of Paradise | `Peaceful` | Masked (`masks/start1.png` — south stone doorway) | [x] Done |
+| `start2` | The Village Church | `Peaceful` | Masked (`masks/start2.png` — 2 left windows, arched doorway, right window) | [x] Done |
+| `village1` | The Village Green | `Outdoors` | Full-frame outdoors | [x] Done |
+| `valley24` | Forest Track | `Outdoors` | Full-frame outdoors | [x] Done |
+| `valley32` | End Of Valley | `Outdoors` | Full-frame outdoors | [x] Done |
+| `valley62` | End Of Gap | `Outdoors` | Full-frame outdoors | [x] Done |
+| `valley71` | Deep Tunnel | *(none)* | Sheltered underground (`weather-masks.json`) | [x] Done |
+| `valley72` | Dark Tunnel | *(none)* | Sheltered underground (`weather-masks.json`) | [x] Done |
+| `blizzard68` | Gate of Sorcerers | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
+
+### Next Batch — Remaining Temple-to-Village Route (9 Rooms)
+
+- [ ] `blizzard2` — **Blizzard** (`Cold`, `Outdoors`) — full-frame outdoors
+- [ ] `blizzard1` — **Blizzard Pass** (`Cold`, `Outdoors`) — full-frame outdoors
+- [ ] `blizzard74` — **The Pass** (`Cold`, `Outdoors`) — full-frame outdoors
+- [ ] `blizzard75` — **Narrow Pass** (`Cold`, `Outdoors`) — full-frame outdoors
+- [ ] `blizzard76` — **The Pass** (`Cold`, `Outdoors`) — full-frame outdoors
+- [ ] `blizzard79` — **Southern Pass** (`Cold`, `Outdoors`) — full-frame outdoors
+- [ ] `blizzard80` — **The End Of The Pass** (`Outdoors`) — full-frame outdoors
+- [ ] `blizzard81` — **The Valley** (`Outdoors`) — full-frame outdoors
+- [ ] `blizzard82` — **The Humpbacked Bridge** (`Outdoors`) — full-frame outdoors
+
+### Upcoming Village & Surrounding Zones (Indoor Mask Candidates)
+
+- [ ] Village buildings around `village1` (Inn, Pub, Shop, Well, Cottage, etc.) — generate artwork + window/doorway weather masks
+- [ ] Valley bridge & stream bank (`valley19`, `blizzard93`, etc.)
+- [ ] Classic dungeon/castle zones (Tower, Cave, Moor, Castle, etc.) — mark windowless interiors in `"sheltered"` and mask windowed halls/battlements
+
+---
+
+## Feature Backlog
+
+- [ ] Add optional ambient sound effects / subtle weather audio toggle (rain, thunder, howling wind, crackling hearth)
+- [ ] Per-room animated light/flicker overlays (e.g., flickering brazier fire in `start1`, warm glowing pit in `start2`)
+- [ ] Visual mask preview overlay toggle (dev/wizard shortcut) to verify new PNG masks live in-browser

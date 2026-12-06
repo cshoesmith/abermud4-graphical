@@ -6,6 +6,7 @@
   "scripts": {
     "extract": "node scripts/extract-world.mjs",
     "masks": "node scripts/generate-weather-masks.mjs",
+    "audit-rooms": "node scripts/audit-rooms.mjs",
     "bridge": "node bridge/server.mjs",
     "dev:web": "npm --prefix web run dev",
     "build": "node scripts/extract-world.mjs && npm --prefix web run build",

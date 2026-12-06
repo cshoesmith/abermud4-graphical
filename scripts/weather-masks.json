@@ -1,5 +1,9 @@
 {
-  "_comment": "Normalized (0-100%) polygon openings where outdoor weather shows through indoor room artwork. Generated into web/public/rooms/masks/<key>.png.",
+  "_comment": "Normalized (0-100%) polygon openings where outdoor weather shows through indoor room artwork. Generated into web/public/rooms/masks/<key>.png. List reviewed sealed underground/indoor rooms under 'sheltered'.",
+  "sheltered": [
+    "valley71",
+    "valley72"
+  ],
   "rooms": {
     "start1": {
       "width": 688,
