@@ -24,12 +24,13 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 
 ## Room Artwork & Weather Mask Progress
 
-### Completed Rooms (14 / 742)
+### Completed Rooms (19 / 742) — Full Temple-to-Village Route + Warm Haven Complete!
 
 | Room Key | Title | Flags | Weather Setup | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | `start1` | The Temple Of Paradise | `Peaceful` | Masked (`masks/start1.png` — south stone doorway) | [x] Done |
 | `start2` | The Village Church | `Peaceful` | Masked (`masks/start2.png` — 2 left windows, arched doorway, right window) | [x] Done |
+| `haven1` | Warm Haven | `Peaceful`, `Party` | Masked (`masks/haven1.png` — 3 leaded windows + open snowy mountain door) | [x] Done |
 | `village1` | The Village Green | `Outdoors` | Full-frame outdoors | [x] Done |
 | `valley24` | Forest Track | `Outdoors` | Full-frame outdoors | [x] Done |
 | `valley32` | End Of Valley | `Outdoors` | Full-frame outdoors | [x] Done |
@@ -42,19 +43,15 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 | `blizzard74` | The Pass | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
 | `blizzard75` | Narrow Pass | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
 | `blizzard76` | The Pass | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
+| `blizzard79` | Southern Pass | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
+| `blizzard80` | The End Of The Pass | `Outdoors` | Full-frame outdoors | [x] Done |
+| `blizzard81` | The Valley | `Outdoors` | Full-frame outdoors | [x] Done |
+| `blizzard82` | The Humpbacked Bridge | `Outdoors` | Full-frame outdoors | [x] Done |
 
-### Next Batch — Priority Queue (Next Quota Window ~8:35 PM)
-
-- [ ] `haven1` — **Warm Haven** (`Peaceful`, `Party`) — **indoor tavern** → generate `haven1.jpg` + frosted window/doorway weather mask (`masks/haven1.png`)
-- [ ] `blizzard79` — **Southern Pass** (`Cold`, `Outdoors`) — full-frame outdoors
-- [ ] `blizzard80` — **The End Of The Pass** (`Outdoors`) — full-frame outdoors
-- [ ] `blizzard81` — **The Valley** (`Outdoors`) — full-frame outdoors
-- [ ] `blizzard82` — **The Humpbacked Bridge** (`Outdoors`) — full-frame outdoors
-
-### Upcoming Village & Surrounding Zones (Indoor Mask Candidates)
+### Next Batch — Village & Valley Surrounding Rooms
 
 - [ ] Village buildings around `village1` (Inn, Pub, Shop, Well, Cottage, etc.) — generate artwork + window/doorway weather masks
-- [ ] Valley bridge & stream bank (`valley19`, `blizzard93`, etc.)
+- [ ] Valley bridge & stream bank (`valley19` *South End Of Bridge*, `blizzard93` *Stream Bank*, `valley31` *Forests Edge*)
 - [ ] Classic dungeon/castle zones (Tower, Cave, Moor, Castle, etc.) — mark windowless interiors in `"sheltered"` and mask windowed halls/battlements
 
 ---
@@ -81,8 +78,8 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
   - `<slug>_dead.png` — defeated / fallen death scene
 
 ### Peaceful-Only Mobs (1 Sprite Needed — Stay in Peaceful Rooms / Non-Combat)
+- [x] `the_bard` — **The Bard** (*Warm Haven*, `haven1` — `Peaceful`) (`web/public/mobs/the_bard_peaceful.png`)
 - [ ] `puff` — **Puff** (*The Village Church*, `start2` — `Peaceful`)
-- [ ] `the_bard` — **The Bard** (*Warm Haven*, `haven1` — `Peaceful`)
 - [ ] `ela` — **Ela** (*The Hobbit Hole*, `home11` — `Peaceful`)
 - [ ] `mannie` — **Mannie** (*Clean Room*, `home20` — `Peaceful`)
 - [ ] `chicken` — **Chicken** (*South End Of Bridge*, `valley19` — mortal attackers are squashed by the falling sky; peaceful sprite only)
