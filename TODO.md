@@ -24,7 +24,7 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 
 ## Room Artwork & Weather Mask Progress
 
-### Completed Rooms (19 / 742) — Full Temple-to-Village Route + Warm Haven Complete!
+### Completed Rooms (23 / 742) — Full Temple-to-Village Route, Warm Haven & Village Entrance!
 
 | Room Key | Title | Flags | Weather Setup | Status |
 | :--- | :--- | :--- | :--- | :--- |
@@ -32,6 +32,9 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 | `start2` | The Village Church | `Peaceful` | Masked (`masks/start2.png` — 2 left windows, arched doorway, right window) | [x] Done |
 | `haven1` | Warm Haven | `Peaceful`, `Party` | Masked (`masks/haven1.png` — 3 leaded windows + open snowy mountain door) | [x] Done |
 | `village1` | The Village Green | `Outdoors` | Full-frame outdoors | [x] Done |
+| `village2` | Village Track | `Outdoors` | Full-frame outdoors | [x] Done |
+| `village3` | Village Road | `Outdoors` | Full-frame outdoors | [x] Done |
+| `valley19` | South End Of Bridge | `Outdoors` | Full-frame outdoors | [x] Done |
 | `valley24` | Forest Track | `Outdoors` | Full-frame outdoors | [x] Done |
 | `valley32` | End Of Valley | `Outdoors` | Full-frame outdoors | [x] Done |
 | `valley62` | End Of Gap | `Outdoors` | Full-frame outdoors | [x] Done |
@@ -47,12 +50,53 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 | `blizzard80` | The End Of The Pass | `Outdoors` | Full-frame outdoors | [x] Done |
 | `blizzard81` | The Valley | `Outdoors` | Full-frame outdoors | [x] Done |
 | `blizzard82` | The Humpbacked Bridge | `Outdoors` | Full-frame outdoors | [x] Done |
+| `blizzard93` | Stream Bank | `Outdoors` | Full-frame outdoors | [x] Done |
 
-### Next Batch — Village & Valley Surrounding Rooms
+### Scheduled Batch Queue (6 Images / Batch — Respects ~5h Token/Quota Window)
 
-- [ ] Village buildings around `village1` (Inn, Pub, Shop, Well, Cottage, etc.) — generate artwork + window/doorway weather masks
-- [ ] Valley bridge & stream bank (`valley19` *South End Of Bridge*, `blizzard93` *Stream Bank*, `valley31` *Forests Edge*)
-- [ ] Classic dungeon/castle zones (Tower, Cave, Moor, Castle, etc.) — mark windowless interiors in `"sheltered"` and mask windowed halls/battlements
+Each scheduled run takes the **first unchecked batch (max 6 images)**, generates artwork in the shared 1980s fantasy oil-painting style, cuts out mob sprites to transparent PNGs (`scripts/cutout-mob.ps1`), generates indoor PNG weather masks (`scripts/weather-masks.json` + `npm run masks`) or marks windowless rooms `"sheltered"`, runs `npm run audit-rooms`, updates this list, and commits + pushes to `origin main`.
+
+#### Batch 1 — Starter Peaceful Mobs + Village/Valley Connectors (6 images) — COMPLETE
+- [x] Mob `puff` (`puff_peaceful.png`) — **Puff the Fractal Dragon** (*The Village Church*, `start2`) — 1 peaceful sprite
+- [x] Mob `chicken` (`chicken_peaceful.png`) — **Chicken Licken** (*South End Of Bridge*, `valley19`) — 1 peaceful sprite
+- [x] Room `valley19` — **South End Of Bridge** (`Outdoors`) — full-frame outdoors
+- [x] Room `blizzard93` — **Stream Bank** (`Outdoors`) — full-frame outdoors
+- [x] Room `village2` — **Village Track** (`Outdoors`) — full-frame outdoors
+- [x] Room `village3` — **Village Road** (`Outdoors`) — full-frame outdoors
+
+#### Batch 2 — Seamas the Leprechaun (4 states) + The Old Seadog Inn (6 images)
+- [ ] Mob `seamas` (`seamas_{peaceful,aggressive,injured,dead}.png`) — **Seamas** (*Stream Bank*, `blizzard93`, HP 70) — 4 combat states
+- [ ] Room `village7` — **Inn Yard** (`Outdoors`) — full-frame outdoors
+- [ ] Room `village8` — **The Old Seadog** *(indoor pub)* — + indoor weather mask (`masks/village8.png`)
+
+#### Batch 3 — The Piper (4 states) + Valley Forest (6 images)
+- [ ] Mob `the_piper` (`the_piper_{peaceful,aggressive,injured,dead}.png`) — **The Piper** (*Forests Edge*, `valley31`, HP 50) — 4 combat states
+- [ ] Room `valley25` — **Pool** (`Outdoors`) — full-frame outdoors
+- [ ] Room `valley31` — **Forests Edge** (`Outdoors`) — full-frame outdoors
+
+#### Batch 4 — Village Streets, Shore, Jetty & Hospital (6 images)
+- [ ] Room `village4` — **Yard** (`Outdoors`) — full-frame outdoors
+- [ ] Room `village5` — **Narrow Alley** (`Outdoors`) — full-frame outdoors
+- [ ] Room `village6` — **Village Road** (`Outdoors`) — full-frame outdoors
+- [ ] Room `village12` — **Village Shore** (`Outdoors`) — full-frame outdoors
+- [ ] Room `village13` — **The Jetty** (`Outdoors`) — full-frame outdoors
+- [ ] Room `village25` — **The Village Hospital** (`Peaceful`, *indoor*) — + indoor weather mask (`masks/village25.png`)
+
+#### Batch 5 — The Haggis (4 states) + Woods & Forest Edge (6 images)
+- [ ] Mob `the_haggis` (`the_haggis_{peaceful,aggressive,injured,dead}.png`) — **The Haggis** (*The Lair Of The Haggis*, `cave42`, HP 50) — 4 combat states
+- [ ] Room `blizzard86` — **In The Woods** (`Outdoors`) — full-frame outdoors
+- [ ] Room `valley26` — **Forests Edge** (`Outdoors`) — full-frame outdoors
+
+#### Batch 6 — Village Inn Backrooms, Well & Sea Cave (6 images)
+- [ ] Room `village9` — **Behind The Bar** *(indoor)* — review mask / sheltered
+- [ ] Room `village10` — **Barman's Room** *(indoor)* — + window weather mask
+- [ ] Room `village11` — **Cellar Steps** *(indoor/underground)* — sheltered
+- [ ] Room `village15` — **Down The Well** *(underground)* — sheltered
+- [ ] Room `village23` — **Sea Cave** *(cave)* — review cave-mouth mask / sheltered
+- [ ] Room `village24` — **Secret Cove** (`NoMobiles`) — review opening mask / outdoors
+
+#### Batch 7+ — Dwarves, Cave & Tower Zones
+- [ ] `cave42` (*The Lair Of The Haggis*) + Dwarves (`bomber`, `owin`, `glowin`, `smythe`, `dio` — 4 states each) + Classic Bosses (`the_wraith`, `shazareth`, `the_dragon`, `the_golem`, `the_zombie`)
 
 ---
 
@@ -79,10 +123,10 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 
 ### Peaceful-Only Mobs (1 Sprite Needed — Stay in Peaceful Rooms / Non-Combat)
 - [x] `the_bard` — **The Bard** (*Warm Haven*, `haven1` — `Peaceful`) (`web/public/mobs/the_bard_peaceful.png`)
-- [ ] `puff` — **Puff** (*The Village Church*, `start2` — `Peaceful`)
+- [x] `puff` — **Puff** (*The Village Church*, `start2` — `Peaceful`) (`web/public/mobs/puff_peaceful.png`)
+- [x] `chicken` — **Chicken** (*South End Of Bridge*, `valley19`) (`web/public/mobs/chicken_peaceful.png`)
 - [ ] `ela` — **Ela** (*The Hobbit Hole*, `home11` — `Peaceful`)
 - [ ] `mannie` — **Mannie** (*Clean Room*, `home20` — `Peaceful`)
-- [ ] `chicken` — **Chicken** (*South End Of Bridge*, `valley19` — mortal attackers are squashed by the falling sky; peaceful sprite only)
 
 ### Combat-Capable Mobs (4 Sprites Each: `peaceful`, `aggressive`, `injured`, `dead`)
 *101 total combat mobiles across all zones (1 completed, 100 remaining):*
