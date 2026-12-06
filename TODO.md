@@ -43,8 +43,9 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 | `blizzard75` | Narrow Pass | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
 | `blizzard76` | The Pass | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
 
-### Next Batch — Remaining Temple-to-Village Route (4 Rooms Left)
+### Next Batch — Priority Queue (Next Quota Window ~8:35 PM)
 
+- [ ] `haven1` — **Warm Haven** (`Peaceful`, `Party`) — **indoor tavern** → generate `haven1.jpg` + frosted window/doorway weather mask (`masks/haven1.png`)
 - [ ] `blizzard79` — **Southern Pass** (`Cold`, `Outdoors`) — full-frame outdoors
 - [ ] `blizzard80` — **The End Of The Pass** (`Outdoors`) — full-frame outdoors
 - [ ] `blizzard81` — **The Valley** (`Outdoors`) — full-frame outdoors
