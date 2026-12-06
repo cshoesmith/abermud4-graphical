@@ -60,7 +60,16 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 
 ## NPC Mob Artwork & Combat-State Sprites (Same Image Tool as Rooms — Hold for Now)
 
-Each mob uses transparent-background PNGs in `web/public/mobs/` (auto-discovered by `bridge/server.mjs`), generated with the **same built-in image generator** we use for the room paintings (matching the 1980s fantasy oil-painting style, then cut out cleanly to transparent PNG). Until real PNGs are generated, the client renders the 4-state outline SVG sprites (`peaceful`, `aggressive`, `injured`, `dead`) live on `#sceneMobStage`.
+Each mob uses transparent-background PNGs in `web/public/mobs/` (auto-discovered by `bridge/server.mjs`), generated with the **same built-in image generator** we use for the room paintings, then cut out cleanly to transparent PNG. Until real PNGs are generated, the client renders the 4-state outline SVG sprites (`peaceful`, `aggressive`, `injured`, `dead`) live on `#sceneMobStage`.
+
+### Shared 1980s Fantasy Genre & Art Direction (Must Match Room Scenes)
+All NPC mobs, monsters, and characters MUST be generated in the **exact same genre and visual style** as the room paintings so characters blend seamlessly into the scenes:
+- **Medium & Brushwork**: Traditional 1980s hand-painted oil-on-canvas / gouache fantasy book cover illustration with warm rich shadows, visible painterly texture, weathered fabrics, hammered steel, and atmospheric rim lighting.
+- **Genre Blend**:
+  - **High Fantasy (Tolkien)**: Classic mythic proportions, authentic medieval/fantasy garments, dwarven/elven/wizard craftsmanship (inspired by Alan Lee, John Howe, Larry Elmore, and 1980s UK adventure gamebook covers).
+  - **Sword & Sorcery**: Gritty dungeon-crawling beasts, heroic warriors, tattered cloaks, battle-worn weapons, and dramatic combat silhouettes for `aggressive`, `injured`, and `dead` poses.
+  - **Comic Fantasy (Terry Pratchett / Josh Kirby)**: Expressive faces, satirical flair, and quirky British MUD charm for humorous characters (`Puff`, `Chicken`, `Seamas`, `The Haggis`, `Glowin`, `Dio`, `The Bard`).
+- **Consistency Rules**: Full-body character painted cleanly against a uniform plain backdrop for crisp alpha cutout; **no** modern 3D CGI, **no** anime/cartoon vector look, **no** text or borders.
 
 ### Naming Convention
 - **Peaceful-only mobs (1 sprite)**: `web/public/mobs/<slug>_peaceful.png` (or `<slug>.png`)
