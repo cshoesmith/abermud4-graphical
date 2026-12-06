@@ -168,7 +168,7 @@
           </div>
         </div>
 
-        <!-- Lower Visual Bar: Compass Rose + Local Map + Room Exits / Inventory -->
+        <!-- Lower Visual Bar: Compass Rose + Local Map (Exits) + Inventory & Gear -->
         <div class="nav-deck">
           <div class="compass-card">
             <div class="card-label">Compass</div>
@@ -187,26 +187,22 @@
 
           <div class="minimap-card">
             <div class="card-label">
-              <span>Local Map</span>
+              <span>Local Map &amp; Exits</span>
               <span class="legend">★ Illustrated</span>
             </div>
-            <svg id="miniMap" viewBox="0 0 280 148" class="minimap-svg" aria-label="Local room map"></svg>
+            <svg id="miniMap" viewBox="0 0 280 148" class="minimap-svg" aria-label="Local exits map"></svg>
           </div>
 
           <div class="exits-card">
-            <div class="card-tabs">
-              <button class="tab-btn active" id="tabExits">Exits</button>
-              <button class="tab-btn" id="tabGear">Gear &amp; Bag (<span id="invCount">0</span>)</button>
+            <div class="card-label">
+              <span>Inventory &amp; Gear</span>
+              <span class="legend"><span id="invCount">0</span> carried</span>
             </div>
-            <div class="exit-list" id="exitList">
-              <span class="muted">Log in to reveal exits.</span>
-            </div>
-            <div class="exit-list" id="invList" hidden>
+            <div class="exit-list" id="invList">
               <span class="muted">Carrying nothing.</span>
             </div>
             <div class="quick-actions">
               <button class="qa-btn" data-cmd="look">Look</button>
-              <button class="qa-btn" data-cmd="exits">Exits</button>
               <button class="qa-btn" data-cmd="inven">Inven</button>
               <button class="qa-btn" data-cmd="score">Score</button>
               <button class="qa-btn" data-cmd="who">Who</button>

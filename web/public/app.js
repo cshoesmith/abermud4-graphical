@@ -117,10 +117,7 @@ const el = {
   entityPopover: document.getElementById('entityPopover'),
   // Nav deck
   miniMap: document.getElementById('miniMap'),
-  tabExits: document.getElementById('tabExits'),
-  tabGear: document.getElementById('tabGear'),
   invCount: document.getElementById('invCount'),
-  exitList: document.getElementById('exitList'),
   invList: document.getElementById('invList'),
   // Terminal
   termHeaderTitle: document.getElementById('termHeaderTitle'),
@@ -762,7 +759,7 @@ function renderRoomScene(room, { preview = false } = {}) {
     el.promptText.textContent = room.artPrompt;
   }
 
-  renderCompassAndExits(room);
+  renderCompass(room);
   renderMiniMap(room);
   applyWeatherExposure(room);
   if (preview || !state.gmcpActive) {
@@ -774,7 +771,7 @@ function renderRoomScene(room, { preview = false } = {}) {
   }
 }
 
-function renderCompassAndExits(room) {
+function renderCompass(room) {
   const exits = room.exits || {};
   document.querySelectorAll('.dir-btn[data-dir]').forEach((btn) => {
     const dir = btn.dataset.dir;
@@ -790,22 +787,6 @@ function renderCompassAndExits(room) {
       btn.title = `${dir.toUpperCase()} (No exit)`;
     }
   });
-
-  el.exitList.innerHTML = '';
-  const entries = Object.entries(exits);
-  if (!entries.length) {
-    el.exitList.innerHTML = '<span class="muted">No obvious exits.</span>';
-    return;
-  }
-  for (const [dir, target] of entries) {
-    const btn = document.createElement('button');
-    btn.className = 'exit-pill';
-    const dest = target < 0 ? state.roomsById.get(target) : null;
-    const star = dest?.image ? ' ★' : '';
-    btn.innerHTML = `<strong>${dir[0].toUpperCase()}</strong>${dest ? escapeXml(dest.title) + star : 'Door / Passage'}`;
-    btn.addEventListener('click', () => sendCommand(dir));
-    el.exitList.appendChild(btn);
-  }
 }
 
 function renderMiniMap(room) {
@@ -837,7 +818,9 @@ function renderMiniMap(room) {
     const nx = cx + dx;
     const ny = cy + dy;
     const dest = target < 0 ? state.roomsById.get(target) : null;
-    const label = dest ? dest.title.slice(0, 14) : 'Door';
+    const dirLetter = dir[0].toUpperCase();
+    const shortName = dest ? dest.title.slice(0, 12) : 'Door';
+    const fullTitle = dest ? `${dir.toUpperCase()} → ${dest.title}` : `${dir.toUpperCase()} → Door / Passage`;
     const hasArt = Boolean(dest?.image);
     const visited = dest && state.visitedIds.has(dest.id);
     const fill = visited ? '#2c2419' : '#191510';
@@ -845,8 +828,9 @@ function renderMiniMap(room) {
 
     markup += `
       <g class="map-node" data-dir="${dir}" style="cursor:pointer">
+        <title>${escapeXml(fullTitle)}</title>
         <rect x="${nx - 42}" y="${ny - 13}" width="84" height="26" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="${hasArt ? 1.5 : 1}" />
-        <text x="${nx}" y="${ny + 3}" text-anchor="middle" fill="#e7dcc8" font-size="9" font-family="system-ui,sans-serif">${escapeXml(label)}${hasArt ? ' ★' : ''}</text>
+        <text x="${nx}" y="${ny + 3}" text-anchor="middle" fill="#e7dcc8" font-size="8.8" font-family="system-ui,sans-serif"><tspan fill="#f8d88a" font-weight="700">${dirLetter}:</tspan> ${escapeXml(shortName)}${hasArt ? ' ★' : ''}</text>
       </g>
     `;
   }
@@ -861,7 +845,10 @@ function renderMiniMap(room) {
 
   svg.innerHTML = markup;
   svg.querySelectorAll('.map-node').forEach((g) => {
-    g.addEventListener('click', () => sendCommand(g.getAttribute('data-dir')));
+    g.addEventListener('click', () => {
+      if (!state.inGame) return;
+      sendCommand(g.getAttribute('data-dir'));
+    });
   });
 }
 
@@ -1638,20 +1625,6 @@ el.btnFlee.addEventListener('click', () => {
 });
 el.btnReconnect.addEventListener('click', connect);
 el.btnClearLog.addEventListener('click', () => { el.terminalContent.innerHTML = ''; });
-
-el.tabExits.addEventListener('click', () => {
-  el.tabExits.classList.add('active');
-  el.tabGear.classList.remove('active');
-  el.exitList.hidden = false;
-  el.invList.hidden = true;
-});
-
-el.tabGear.addEventListener('click', () => {
-  el.tabGear.classList.add('active');
-  el.tabExits.classList.remove('active');
-  el.invList.hidden = false;
-  el.exitList.hidden = true;
-});
 
 document.addEventListener('click', () => hidePopover());
 

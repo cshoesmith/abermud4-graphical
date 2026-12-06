@@ -104,6 +104,13 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 
 ## Feature Backlog
 
+- [ ] **Interactive Per-Zone Game Map (Popup Window + Fog-of-War Discovery)**:
+  - Add a small **`Zone Map`** button inside the `Local Map & Exits` card header that opens a scrollable, zoomable/easy-to-read **per-zone map popup**.
+  - **Discovery / Fog-of-War**: Room names are **only shown if the player has visited that room** (unvisited rooms stay hidden or display as unnamed `?` stubs until explored).
+  - **Scrollable Zone Layout**: Cleanly lay out each zone's rooms and directional connections (N/S/E/W/U/D + zone-transition markers) with current-room highlight and easy scrolling/panning.
+  - **Expandable Room Registry & Per-User Location History**:
+    - Maintain a **common room array / canonical room registry** defining all total rooms across zones (designed to expand cleanly as new zones and rooms are added over time).
+    - Maintain a persistent **per-user location history array** (tracking every room entry per character) keyed/extensible by canonical room ID/key so existing player exploration histories automatically grow whenever new zones and rooms are added without breaking older saves.
 - [ ] Add optional ambient sound effects / subtle weather audio toggle (rain, thunder, howling wind, crackling hearth)
 - [ ] Per-room animated light/flicker overlays (e.g., flickering brazier fire in `start1`, warm glowing pit in `start2`)
 - [ ] Visual mask preview overlay toggle (dev/wizard shortcut) to verify new PNG masks live in-browser
