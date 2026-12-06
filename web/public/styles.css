@@ -508,22 +508,34 @@ html, body {
   min-height: 0;
 }
 
-/* Classic Text-Only Login Mode (hides graphics, vitals HUD, and control alias buttons) */
+/* Classic Text-Only Login Mode (compact centered dialog; hides graphics, vitals HUD, and control buttons) */
 body.login-mode .vitals-bar,
 body.login-mode .visual-column,
 body.login-mode #btnGallery,
-body.login-mode #worldStats {
+body.login-mode #worldStats,
+body.login-mode .term-tools {
   display: none !important;
 }
 
 body.login-mode .main-grid {
-  grid-template-columns: minmax(320px, 860px);
+  grid-template-columns: minmax(320px, 760px);
   justify-content: center;
-  padding: 22px 18px;
+  align-content: center;
+  padding: 24px 18px;
 }
 
 body.login-mode .terminal-column {
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(228, 184, 94, 0.14);
+  height: auto;
+  min-height: 0;
+  max-height: min(76vh, 640px);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(228, 184, 94, 0.18);
+}
+
+body.login-mode .terminal-output {
+  flex: 0 1 auto;
+  min-height: 150px;
+  max-height: calc(min(76vh, 640px) - 96px);
+  padding: 18px 20px 22px;
 }
 
 /* Left Visual Column */
