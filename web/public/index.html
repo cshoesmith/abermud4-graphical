@@ -114,9 +114,11 @@
             </div>
           </div>
 
-          <!-- Animated Weather Effects Layer -->
-          <div class="weather-tint" id="weatherTint" aria-hidden="true"></div>
-          <canvas class="weather-canvas" id="weatherCanvas" aria-hidden="true"></canvas>
+          <!-- Animated Weather Effects Layer (masked to windows/doors indoors, full outdoors, hidden underground) -->
+          <div class="weather-layer" id="weatherLayer" aria-hidden="true">
+            <div class="weather-tint" id="weatherTint"></div>
+            <canvas class="weather-canvas" id="weatherCanvas"></canvas>
+          </div>
 
           <div class="scene-vignette"></div>
 

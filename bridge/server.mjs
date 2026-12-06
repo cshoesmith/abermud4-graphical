@@ -18,6 +18,7 @@ const rootDir = path.resolve(__dirname, '..');
 const webDistDir = path.join(rootDir, 'web', 'dist');
 const webPublicDir = path.join(rootDir, 'web', 'public');
 const roomsDir = path.join(webPublicDir, 'rooms');
+const masksDir = path.join(roomsDir, 'masks');
 const dataDir = path.join(webPublicDir, 'data');
 
 const HTTP_PORT = parseInt(process.env.WEB_PORT || '6780', 10);
@@ -46,6 +47,18 @@ function getAvailableRoomArt() {
     if (!['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) continue;
     const key = path.basename(file, ext).toLowerCase();
     map[key] = `/rooms/${file}`;
+  }
+  return map;
+}
+
+function getAvailableWeatherMasks() {
+  const map = {};
+  if (!fs.existsSync(masksDir)) return map;
+  for (const file of fs.readdirSync(masksDir)) {
+    const ext = path.extname(file).toLowerCase();
+    if (!['.png', '.webp', '.svg'].includes(ext)) continue;
+    const key = path.basename(file, ext).toLowerCase();
+    map[key] = `/rooms/masks/${file}`;
   }
   return map;
 }
@@ -84,9 +97,12 @@ const server = http.createServer((req, res) => {
     if (fs.existsSync(worldPath)) {
       const world = JSON.parse(fs.readFileSync(worldPath, 'utf8'));
       const art = getAvailableRoomArt();
+      const masks = getAvailableWeatherMasks();
       let count = 0;
       for (const room of world.rooms) {
         room.image = art[room.key] || art[`room_${room.absId}`] || null;
+        room.weatherMask = masks[room.key] || masks[`room_${room.absId}`] || null;
+        room.isOutdoors = Array.isArray(room.lflags) && room.lflags.includes('Outdoors');
         if (room.image) count++;
       }
       world.stats.illustratedRooms = count;

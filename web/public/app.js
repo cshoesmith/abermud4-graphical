@@ -80,6 +80,7 @@ const el = {
   btnFlee: document.getElementById('btnFlee'),
   // Room Scene & Overlays
   sceneFrame: document.getElementById('sceneFrame'),
+  weatherLayer: document.getElementById('weatherLayer'),
   weatherTint: document.getElementById('weatherTint'),
   weatherCanvas: document.getElementById('weatherCanvas'),
   sceneStatusAura: document.getElementById('sceneStatusAura'),
@@ -484,6 +485,7 @@ function renderRoomScene(room, { preview = false } = {}) {
 
   renderCompassAndExits(room);
   renderMiniMap(room);
+  applyWeatherExposure(room);
   if (preview || !state.gmcpActive) {
     updateSceneStatusAura({
       peaceful: (room.lflags || []).includes('Peaceful'),
@@ -685,6 +687,7 @@ const WEATHER_META = {
 
 const weatherFx = {
   mode: null,
+  exposure: 'sheltered', // 'outdoors' | 'masked' | 'sheltered'
   rafId: 0,
   lastTime: 0,
   width: 0,
@@ -776,7 +779,7 @@ function seedWeatherParticles(mode) {
 }
 
 function tickWeatherCanvas(ts) {
-  if (!weatherFx.mode || !state.inGame) {
+  if (!weatherFx.mode || !state.inGame || weatherFx.exposure === 'sheltered') {
     weatherFx.rafId = 0;
     return;
   }
@@ -962,6 +965,54 @@ function tickWeatherCanvas(ts) {
   weatherFx.rafId = requestAnimationFrame(tickWeatherCanvas);
 }
 
+function applyWeatherExposure(room) {
+  if (!el.weatherLayer) return;
+  const hasMask = Boolean(room?.weatherMask);
+  const isOutdoors = Boolean(room?.isOutdoors || (room?.lflags || []).includes('Outdoors'));
+
+  if (hasMask) {
+    weatherFx.exposure = 'masked';
+    el.weatherLayer.hidden = false;
+    el.weatherLayer.classList.add('masked');
+    const maskUrl = `url("${room.weatherMask}")`;
+    el.weatherLayer.style.maskImage = maskUrl;
+    el.weatherLayer.style.webkitMaskImage = maskUrl;
+  } else if (isOutdoors) {
+    weatherFx.exposure = 'outdoors';
+    el.weatherLayer.hidden = false;
+    el.weatherLayer.classList.remove('masked');
+    el.weatherLayer.style.maskImage = 'none';
+    el.weatherLayer.style.webkitMaskImage = 'none';
+  } else {
+    weatherFx.exposure = 'sheltered';
+    el.weatherLayer.hidden = true;
+    el.weatherLayer.classList.remove('masked');
+    el.weatherLayer.style.maskImage = 'none';
+    el.weatherLayer.style.webkitMaskImage = 'none';
+    if (weatherFx.rafId) {
+      cancelAnimationFrame(weatherFx.rafId);
+      weatherFx.rafId = 0;
+    }
+  }
+
+  // Refresh badge & animation loop for the new room exposure
+  if (weatherFx.mode) {
+    const meta = WEATHER_META[weatherFx.mode];
+    if (weatherFx.exposure === 'sheltered') {
+      el.hudWeather.hidden = true;
+    } else if (meta) {
+      el.hudWeather.hidden = false;
+      el.hudWeather.textContent = meta.label;
+      if (state.inGame && !weatherFx.rafId) {
+        weatherFx.lastTime = 0;
+        resizeWeatherCanvas();
+        if (!weatherFx.particles.length) seedWeatherParticles(weatherFx.mode);
+        weatherFx.rafId = requestAnimationFrame(tickWeatherCanvas);
+      }
+    }
+  }
+}
+
 function setWeatherMode(rawType) {
   const mode = rawType && WEATHER_META[rawType] ? rawType : null;
 
@@ -981,9 +1032,6 @@ function setWeatherMode(rawType) {
   }
 
   const meta = WEATHER_META[mode];
-  el.hudWeather.hidden = false;
-  el.hudWeather.textContent = meta.label;
-
   if (el.weatherTint) {
     el.weatherTint.className = `weather-tint ${meta.cls}`;
   }
@@ -993,6 +1041,14 @@ function setWeatherMode(rawType) {
     resizeWeatherCanvas();
     seedWeatherParticles(mode);
   }
+
+  if (weatherFx.exposure === 'sheltered') {
+    el.hudWeather.hidden = true;
+    return;
+  }
+
+  el.hudWeather.hidden = false;
+  el.hudWeather.textContent = meta.label;
 
   if (state.inGame && !weatherFx.rafId) {
     weatherFx.lastTime = 0;

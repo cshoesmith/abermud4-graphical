@@ -5,6 +5,7 @@
   "description": "AberMUD IV (4.100.4) Text & Graphical Adventure Interface with 1980s Fantasy Room Art",
   "scripts": {
     "extract": "node scripts/extract-world.mjs",
+    "masks": "node scripts/generate-weather-masks.mjs",
     "bridge": "node bridge/server.mjs",
     "dev:web": "npm --prefix web run dev",
     "build": "node scripts/extract-world.mjs && npm --prefix web run build",

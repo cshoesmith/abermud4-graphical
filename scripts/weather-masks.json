@@ -1,0 +1,74 @@
+{
+  "_comment": "Normalized (0-100%) polygon openings where outdoor weather shows through indoor room artwork. Generated into web/public/rooms/masks/<key>.png.",
+  "rooms": {
+    "start1": {
+      "width": 688,
+      "height": 384,
+      "feather": 3,
+      "regions": [
+        {
+          "name": "South temple doorway to forest and mountains",
+          "alpha": 1.0,
+          "points": [
+            [52.4, 30.2],
+            [67.9, 29.0],
+            [68.0, 71.4],
+            [52.4, 71.4]
+          ]
+        }
+      ]
+    },
+    "start2": {
+      "width": 688,
+      "height": 384,
+      "feather": 2,
+      "regions": [
+        {
+          "name": "Front-left leaded church window",
+          "alpha": 0.92,
+          "points": [
+            [5.7, 13.0],
+            [15.2, 16.5],
+            [15.2, 44.3],
+            [5.7, 44.3]
+          ]
+        },
+        {
+          "name": "Rear-left leaded church window",
+          "alpha": 0.90,
+          "points": [
+            [30.5, 24.7],
+            [34.4, 26.6],
+            [34.4, 44.6],
+            [30.5, 44.6]
+          ]
+        },
+        {
+          "name": "Open arched wooden church doorway",
+          "alpha": 1.0,
+          "points": [
+            [62.9, 57.3],
+            [62.9, 36.0],
+            [63.8, 32.5],
+            [65.3, 29.8],
+            [67.4, 28.1],
+            [69.6, 29.9],
+            [71.1, 32.7],
+            [71.9, 36.2],
+            [71.9, 57.3]
+          ]
+        },
+        {
+          "name": "Far-right recessed church window",
+          "alpha": 0.45,
+          "points": [
+            [91.2, 23.0],
+            [93.7, 25.0],
+            [93.7, 45.4],
+            [91.2, 45.4]
+          ]
+        }
+      ]
+    }
+  }
+}

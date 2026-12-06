@@ -627,12 +627,32 @@ body.login-mode .terminal-content {
     radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.45) 100%);
 }
 
-/* Weather Atmospheric Tint & Canvas Overlay */
+/* Weather Atmospheric Tint & Canvas Overlay (supports per-room PNG alpha masks) */
+.weather-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.weather-layer[hidden] {
+  display: none;
+}
+
+.weather-layer.masked {
+  transform: scale(1.02);
+  mask-size: cover;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: cover;
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+}
+
 .weather-tint {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 1;
   transition: background 0.8s ease, opacity 0.8s ease;
   opacity: 0;
 }
