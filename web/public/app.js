@@ -146,10 +146,17 @@ const el = {
 
 /* ---------------- World Loading ---------------- */
 
-async function loadWorld() {
-  const res = await fetch('/api/world');
-  if (!res.ok) throw new Error('Failed to load /api/world');
+async function loadWorld({ silent = false } = {}) {
+  const res = await fetch('/api/world', { cache: 'no-store' });
+  if (!res.ok) {
+    if (!silent) throw new Error('Failed to load /api/world');
+    return;
+  }
   const world = await res.json();
+  const prevImg = state.currentRoom?.image || null;
+  const prevMask = state.currentRoom?.weatherMask || null;
+  const prevMobArtJson = JSON.stringify(state.mobArt || {});
+
   state.world = world;
   state.roomsById.clear();
   state.roomsByKey.clear();
@@ -175,6 +182,24 @@ async function loadWorld() {
     `<span class="stat-pill"><strong>${world.stats.objects}</strong> Objects</span>`,
     `<span class="stat-pill"><strong>${world.stats.mobiles}</strong> Mobiles</span>`,
   ].join('');
+
+  // If already in-game and artwork/masks/sprites were just added on disk, update live immediately
+  if (state.inGame && state.currentRoom) {
+    const updated = state.roomsById.get(state.currentRoom.id) || state.roomsByKey.get(state.currentRoom.key);
+    if (updated) {
+      state.currentRoom = updated;
+      if (updated.image !== prevImg || updated.weatherMask !== prevMask) {
+        renderRoomScene(updated);
+      }
+    }
+    if (JSON.stringify(state.mobArt) !== prevMobArtJson && state.lastGmcp) {
+      renderMobStage(state.lastGmcp.mobs || [], {
+        roomId: state.lastGmcp.room?.id ?? null,
+        score: state.lastGmcp.vitals?.score ?? null,
+        oppSlot: state.lastGmcp.vitals?.opponent?.slot ?? null,
+      });
+    }
+  }
 }
 
 function setInGameMode(active) {
@@ -706,18 +731,25 @@ function crossfadeImage(url) {
     state.currentImageUrl = null;
     return;
   }
-  if (state.currentImageUrl === url) return;
+  const activeImg = state.activeImgSlot === 'A' ? el.sceneImgA : el.sceneImgB;
+  if (state.currentImageUrl === url && activeImg.classList.contains('visible')) return;
   state.currentImageUrl = url;
 
   const incoming = state.activeImgSlot === 'A' ? el.sceneImgB : el.sceneImgA;
   const outgoing = state.activeImgSlot === 'A' ? el.sceneImgA : el.sceneImgB;
   state.activeImgSlot = state.activeImgSlot === 'A' ? 'B' : 'A';
 
-  incoming.onload = () => {
+  const reveal = () => {
     incoming.classList.add('visible');
     outgoing.classList.remove('visible');
   };
-  incoming.src = url;
+
+  if (incoming.getAttribute('src') === url && incoming.complete && incoming.naturalWidth > 0) {
+    reveal();
+  } else {
+    incoming.onload = reveal;
+    incoming.src = url;
+  }
 }
 
 function renderRoomScene(room) {
@@ -1910,7 +1942,12 @@ el.btnFlee.addEventListener('click', () => {
   const openExit = exits.find(([, target]) => target < 0) || exits[0];
   sendCommand(openExit ? `flee ${openExit[0]}` : 'flee');
 });
-el.btnReconnect.addEventListener('click', connect);
+el.btnReconnect.addEventListener('click', () => {
+  loadWorld({ silent: true }).finally(connect);
+});
+window.addEventListener('focus', () => {
+  loadWorld({ silent: true });
+});
 el.btnClearLog.addEventListener('click', () => { el.terminalContent.innerHTML = ''; });
 
 document.addEventListener('click', () => hidePopover());
