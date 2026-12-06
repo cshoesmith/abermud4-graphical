@@ -398,9 +398,13 @@ function renderRoomScene(room, { preview = false } = {}) {
 
   el.hudZone.textContent = `${room.zone}${room.zoneIndex}  [${room.id}]`;
   el.hudTitle.textContent = room.title;
-  el.hudMeta.textContent = preview
-    ? 'Previewing scene — log in on the right terminal to begin playing'
-    : (room.image ? '1980s Fantasy Illustrated Room' : 'Unillustrated Room — Prompt Ready');
+  if (preview) {
+    el.hudMeta.hidden = false;
+    el.hudMeta.textContent = 'Atlas Preview';
+  } else {
+    el.hudMeta.hidden = true;
+    el.hudMeta.textContent = '';
+  }
 
   el.hudFlags.innerHTML = '';
   for (const flag of room.lflags || []) {
@@ -419,7 +423,7 @@ function renderRoomScene(room, { preview = false } = {}) {
     el.placeholderZone.textContent = `${room.zone} ZONE • ROOM ${room.key.toUpperCase()}`;
     el.placeholderTitle.textContent = room.title;
     el.placeholderDesc.textContent = room.description;
-    el.promptBox.hidden = false;
+    el.promptBox.hidden = !preview;
     el.promptFilename.textContent = `web/public/rooms/${room.key}.jpg`;
     el.promptText.textContent = room.artPrompt;
   }
