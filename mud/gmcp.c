@@ -125,7 +125,10 @@ void gmcp_send_state(void)
   json_append_str(&p, end, rkey);
   json_appendf(&p, end, ",\"title\":");
   json_append_str(&p, end, exists(loc) ? sdesc(loc) : "Unknown");
-  json_appendf(&p, end, ",\"dark\":%s,\"blind\":%s}", dark ? "true" : "false", blind ? "true" : "false");
+  json_appendf(&p, end, ",\"dark\":%s,\"blind\":%s,\"peaceful\":%s}",
+               dark ? "true" : "false",
+               blind ? "true" : "false",
+               testpeace() ? "true" : "false");
 
   json_appendf(&p, end, ",\"vitals\":{\"name\":");
   json_append_str(&p, end, pname(mynum));

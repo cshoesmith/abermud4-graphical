@@ -77,6 +77,9 @@ const el = {
   btnFlee: document.getElementById('btnFlee'),
   // Room Scene & Overlays
   sceneFrame: document.getElementById('sceneFrame'),
+  sceneStatusAura: document.getElementById('sceneStatusAura'),
+  sceneFightingBox: document.getElementById('sceneFightingBox'),
+  sceneFightingTarget: document.getElementById('sceneFightingTarget'),
   sceneImgA: document.getElementById('sceneImgA'),
   sceneImgB: document.getElementById('sceneImgB'),
   scenePlaceholder: document.getElementById('scenePlaceholder'),
@@ -173,6 +176,7 @@ function setInGameMode(active) {
     el.vitalsBar.classList.remove('in-combat');
     el.combatBanner.hidden = true;
     el.atlasModal.hidden = true;
+    updateSceneStatusAura({ peaceful: null, inCombat: false, opponent: null });
   }
   if (!state.passwordMode) {
     el.cmdInput.placeholder = state.inGame
@@ -228,11 +232,44 @@ function handleGmcp(data) {
     }
   }
 
-  // 3. Room Mobs & Objects Overlays
+  // 3. Peaceful / War / Fighting graphics aura layer & on-scene FIGHTING box
+  const roomPeaceful =
+    typeof data.room?.peaceful === 'boolean'
+      ? data.room.peaceful
+      : Boolean((state.currentRoom?.lflags || []).includes('Peaceful'));
+  updateSceneStatusAura({
+    peaceful: roomPeaceful,
+    inCombat: Boolean(data.vitals?.inCombat),
+    opponent: data.vitals?.opponent || null,
+  });
+
+  // 4. Room Mobs & Objects Overlays
   renderEntityOverlays(data.mobs || [], data.objects || []);
 
-  // 4. Inventory & Equipped Gear tab
+  // 5. Inventory & Equipped Gear tab
   renderInventory(data.inventory || []);
+}
+
+function updateSceneStatusAura({ peaceful, inCombat, opponent }) {
+  if (!el.sceneStatusAura) return;
+  el.sceneStatusAura.classList.remove('status-peaceful', 'status-war', 'status-fighting');
+  el.sceneFrame.classList.toggle('is-fighting', Boolean(inCombat));
+
+  if (inCombat) {
+    el.sceneStatusAura.classList.add('status-fighting');
+    el.sceneFightingBox.hidden = false;
+    el.sceneFightingTarget.textContent = opponent
+      ? `${opponent.name} • HP ${opponent.hp}`
+      : '';
+  } else {
+    el.sceneFightingBox.hidden = true;
+    el.sceneFightingTarget.textContent = '';
+    if (peaceful === true) {
+      el.sceneStatusAura.classList.add('status-peaceful');
+    } else if (peaceful === false) {
+      el.sceneStatusAura.classList.add('status-war');
+    }
+  }
 }
 
 function mobTarget(name) {
@@ -430,6 +467,13 @@ function renderRoomScene(room, { preview = false } = {}) {
 
   renderCompassAndExits(room);
   renderMiniMap(room);
+  if (preview || !state.gmcpActive) {
+    updateSceneStatusAura({
+      peaceful: (room.lflags || []).includes('Peaceful'),
+      inCombat: false,
+      opponent: null,
+    });
+  }
 }
 
 function renderCompassAndExits(room) {

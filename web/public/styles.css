@@ -590,6 +590,120 @@ body.login-mode .terminal-content {
     radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.45) 100%);
 }
 
+/* Peaceful (blue cloud) / War (red cloud) / Fighting (2x red cloud) Edge Aura */
+.scene-status-aura {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.45s ease, box-shadow 0.45s ease, background 0.45s ease;
+}
+
+.scene-status-aura.status-peaceful {
+  opacity: 1;
+  box-shadow:
+    inset 0 0 42px 14px rgba(72, 152, 245, 0.42),
+    inset 0 0 84px 6px rgba(112, 190, 255, 0.22);
+  background:
+    radial-gradient(ellipse 36% 24% at 0% 0%, rgba(92, 174, 255, 0.34) 0%, transparent 72%),
+    radial-gradient(ellipse 36% 24% at 100% 0%, rgba(92, 174, 255, 0.34) 0%, transparent 72%),
+    radial-gradient(ellipse 36% 24% at 0% 100%, rgba(76, 154, 248, 0.32) 0%, transparent 72%),
+    radial-gradient(ellipse 36% 24% at 100% 100%, rgba(76, 154, 248, 0.32) 0%, transparent 72%),
+    radial-gradient(ellipse 68% 68% at 50% 50%, transparent 62%, rgba(70, 148, 240, 0.28) 100%);
+}
+
+.scene-status-aura.status-war {
+  opacity: 1;
+  box-shadow:
+    inset 0 0 42px 14px rgba(214, 48, 44, 0.42),
+    inset 0 0 84px 6px rgba(178, 26, 26, 0.24);
+  background:
+    radial-gradient(ellipse 36% 24% at 0% 0%, rgba(224, 58, 52, 0.36) 0%, transparent 72%),
+    radial-gradient(ellipse 36% 24% at 100% 0%, rgba(224, 58, 52, 0.36) 0%, transparent 72%),
+    radial-gradient(ellipse 36% 24% at 0% 100%, rgba(196, 36, 34, 0.34) 0%, transparent 72%),
+    radial-gradient(ellipse 36% 24% at 100% 100%, rgba(196, 36, 34, 0.34) 0%, transparent 72%),
+    radial-gradient(ellipse 68% 68% at 50% 50%, transparent 62%, rgba(205, 38, 36, 0.30) 100%);
+}
+
+.scene-status-aura.status-fighting {
+  opacity: 1;
+  box-shadow:
+    inset 0 0 88px 32px rgba(235, 34, 34, 0.66),
+    inset 0 0 164px 18px rgba(168, 14, 20, 0.46);
+  background:
+    radial-gradient(ellipse 56% 42% at 0% 0%, rgba(242, 42, 40, 0.62) 0%, transparent 74%),
+    radial-gradient(ellipse 56% 42% at 100% 0%, rgba(242, 42, 40, 0.62) 0%, transparent 74%),
+    radial-gradient(ellipse 56% 42% at 0% 100%, rgba(216, 24, 28, 0.58) 0%, transparent 74%),
+    radial-gradient(ellipse 56% 42% at 100% 100%, rgba(216, 24, 28, 0.58) 0%, transparent 74%),
+    radial-gradient(ellipse 54% 52% at 50% 50%, transparent 44%, rgba(210, 24, 28, 0.54) 100%);
+  animation: fightingCloudPulse 1.3s ease-in-out infinite alternate;
+}
+
+@keyframes fightingCloudPulse {
+  from {
+    opacity: 0.84;
+    filter: brightness(0.95);
+  }
+  to {
+    opacity: 1;
+    filter: brightness(1.14);
+  }
+}
+
+.scene-frame.is-fighting {
+  border-color: rgba(255, 92, 92, 0.85);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 22px rgba(235, 42, 42, 0.38);
+}
+
+/* On-Scene FIGHTING Status Box */
+.scene-fighting-box {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(132, 16, 18, 0.94) 0%, rgba(68, 8, 10, 0.94) 100%);
+  border: 1px solid rgba(255, 110, 110, 0.88);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65), 0 0 16px rgba(240, 48, 48, 0.55);
+  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+  color: #fff0f0;
+  pointer-events: none;
+  animation: combatGlow 0.9s ease-in-out infinite alternate;
+}
+
+.scene-fighting-box[hidden] {
+  display: none;
+}
+
+.fighting-icon {
+  font-size: 14px;
+}
+
+.fighting-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  color: #ff9c9c;
+}
+
+.fighting-target {
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffe8e8;
+  padding-left: 8px;
+  border-left: 1px solid rgba(255, 150, 150, 0.35);
+}
+
+.fighting-target:empty {
+  display: none;
+}
+
 .scene-placeholder {
   position: absolute;
   inset: 0;
