@@ -71,6 +71,9 @@ const el = {
   vWeapon: document.getElementById('vWeapon'),
   vArmour: document.getElementById('vArmour'),
   vHitChance: document.getElementById('vHitChance'),
+  vPostureBtn: document.getElementById('vPostureBtn'),
+  vPosture: document.getElementById('vPosture'),
+  vPostureSub: document.getElementById('vPostureSub'),
   combatBanner: document.getElementById('combatBanner'),
   combatOppName: document.getElementById('combatOppName'),
   combatOppHp: document.getElementById('combatOppHp'),
@@ -220,6 +223,14 @@ function handleGmcp(data) {
     el.vWeapon.textContent = v.weapon ? v.weapon : 'Unarmed';
     el.vArmour.textContent = `${v.armour}`;
     el.vHitChance.textContent = `Hit ${Math.min(100, v.hitChance)}%`;
+
+    const sitting = Boolean(v.sitting);
+    el.vPostureBtn.classList.toggle('is-sitting', sitting);
+    el.vPostureBtn.classList.toggle('in-combat-danger', sitting && Boolean(v.inCombat));
+    el.vPosture.textContent = sitting ? 'Sitting' : 'Standing';
+    el.vPostureSub.textContent = sitting
+      ? (v.inCombat ? 'Stand to flee!' : 'Click to stand')
+      : 'Click to sit';
 
     if (v.inCombat && v.opponent) {
       el.vitalsBar.classList.add('in-combat');
@@ -930,8 +941,17 @@ document.querySelectorAll('[data-cmd]').forEach((btn) => {
   });
 });
 
+el.vPostureBtn.addEventListener('click', () => {
+  if (!state.inGame) return;
+  const sitting = Boolean(state.lastGmcp?.vitals?.sitting);
+  sendCommand(sitting ? 'stand' : 'sit');
+});
+
 el.btnFlee.addEventListener('click', () => {
   if (!state.inGame) return;
+  if (state.lastGmcp?.vitals?.sitting) {
+    sendCommand('stand', { recordHistory: false });
+  }
   const exits = Object.entries(state.currentRoom?.exits || {});
   const openExit = exits.find(([, target]) => target < 0) || exits[0];
   sendCommand(openExit ? `flee ${openExit[0]}` : 'flee');

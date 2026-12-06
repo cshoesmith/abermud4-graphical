@@ -139,7 +139,9 @@ void gmcp_send_state(void)
   else
     json_appendf(&p, end, "null");
 
-  json_appendf(&p, end, ",\"inCombat\":%s,\"opponent\":", opp >= 0 ? "true" : "false");
+  json_appendf(&p, end, ",\"sitting\":%s,\"inCombat\":%s,\"opponent\":",
+               psitting(mynum) ? "true" : "false",
+               opp >= 0 ? "true" : "false");
   if (opp >= 0) {
     json_appendf(&p, end, "{\"slot\":%d,\"name\":", opp);
     json_append_str(&p, end, pname(opp));
