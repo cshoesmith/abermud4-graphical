@@ -23,8 +23,8 @@
       </div>
 
       <div class="topbar-actions">
-        <button id="btnGallery" class="btn btn-gold" title="Browse illustrated room paintings">
-          Room Gallery
+        <button id="btnOpenMapTop" class="btn btn-gold" title="Open explored per-zone game map">
+          🗺 Zone Map
         </button>
         <div class="conn-badge" id="connBadge">
           <span class="dot"></span>
@@ -188,7 +188,7 @@
           <div class="minimap-card">
             <div class="card-label">
               <span>Local Map &amp; Exits</span>
-              <span class="legend">★ Illustrated</span>
+              <button type="button" id="btnZoneMap" class="btn btn-mini btn-gold btn-map-pop" title="Open scrollable per-zone exploration map">🗺 Zone Map</button>
             </div>
             <svg id="miniMap" viewBox="0 0 280 148" class="minimap-svg" aria-label="Local exits map"></svg>
           </div>
@@ -244,30 +244,41 @@
     </main>
   </div>
 
-  <!-- Illustrated Room Gallery Modal -->
-  <div class="modal-backdrop" id="atlasModal" hidden>
-    <div class="modal-panel">
+  <!-- Explored Per-Zone Game Map Modal (Visited Rooms Only) -->
+  <div class="modal-backdrop" id="zoneMapModal" hidden>
+    <div class="modal-panel zone-map-panel">
       <div class="modal-header">
         <div>
-          <h2>AberMUD IV Illustrated Room Gallery</h2>
-          <p class="muted" id="atlasSubtitle">Browse room artwork across all 33 classic zones (does not affect your live game room)</p>
+          <h2>Explored Zone Map</h2>
+          <p class="muted" id="zoneMapSubtitle">Builds automatically as you explore — visited rooms only</p>
         </div>
-        <button id="btnCloseAtlas" class="btn btn-subtle">Close</button>
+        <button id="btnCloseZoneMap" class="btn btn-subtle">Close</button>
       </div>
 
-      <div class="atlas-controls" id="atlasControls">
-        <input id="atlasSearch" type="search" placeholder="Search rooms, zones, or descriptions…" />
-        <select id="atlasZone">
-          <option value="ALL">All Zones</option>
-        </select>
-        <label class="toggle-label">
-          <input type="checkbox" id="atlasOnlyArt" checked />
-          Illustrated only
+      <div class="zone-map-controls">
+        <label class="zone-select-wrap">
+          <span>Zone</span>
+          <select id="zoneMapSelect"></select>
         </label>
+
+        <div class="zone-map-zoom">
+          <button type="button" id="btnMapZoomOut" class="btn btn-mini" title="Zoom out">−</button>
+          <span id="zoneMapZoomLabel">100%</span>
+          <button type="button" id="btnMapZoomIn" class="btn btn-mini" title="Zoom in">+</button>
+          <button type="button" id="btnMapCenter" class="btn btn-mini btn-gold">Center on Me</button>
+        </div>
+
+        <div class="zone-map-legend">
+          <span class="zleg"><i class="zdot current"></i> Current</span>
+          <span class="zleg"><i class="zdot peaceful"></i> Peaceful</span>
+          <span class="zleg"><i class="zline horiz"></i> N/S/E/W</span>
+          <span class="zleg"><i class="zline vert"></i> U/D</span>
+        </div>
       </div>
 
-      <div class="atlas-grid" id="atlasGrid"></div>
-      <div class="atlas-detail" id="atlasDetail" hidden></div>
+      <div class="zone-map-viewport" id="zoneMapViewport">
+        <svg id="zoneMapSvg" class="zone-map-svg" aria-label="Scrollable explored zone map"></svg>
+      </div>
     </div>
   </div>
 

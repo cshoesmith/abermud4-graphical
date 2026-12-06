@@ -41,7 +41,10 @@ const state = {
   lastScore: null,
   lastOppSlot: null,
   currentRoom: null,
-  visitedIds: new Set(),
+  visitedKeys: new Set(), // canonical room keys visited by current character
+  zoneMapZoom: 1,
+  zoneMapSelectedZone: null,
+  zoneMapCurrentPos: null,
   lastMoveDir: null,
   gmcpActive: false,
   inGame: false,
@@ -66,7 +69,8 @@ const el = {
   connBadge: document.getElementById('connBadge'),
   connText: document.getElementById('connText'),
   btnReconnect: document.getElementById('btnReconnect'),
-  btnGallery: document.getElementById('btnGallery'),
+  btnOpenMapTop: document.getElementById('btnOpenMapTop'),
+  btnZoneMap: document.getElementById('btnZoneMap'),
   // Vitals HUD
   vitalsBar: document.getElementById('vitalsBar'),
   vName: document.getElementById('vName'),
@@ -127,16 +131,17 @@ const el = {
   cmdInput: document.getElementById('cmdInput'),
   chkAutoScroll: document.getElementById('chkAutoScroll'),
   btnClearLog: document.getElementById('btnClearLog'),
-  // Atlas Modal
-  atlasModal: document.getElementById('atlasModal'),
-  btnCloseAtlas: document.getElementById('btnCloseAtlas'),
-  atlasControls: document.getElementById('atlasControls'),
-  atlasSearch: document.getElementById('atlasSearch'),
-  atlasZone: document.getElementById('atlasZone'),
-  atlasOnlyArt: document.getElementById('atlasOnlyArt'),
-  atlasGrid: document.getElementById('atlasGrid'),
-  atlasDetail: document.getElementById('atlasDetail'),
-  atlasSubtitle: document.getElementById('atlasSubtitle'),
+  // Explored Per-Zone Game Map Modal
+  zoneMapModal: document.getElementById('zoneMapModal'),
+  btnCloseZoneMap: document.getElementById('btnCloseZoneMap'),
+  zoneMapSubtitle: document.getElementById('zoneMapSubtitle'),
+  zoneMapSelect: document.getElementById('zoneMapSelect'),
+  btnMapZoomOut: document.getElementById('btnMapZoomOut'),
+  btnMapZoomIn: document.getElementById('btnMapZoomIn'),
+  zoneMapZoomLabel: document.getElementById('zoneMapZoomLabel'),
+  btnMapCenter: document.getElementById('btnMapCenter'),
+  zoneMapViewport: document.getElementById('zoneMapViewport'),
+  zoneMapSvg: document.getElementById('zoneMapSvg'),
 };
 
 /* ---------------- World Loading ---------------- */
@@ -170,16 +175,6 @@ async function loadWorld() {
     `<span class="stat-pill"><strong>${world.stats.objects}</strong> Objects</span>`,
     `<span class="stat-pill"><strong>${world.stats.mobiles}</strong> Mobiles</span>`,
   ].join('');
-
-  el.atlasSubtitle.textContent = `${world.stats.illustratedRooms} illustrated rooms ready • ${world.stats.rooms} total rooms across ${world.stats.zones} zones`;
-
-  el.atlasZone.innerHTML = '<option value="ALL">All Zones</option>';
-  for (const z of world.zones) {
-    const opt = document.createElement('option');
-    opt.value = z.name;
-    opt.textContent = z.name;
-    el.atlasZone.appendChild(opt);
-  }
 }
 
 function setInGameMode(active) {
@@ -200,7 +195,8 @@ function setInGameMode(active) {
     hidePopover();
     el.vitalsBar.classList.remove('in-combat');
     el.combatBanner.hidden = true;
-    el.atlasModal.hidden = true;
+    el.zoneMapModal.hidden = true;
+    state.visitedKeys.clear();
     if (el.sceneMobStage) {
       el.sceneMobStage.innerHTML = '';
       el.sceneMobStage.hidden = true;
@@ -724,20 +720,15 @@ function crossfadeImage(url) {
   incoming.src = url;
 }
 
-function renderRoomScene(room, { preview = false } = {}) {
+function renderRoomScene(room) {
   if (!room) return;
   state.currentRoom = room;
-  if (!preview) state.visitedIds.add(room.id);
+  if (room.key) state.visitedKeys.add(room.key.toLowerCase());
 
   el.hudZone.textContent = `${room.zone}${room.zoneIndex}  [${room.id}]`;
   el.hudTitle.textContent = room.title;
-  if (preview) {
-    el.hudMeta.hidden = false;
-    el.hudMeta.textContent = 'Atlas Preview';
-  } else {
-    el.hudMeta.hidden = true;
-    el.hudMeta.textContent = '';
-  }
+  el.hudMeta.hidden = true;
+  el.hudMeta.textContent = '';
 
   el.hudFlags.innerHTML = '';
   for (const flag of room.lflags || []) {
@@ -764,12 +755,16 @@ function renderRoomScene(room, { preview = false } = {}) {
   renderCompass(room);
   renderMiniMap(room);
   applyWeatherExposure(room);
-  if (preview || !state.gmcpActive) {
+  if (!state.gmcpActive) {
     updateSceneStatusAura({
       peaceful: (room.lflags || []).includes('Peaceful'),
       inCombat: false,
       opponent: null,
     });
+  }
+  if (!el.zoneMapModal.hidden) {
+    refreshZoneMapSelect();
+    renderZoneMap(state.zoneMapSelectedZone || room.zone);
   }
 }
 
@@ -781,9 +776,10 @@ function renderCompass(room) {
     if (target) {
       btn.classList.add('active');
       const destRoom = target < 0 ? state.roomsById.get(target) : null;
-      btn.title = destRoom
+      const known = destRoom && state.visitedKeys.has(destRoom.key.toLowerCase());
+      btn.title = known
         ? `${dir.toUpperCase()} → ${destRoom.title} (${destRoom.key.toUpperCase()})`
-        : `${dir.toUpperCase()} (Door / Special Exit)`;
+        : `${dir.toUpperCase()} → Unexplored`;
     } else {
       btn.classList.remove('active');
       btn.title = `${dir.toUpperCase()} (No exit)`;
@@ -812,7 +808,8 @@ function renderMiniMap(room) {
     const x2 = cx + dx;
     const y2 = cy + dy;
     const dashed = target > 0 || dir === 'up' || dir === 'down' ? 'stroke-dasharray="4 3"' : '';
-    markup += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="rgba(228,184,94,0.48)" stroke-width="1.6" ${dashed} />`;
+    const lineColor = dir === 'up' || dir === 'down' ? 'rgba(110,212,229,0.6)' : 'rgba(228,184,94,0.48)';
+    markup += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="${lineColor}" stroke-width="1.6" ${dashed} />`;
   }
 
   for (const [dir, target] of Object.entries(exits)) {
@@ -821,18 +818,20 @@ function renderMiniMap(room) {
     const ny = cy + dy;
     const dest = target < 0 ? state.roomsById.get(target) : null;
     const dirLetter = dir[0].toUpperCase();
-    const shortName = dest ? dest.title.slice(0, 12) : 'Door';
-    const fullTitle = dest ? `${dir.toUpperCase()} → ${dest.title}` : `${dir.toUpperCase()} → Door / Passage`;
-    const hasArt = Boolean(dest?.image);
-    const visited = dest && state.visitedIds.has(dest.id);
-    const fill = visited ? '#2c2419' : '#191510';
-    const stroke = hasArt ? '#f8d88a' : 'rgba(228,184,94,0.4)';
+    const visited = Boolean(dest && state.visitedKeys.has(dest.key.toLowerCase()));
+    const shortName = visited ? dest.title.slice(0, 12) : 'Unexplored';
+    const fullTitle = visited
+      ? `${dir.toUpperCase()} → ${dest.title} (${dest.key.toUpperCase()})`
+      : `${dir.toUpperCase()} → Unexplored`;
+    const fill = visited ? '#2c2419' : '#15120e';
+    const stroke = visited ? '#e4b85e' : 'rgba(228,184,94,0.28)';
+    const textFill = visited ? '#e7dcc8' : '#8d806c';
 
     markup += `
       <g class="map-node" data-dir="${dir}" style="cursor:pointer">
         <title>${escapeXml(fullTitle)}</title>
-        <rect x="${nx - 42}" y="${ny - 13}" width="84" height="26" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="${hasArt ? 1.5 : 1}" />
-        <text x="${nx}" y="${ny + 3}" text-anchor="middle" fill="#e7dcc8" font-size="8.8" font-family="system-ui,sans-serif"><tspan fill="#f8d88a" font-weight="700">${dirLetter}:</tspan> ${escapeXml(shortName)}${hasArt ? ' ★' : ''}</text>
+        <rect x="${nx - 42}" y="${ny - 13}" width="84" height="26" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="${visited ? 1.4 : 1}" />
+        <text x="${nx}" y="${ny + 3}" text-anchor="middle" fill="${textFill}" font-size="8.6" font-family="system-ui,sans-serif"><tspan fill="#f8d88a" font-weight="700">${dirLetter}:</tspan> ${escapeXml(shortName)}</text>
       </g>
     `;
   }
@@ -1471,6 +1470,16 @@ function connect() {
         processCleanLines(msg.data);
       } else if (msg.type === 'gmcp') {
         handleGmcp(msg.data);
+      } else if (msg.type === 'map_history' && Array.isArray(msg.visited)) {
+        state.visitedKeys = new Set(msg.visited.map((k) => String(k).toLowerCase()));
+        if (state.currentRoom) {
+          renderCompass(state.currentRoom);
+          renderMiniMap(state.currentRoom);
+        }
+        if (!el.zoneMapModal.hidden) {
+          refreshZoneMapSelect();
+          renderZoneMap(state.zoneMapSelectedZone || state.currentRoom?.zone);
+        }
       } else if (msg.type === 'status') {
         if (msg.connected) {
           setConnStatus('online', `Live ${msg.host}:${msg.port}`);
@@ -1522,88 +1531,326 @@ function sendCommand(text, { recordHistory = true } = {}) {
   el.cmdInput.focus();
 }
 
-/* ---------------- Atlas & Gallery Modal ---------------- */
+/* ---------------- Explored Per-Zone Game Map (Visited Rooms Only) ---------------- */
 
-function renderAtlas() {
-  if (!state.world) return;
-  const q = el.atlasSearch.value.trim().toLowerCase();
-  const zone = el.atlasZone.value;
-  const onlyArt = el.atlasOnlyArt.checked;
+const MAP_DIR_VECTORS = {
+  north: [0, -1],
+  south: [0, 1],
+  east: [1, 0],
+  west: [-1, 0],
+  up: [1, -1],
+  down: [-1, 1],
+};
 
-  const filtered = state.world.rooms.filter((r) => {
-    if (onlyArt && !r.image) return false;
-    if (zone !== 'ALL' && r.zone !== zone) return false;
-    if (q) {
-      const hay = `${r.key} ${r.zone} ${r.title} ${r.description}`.toLowerCase();
-      if (!hay.includes(q)) return false;
+function getVisitedRoomsByZone() {
+  const byZone = new Map();
+  if (!state.world) return byZone;
+  for (const r of state.world.rooms) {
+    if (!state.visitedKeys.has(r.key.toLowerCase())) continue;
+    if (!byZone.has(r.zone)) byZone.set(r.zone, []);
+    byZone.get(r.zone).push(r);
+  }
+  return byZone;
+}
+
+function refreshZoneMapSelect() {
+  const byZone = getVisitedRoomsByZone();
+  const zones = [...byZone.keys()].sort((a, b) => a.localeCompare(b));
+  const totalVisited = state.visitedKeys.size;
+  el.zoneMapSubtitle.textContent = `${totalVisited} room${totalVisited === 1 ? '' : 's'} explored across ${zones.length} zone${zones.length === 1 ? '' : 's'} — visited rooms only`;
+
+  const prev = state.zoneMapSelectedZone;
+  el.zoneMapSelect.innerHTML = '';
+  for (const z of zones) {
+    const opt = document.createElement('option');
+    opt.value = z;
+    const count = byZone.get(z).length;
+    const isHere = state.currentRoom?.zone === z;
+    opt.textContent = `${z} (${count} visited)${isHere ? ' • You are here' : ''}`;
+    el.zoneMapSelect.appendChild(opt);
+  }
+
+  if (prev && byZone.has(prev)) {
+    el.zoneMapSelect.value = prev;
+  } else if (state.currentRoom && byZone.has(state.currentRoom.zone)) {
+    state.zoneMapSelectedZone = state.currentRoom.zone;
+    el.zoneMapSelect.value = state.currentRoom.zone;
+  } else if (zones.length > 0) {
+    state.zoneMapSelectedZone = zones[0];
+    el.zoneMapSelect.value = zones[0];
+  } else {
+    state.zoneMapSelectedZone = null;
+  }
+}
+
+function findFreeCell(occupied, prefX, prefY, dirX, dirY) {
+  const key = (x, y) => `${x},${y}`;
+  if (!occupied.has(key(prefX, prefY))) return [prefX, prefY];
+  // Step further in the preferred direction first, then spiral out cleanly
+  for (let step = 1; step <= 12; step++) {
+    const sx = prefX + dirX * step;
+    const sy = prefY + dirY * step;
+    if (!occupied.has(key(sx, sy))) return [sx, sy];
+  }
+  for (let rad = 1; rad <= 12; rad++) {
+    for (let dy = -rad; dy <= rad; dy++) {
+      for (let dx = -rad; dx <= rad; dx++) {
+        if (Math.abs(dx) !== rad && Math.abs(dy) !== rad) continue;
+        if (!occupied.has(key(prefX + dx, prefY + dy))) {
+          return [prefX + dx, prefY + dy];
+        }
+      }
     }
-    return true;
+  }
+  return [prefX, prefY];
+}
+
+function layoutVisitedZone(rooms) {
+  const roomById = new Map(rooms.map((r) => [r.id, r]));
+  const positions = new Map(); // id -> { x, y }
+  const occupied = new Set();
+  const key = (x, y) => `${x},${y}`;
+
+  // Order seeds with currentRoom first so the map anchors around where you are
+  const seeds = [...rooms].sort((a, b) => {
+    if (state.currentRoom?.id === a.id) return -1;
+    if (state.currentRoom?.id === b.id) return 1;
+    return a.zoneIndex - b.zoneIndex;
   });
 
-  el.atlasGrid.innerHTML = '';
-  const slice = filtered.slice(0, 120);
-  for (const r of slice) {
-    const card = document.createElement('div');
-    card.className = 'atlas-card';
-    card.innerHTML = `
-      <div class="atlas-thumb">
-        ${r.image
-          ? `<img src="${r.image}" alt="${escapeXml(r.title)}" loading="lazy" />`
-          : `<span class="no-art">NO ART YET • ${escapeXml(r.key.toUpperCase())}</span>`}
-      </div>
-      <div class="atlas-body">
-        <div class="atlas-key">${escapeXml(r.key.toUpperCase())} &bull; ${escapeXml(r.zone)} [${r.id}]</div>
-        <h3>${escapeXml(r.title)}</h3>
-        <p>${escapeXml(r.description)}</p>
-      </div>
+  let islandOffsetX = 0;
+
+  for (const seed of seeds) {
+    if (positions.has(seed.id)) continue;
+
+    // BFS connected component of visited rooms inside this zone
+    const compPos = new Map();
+    const compOcc = new Set();
+    compPos.set(seed.id, { x: 0, y: 0 });
+    compOcc.add(key(0, 0));
+
+    const queue = [seed];
+    while (queue.length > 0) {
+      const cur = queue.shift();
+      const pos = compPos.get(cur.id);
+      for (const [dir, target] of Object.entries(cur.exits || {})) {
+        if (target >= 0) continue;
+        const next = roomById.get(target);
+        if (!next || compPos.has(next.id)) continue;
+        const [dx, dy] = MAP_DIR_VECTORS[dir] || [1, 0];
+        const [nx, ny] = findFreeCell(compOcc, pos.x + dx, pos.y + dy, dx, dy);
+        compPos.set(next.id, { x: nx, y: ny });
+        compOcc.add(key(nx, ny));
+        queue.push(next);
+      }
+    }
+
+    // Shift component into global non-overlapping band
+    let minX = Infinity, maxX = -Infinity;
+    for (const p of compPos.values()) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+    }
+    const shiftX = islandOffsetX - minX;
+    for (const [id, p] of compPos.entries()) {
+      const gx = p.x + shiftX;
+      const gy = p.y;
+      positions.set(id, { x: gx, y: gy });
+      occupied.add(key(gx, gy));
+    }
+    islandOffsetX += (maxX - minX + 2);
+  }
+
+  return positions;
+}
+
+function renderZoneMap(zoneName, { center = false } = {}) {
+  const byZone = getVisitedRoomsByZone();
+  const rooms = zoneName ? (byZone.get(zoneName) || []) : [];
+  const svg = el.zoneMapSvg;
+  state.zoneMapCurrentPos = null;
+
+  if (!rooms.length) {
+    svg.setAttribute('width', '600');
+    svg.setAttribute('height', '220');
+    svg.setAttribute('viewBox', '0 0 600 220');
+    svg.innerHTML = `<text x="300" y="110" text-anchor="middle" fill="#9f927d" font-size="14" font-family="system-ui,sans-serif">Explore rooms in the world to build your map.</text>`;
+    return;
+  }
+
+  const positions = layoutVisitedZone(rooms);
+  let minGx = Infinity, maxGx = -Infinity, minGy = Infinity, maxGy = -Infinity;
+  for (const p of positions.values()) {
+    if (p.x < minGx) minGx = p.x;
+    if (p.x > maxGx) maxGx = p.x;
+    if (p.y < minGy) minGy = p.y;
+    if (p.y > maxGy) maxGy = p.y;
+  }
+
+  const cellW = 220;
+  const cellH = 114;
+  const boxW = 158;
+  const boxH = 54;
+  const padX = 150;
+  const padY = 110;
+
+  const baseW = Math.max(760, (maxGx - minGx + 1) * cellW + padX * 2);
+  const baseH = Math.max(460, (maxGy - minGy + 1) * cellH + padY * 2);
+
+  const toPx = (gx, gy) => ({
+    x: padX + (gx - minGx) * cellW + cellW / 2,
+    y: padY + (gy - minGy) * cellH + cellH / 2,
+  });
+
+  const roomById = new Map(rooms.map((r) => [r.id, r]));
+  let edgesMarkup = '';
+  let jumpsMarkup = '';
+  let nodesMarkup = '';
+
+  const drawnPairs = new Set();
+
+  // 1. Draw N/S/E/W/U/D edges strictly between visited rooms
+  for (const r of rooms) {
+    const p1 = positions.get(r.id);
+    const c1 = toPx(p1.x, p1.y);
+
+    for (const [dir, target] of Object.entries(r.exits || {})) {
+      if (target >= 0) continue;
+      const destInZone = roomById.get(target);
+
+      if (destInZone) {
+        const p2 = positions.get(destInZone.id);
+        const c2 = toPx(p2.x, p2.y);
+        const revDirs = { north: 'south', south: 'north', east: 'west', west: 'east', up: 'down', down: 'up' };
+        const isTwoWay = destInZone.exits?.[revDirs[dir]] === r.id;
+        const pairKey = isTwoWay
+          ? `${Math.min(r.id, destInZone.id)}-${Math.max(r.id, destInZone.id)}-${dir === 'up' || dir === 'down' ? 'v' : 'h'}`
+          : `${r.id}->${destInZone.id}:${dir}`;
+        if (drawnPairs.has(pairKey)) continue;
+        drawnPairs.add(pairKey);
+
+        const isVert = dir === 'up' || dir === 'down';
+        const stroke = isVert ? '#6ed4e5' : 'rgba(228,184,94,0.72)';
+        const dash = isVert ? 'stroke-dasharray="5 4"' : '';
+        const gridDist = Math.abs(p2.x - p1.x) + Math.abs(p2.y - p1.y);
+
+        // Curve long or non-adjacent links slightly so they never cut flat through other room boxes
+        const mx = (c1.x + c2.x) / 2;
+        const my = (c1.y + c2.y) / 2;
+        let pathD;
+        let lx = mx;
+        let ly = my;
+        if (gridDist > 1) {
+          const bend = isVert ? -36 : 38;
+          const dx = c2.x - c1.x;
+          const dy = c2.y - c1.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const qx = mx - (dy / len) * bend;
+          const qy = my + (dx / len) * bend;
+          pathD = `M ${c1.x} ${c1.y} Q ${qx} ${qy} ${c2.x} ${c2.y}`;
+          lx = (c1.x + 2 * qx + c2.x) / 4;
+          ly = (c1.y + 2 * qy + c2.y) / 4;
+        } else {
+          pathD = `M ${c1.x} ${c1.y} L ${c2.x} ${c2.y}`;
+        }
+
+        const labelText = isTwoWay
+          ? (isVert ? 'U/D' : (dir === 'north' || dir === 'south' ? 'N/S' : 'E/W'))
+          : `${dir[0].toUpperCase()}→`;
+
+        edgesMarkup += `
+          <path d="${pathD}" fill="none" stroke="${stroke}" stroke-width="${isVert ? 1.8 : 2}" ${dash} />
+          <g transform="translate(${lx}, ${ly})">
+            <rect x="-15" y="-9" width="30" height="17" rx="4" fill="#13100c" stroke="${stroke}" stroke-width="0.9" />
+            <text x="0" y="3" text-anchor="middle" fill="${isVert ? '#9befff' : '#f8d88a'}" font-size="8.5" font-weight="700" font-family="system-ui,sans-serif">${labelText}</text>
+          </g>
+        `;
+      } else {
+        // Cross-zone portal: ONLY show if the destination room in the other zone was ALSO visited!
+        const destOther = state.roomsById.get(target);
+        if (destOther && destOther.zone !== zoneName && state.visitedKeys.has(destOther.key.toLowerCase())) {
+          const [dx, dy] = MAP_DIR_VECTORS[dir] || [1, 0];
+          const jx = c1.x + dx * (boxW / 2 + 46);
+          const jy = c1.y + dy * (boxH / 2 + 26);
+          const dirLetter = dir[0].toUpperCase();
+          jumpsMarkup += `
+            <line x1="${c1.x}" y1="${c1.y}" x2="${jx}" y2="${jy}" stroke="rgba(110,212,229,0.55)" stroke-width="1.5" stroke-dasharray="3 3" />
+            <g class="zmap-jump-pill" data-jump-zone="${escapeXml(destOther.zone)}" transform="translate(${jx}, ${jy})">
+              <title>Jump to explored zone ${escapeXml(destOther.zone)} (${escapeXml(destOther.title)})</title>
+              <rect x="-46" y="-12" width="92" height="24" rx="12" fill="#182026" stroke="#6ed4e5" stroke-width="1.2" />
+              <text x="0" y="3.5" text-anchor="middle" fill="#a8e8f5" font-size="9" font-weight="700" font-family="system-ui,sans-serif">${dirLetter} → ${escapeXml(destOther.zone)}</text>
+            </g>
+          `;
+        }
+      }
+    }
+  }
+
+  // 2. Draw visited room blocks
+  for (const r of rooms) {
+    const p = positions.get(r.id);
+    const c = toPx(p.x, p.y);
+    const isCurrent = state.currentRoom?.id === r.id;
+    const isPeaceful = (r.lflags || []).includes('Peaceful');
+    if (isCurrent) state.zoneMapCurrentPos = c;
+
+    const fill = isCurrent ? '#3d2a10' : isPeaceful ? '#142235' : '#1b1610';
+    const stroke = isCurrent ? '#f8d88a' : isPeaceful ? '#68b4ff' : 'rgba(228,184,94,0.55)';
+    const sw = isCurrent ? 2.6 : 1.4;
+    const titleShort = r.title.length > 20 ? r.title.slice(0, 19) + '…' : r.title;
+    const exitsSummary = Object.keys(r.exits || {})
+      .map((d) => d[0].toUpperCase())
+      .join(' ');
+
+    nodesMarkup += `
+      <g transform="translate(${c.x - boxW / 2}, ${c.y - boxH / 2})">
+        <title>${escapeXml(r.title)} (${escapeXml(r.key.toUpperCase())})${exitsSummary ? ` • Exits: ${exitsSummary}` : ''}</title>
+        ${isCurrent ? `<rect x="-4" y="-4" width="${boxW + 8}" height="${boxH + 8}" rx="10" fill="none" stroke="rgba(248,216,138,0.42)" stroke-width="3" />` : ''}
+        <rect x="0" y="0" width="${boxW}" height="${boxH}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />
+        <text x="${boxW / 2}" y="22" text-anchor="middle" fill="${isCurrent ? '#ffe7a6' : '#efe3cb'}" font-size="11.5" font-weight="700" font-family="Georgia,serif">${escapeXml(titleShort)}</text>
+        <text x="${boxW / 2}" y="39" text-anchor="middle" fill="${isCurrent ? '#e4b85e' : '#9f927d'}" font-size="9" font-family="system-ui,sans-serif">${escapeXml(r.key.toUpperCase())}${exitsSummary ? `  •  ${exitsSummary}` : ''}</text>
+      </g>
     `;
-    card.addEventListener('click', () => {
-      openGalleryDetail(r);
+  }
+
+  const zoom = state.zoneMapZoom;
+  svg.setAttribute('viewBox', `0 0 ${baseW} ${baseH}`);
+  svg.setAttribute('width', String(Math.round(baseW * zoom)));
+  svg.setAttribute('height', String(Math.round(baseH * zoom)));
+  svg.innerHTML = `${edgesMarkup}${jumpsMarkup}${nodesMarkup}`;
+
+  svg.querySelectorAll('.zmap-jump-pill').forEach((g) => {
+    g.addEventListener('click', () => {
+      const targetZone = g.getAttribute('data-jump-zone');
+      if (targetZone) {
+        state.zoneMapSelectedZone = targetZone;
+        el.zoneMapSelect.value = targetZone;
+        renderZoneMap(targetZone, { center: true });
+      }
     });
-    el.atlasGrid.appendChild(card);
-  }
-  if (!slice.length) {
-    el.atlasGrid.innerHTML = '<p class="muted">No rooms match this filter.</p>';
+  });
+
+  if (center) {
+    requestAnimationFrame(() => centerZoneMap(baseW, baseH));
   }
 }
 
-function showGalleryGrid() {
-  el.atlasDetail.hidden = true;
-  el.atlasDetail.innerHTML = '';
-  el.atlasControls.hidden = false;
-  el.atlasGrid.hidden = false;
+function centerZoneMap(baseW, baseH) {
+  const vp = el.zoneMapViewport;
+  if (!vp) return;
+  const zoom = state.zoneMapZoom;
+  const target = state.zoneMapCurrentPos || { x: (baseW || 760) / 2, y: (baseH || 460) / 2 };
+  vp.scrollLeft = Math.max(0, target.x * zoom - vp.clientWidth / 2);
+  vp.scrollTop = Math.max(0, target.y * zoom - vp.clientHeight / 2);
 }
 
-function openGalleryDetail(room) {
-  el.atlasControls.hidden = true;
-  el.atlasGrid.hidden = true;
-  el.atlasDetail.hidden = false;
-
-  const flagsHtml = (room.lflags || [])
-    .map((f) => `<span class="lflag-pill${f === 'Death' || f === 'Dark' ? ' danger' : ''}">${escapeXml(f)}</span>`)
-    .join('');
-
-  el.atlasDetail.innerHTML = `
-    <div class="atlas-detail-bar">
-      <button type="button" class="btn btn-subtle" id="btnGalleryBack">← Back to Gallery</button>
-      <div class="lflag-row">${flagsHtml}</div>
-    </div>
-    <div class="atlas-detail-art">
-      ${room.image
-        ? `<img src="${escapeXml(room.image)}" alt="${escapeXml(room.title)}" />`
-        : `<span class="no-art">NO ART YET • ${escapeXml(room.key.toUpperCase())}</span>`}
-    </div>
-    <div class="atlas-detail-info">
-      <div class="atlas-key">${escapeXml(room.key.toUpperCase())} &bull; ${escapeXml(room.zone)} [${room.id}]</div>
-      <h3>${escapeXml(room.title)}</h3>
-      <p>${escapeXml(room.description)}</p>
-      ${!room.image && room.artPrompt
-        ? `<div class="atlas-detail-prompt"><strong>Art Prompt (${escapeXml(room.key)}.jpg):</strong> ${escapeXml(room.artPrompt)}</div>`
-        : ''}
-    </div>
-  `;
-
-  el.atlasDetail.querySelector('#btnGalleryBack')?.addEventListener('click', showGalleryGrid);
+function openZoneMap() {
+  if (!state.world) return;
+  state.zoneMapSelectedZone = state.currentRoom?.zone || state.zoneMapSelectedZone;
+  refreshZoneMapSelect();
+  el.zoneMapModal.hidden = false;
+  el.zoneMapZoomLabel.textContent = `${Math.round(state.zoneMapZoom * 100)}%`;
+  renderZoneMap(state.zoneMapSelectedZone, { center: true });
 }
 
 /* ---------------- Event Listeners ---------------- */
@@ -1668,24 +1915,60 @@ el.btnClearLog.addEventListener('click', () => { el.terminalContent.innerHTML = 
 
 document.addEventListener('click', () => hidePopover());
 
-el.btnGallery.addEventListener('click', () => {
-  showGalleryGrid();
-  renderAtlas();
-  el.atlasModal.hidden = false;
+el.btnOpenMapTop.addEventListener('click', openZoneMap);
+el.btnZoneMap.addEventListener('click', openZoneMap);
+el.btnCloseZoneMap.addEventListener('click', () => { el.zoneMapModal.hidden = true; });
+el.zoneMapModal.addEventListener('click', (ev) => {
+  if (ev.target === el.zoneMapModal) el.zoneMapModal.hidden = true;
 });
-el.btnCloseAtlas.addEventListener('click', () => {
-  showGalleryGrid();
-  el.atlasModal.hidden = true;
+el.zoneMapSelect.addEventListener('change', () => {
+  state.zoneMapSelectedZone = el.zoneMapSelect.value;
+  renderZoneMap(state.zoneMapSelectedZone, { center: true });
 });
-el.atlasModal.addEventListener('click', (ev) => {
-  if (ev.target === el.atlasModal) {
-    showGalleryGrid();
-    el.atlasModal.hidden = true;
+el.btnMapZoomOut.addEventListener('click', () => {
+  state.zoneMapZoom = Math.max(0.6, Number((state.zoneMapZoom - 0.15).toFixed(2)));
+  el.zoneMapZoomLabel.textContent = `${Math.round(state.zoneMapZoom * 100)}%`;
+  renderZoneMap(state.zoneMapSelectedZone);
+});
+el.btnMapZoomIn.addEventListener('click', () => {
+  state.zoneMapZoom = Math.min(1.6, Number((state.zoneMapZoom + 0.15).toFixed(2)));
+  el.zoneMapZoomLabel.textContent = `${Math.round(state.zoneMapZoom * 100)}%`;
+  renderZoneMap(state.zoneMapSelectedZone);
+});
+el.btnMapCenter.addEventListener('click', () => {
+  if (state.currentRoom && state.visitedKeys.has(state.currentRoom.key.toLowerCase())) {
+    state.zoneMapSelectedZone = state.currentRoom.zone;
+    el.zoneMapSelect.value = state.currentRoom.zone;
+    renderZoneMap(state.zoneMapSelectedZone, { center: true });
+  } else {
+    centerZoneMap();
   }
 });
-el.atlasSearch.addEventListener('input', renderAtlas);
-el.atlasZone.addEventListener('change', renderAtlas);
-el.atlasOnlyArt.addEventListener('change', renderAtlas);
+
+// Drag-to-pan inside scrollable Zone Map viewport
+{
+  let dragging = false;
+  let startX = 0, startY = 0, startLeft = 0, startTop = 0;
+  el.zoneMapViewport.addEventListener('mousedown', (ev) => {
+    if (ev.target.closest('.zmap-jump-pill')) return;
+    dragging = true;
+    startX = ev.clientX;
+    startY = ev.clientY;
+    startLeft = el.zoneMapViewport.scrollLeft;
+    startTop = el.zoneMapViewport.scrollTop;
+    el.zoneMapViewport.classList.add('dragging');
+  });
+  window.addEventListener('mousemove', (ev) => {
+    if (!dragging) return;
+    el.zoneMapViewport.scrollLeft = startLeft - (ev.clientX - startX);
+    el.zoneMapViewport.scrollTop = startTop - (ev.clientY - startY);
+  });
+  window.addEventListener('mouseup', () => {
+    if (!dragging) return;
+    dragging = false;
+    el.zoneMapViewport.classList.remove('dragging');
+  });
+}
 
 el.btnCopyPrompt.addEventListener('click', async () => {
   if (!state.currentRoom) return;

@@ -21,6 +21,7 @@ const roomsDir = path.join(webPublicDir, 'rooms');
 const masksDir = path.join(roomsDir, 'masks');
 const mobsDir = path.join(webPublicDir, 'mobs');
 const dataDir = path.join(webPublicDir, 'data');
+const mapHistoryPath = path.join(rootDir, 'mud', 'DATA', 'player', 'map_history.json');
 
 const HTTP_PORT = parseInt(process.env.WEB_PORT || '6780', 10);
 const MUD_HOST = process.env.MUD_HOST || '127.0.0.1';
@@ -152,6 +153,53 @@ const server = http.createServer((req, res) => {
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
   res.end('Not Found');
 });
+
+/* ---------------- Persistent Per-User Location History ---------------- */
+
+function loadMapHistoryStore() {
+  try {
+    if (fs.existsSync(mapHistoryPath)) {
+      const parsed = JSON.parse(fs.readFileSync(mapHistoryPath, 'utf8'));
+      if (parsed && typeof parsed.players === 'object') return parsed;
+    }
+  } catch {
+    // Fallback to empty store on corrupt file
+  }
+  return { schemaVersion: 1, players: {} };
+}
+
+let mapHistoryStore = loadMapHistoryStore();
+
+function saveMapHistoryStore() {
+  try {
+    fs.mkdirSync(path.dirname(mapHistoryPath), { recursive: true });
+    fs.writeFileSync(mapHistoryPath, JSON.stringify(mapHistoryStore, null, 2), 'utf8');
+  } catch {
+    // Non-fatal
+  }
+}
+
+function recordPlayerVisit(playerName, roomKey) {
+  if (!playerName || !roomKey) return { changed: false, visited: [] };
+  const pKey = String(playerName).trim().toLowerCase();
+  const rKey = String(roomKey).trim().toLowerCase();
+  if (!pKey || !rKey) return { changed: false, visited: [] };
+
+  let entry = mapHistoryStore.players[pKey];
+  if (!entry || !Array.isArray(entry.visited)) {
+    entry = { visited: [], updatedAt: new Date().toISOString() };
+    mapHistoryStore.players[pKey] = entry;
+  }
+
+  let changed = false;
+  if (!entry.visited.includes(rKey)) {
+    entry.visited.push(rKey);
+    entry.updatedAt = new Date().toISOString();
+    changed = true;
+    saveMapHistoryStore();
+  }
+  return { changed, visited: entry.visited };
+}
 
 /* ---------------- Minimal RFC 6455 WebSocket helpers ---------------- */
 
@@ -292,10 +340,23 @@ server.on('upgrade', (req, socket) => {
   );
 
   const mud = net.createConnection({ host: MUD_HOST, port: MUD_PORT });
+  let lastHistoryPlayer = null;
   const filterTelnet = createTelnetFilter(mud, (rawJson) => {
     try {
       const data = JSON.parse(rawJson);
       wsSendJson(socket, { type: 'gmcp', data });
+
+      // Persist & sync per-character exploration history using canonical room keys
+      const playerName = data?.vitals?.name;
+      const roomKey = data?.room?.key;
+      if (playerName && roomKey) {
+        const pNorm = String(playerName).trim().toLowerCase();
+        const { changed, visited } = recordPlayerVisit(playerName, roomKey);
+        if (changed || lastHistoryPlayer !== pNorm) {
+          lastHistoryPlayer = pNorm;
+          wsSendJson(socket, { type: 'map_history', player: playerName, visited });
+        }
+      }
     } catch {
       // Ignore malformed GMCP JSON
     }

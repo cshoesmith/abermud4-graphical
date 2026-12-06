@@ -34,6 +34,7 @@ mud/DATA/player/user_file.b
 mud/DATA/player/user_file.bak
 mud/DATA/player/uaf_rand
 mud/DATA/player/uaf_rand.bak
+mud/DATA/player/map_history.json
 mud/DATA/player/auf_rand
 mud/DATA/player/u
 mud/DATA/player/u1
