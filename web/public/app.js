@@ -80,6 +80,8 @@ const el = {
   btnFlee: document.getElementById('btnFlee'),
   // Room Scene & Overlays
   sceneFrame: document.getElementById('sceneFrame'),
+  weatherTint: document.getElementById('weatherTint'),
+  weatherCanvas: document.getElementById('weatherCanvas'),
   sceneStatusAura: document.getElementById('sceneStatusAura'),
   sceneFightingBox: document.getElementById('sceneFightingBox'),
   sceneFightingTarget: document.getElementById('sceneFightingTarget'),
@@ -180,6 +182,7 @@ function setInGameMode(active) {
     el.combatBanner.hidden = true;
     el.atlasModal.hidden = true;
     updateSceneStatusAura({ peaceful: null, inCombat: false, opponent: null });
+    setWeatherMode(null);
   }
   if (!state.passwordMode) {
     el.cmdInput.placeholder = state.inGame
@@ -243,7 +246,7 @@ function handleGmcp(data) {
     }
   }
 
-  // 3. Peaceful / War / Fighting graphics aura layer & on-scene FIGHTING box
+  // 3. Peaceful / War / Fighting graphics aura layer & live Weather FX
   const roomPeaceful =
     typeof data.room?.peaceful === 'boolean'
       ? data.room.peaceful
@@ -253,6 +256,9 @@ function handleGmcp(data) {
     inCombat: Boolean(data.vitals?.inCombat),
     opponent: data.vitals?.opponent || null,
   });
+  if (data.room?.weather) {
+    setWeatherMode(data.room.weather);
+  }
 
   // 4. Room Mobs & Objects Overlays
   renderEntityOverlays(data.mobs || [], data.objects || []);
@@ -626,12 +632,12 @@ function processCleanLines(rawChunk) {
     state.recentLines.push(trimmed);
     if (state.recentLines.length > 16) state.recentLines.shift();
 
-    if (/^it is raining/i.test(trimmed)) setWeather('🌧 Raining');
-    else if (/^it is snowing/i.test(trimmed)) setWeather('❄ Snowing');
-    else if (/^a blizzard/i.test(trimmed)) setWeather('🌨 Blizzard');
-    else if (/^it is hailing/i.test(trimmed)) setWeather('⛈ Hailing');
-    else if (/^a fierce storm|^thunder|^lightning/i.test(trimmed)) setWeather('⛈ Storm');
-    else if (/^the sun is shining/i.test(trimmed)) setWeather('☀ Clear Sky');
+    if (/^it is raining|^it has started to rain/i.test(trimmed)) setWeatherMode('rainy');
+    else if (/^it is snowing|^it has started to snow/i.test(trimmed)) setWeatherMode('snowing');
+    else if (/^a blizzard|blizzard sweeps/i.test(trimmed)) setWeatherMode('blizzard');
+    else if (/^it is hailing|hailstones begin/i.test(trimmed)) setWeatherMode('hailing');
+    else if (/^the skies are dark and stormy|heavy storm breaks|^a fierce storm/i.test(trimmed)) setWeatherMode('stormy');
+    else if (/^the sun comes out|^the sun is shining/i.test(trimmed)) setWeatherMode('sunny');
 
     // If GMCP is active, room sync is already exact from the server
     if (state.gmcpActive) continue;
@@ -668,10 +674,338 @@ function processCleanLines(rawChunk) {
   }
 }
 
-function setWeather(label) {
-  el.hudWeather.hidden = false;
-  el.hudWeather.textContent = label;
+const WEATHER_META = {
+  sunny: { label: '☀ Sunny', cls: 'weather-sunny' },
+  rainy: { label: '🌧 Raining', cls: 'weather-rainy' },
+  stormy: { label: '⛈ Stormy', cls: 'weather-stormy' },
+  snowing: { label: '❄ Snowing', cls: 'weather-snowing' },
+  blizzard: { label: '🌨 Blizzard', cls: 'weather-blizzard' },
+  hailing: { label: '🧊 Hailing', cls: 'weather-hailing' },
+};
+
+const weatherFx = {
+  mode: null,
+  rafId: 0,
+  lastTime: 0,
+  width: 0,
+  height: 0,
+  particles: [],
+  sparks: [],
+  lightningAlpha: 0,
+  nextLightning: 3.5,
+};
+
+function resizeWeatherCanvas() {
+  if (!el.weatherCanvas || !el.sceneFrame) return;
+  const rect = el.sceneFrame.getBoundingClientRect();
+  const w = Math.max(1, Math.round(rect.width));
+  const h = Math.max(1, Math.round(rect.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (weatherFx.width === w && weatherFx.height === h && el.weatherCanvas.width === Math.round(w * dpr)) {
+    return;
+  }
+  weatherFx.width = w;
+  weatherFx.height = h;
+  el.weatherCanvas.width = Math.round(w * dpr);
+  el.weatherCanvas.height = Math.round(h * dpr);
+  const ctx = el.weatherCanvas.getContext('2d');
+  if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
+
+function seedWeatherParticles(mode) {
+  const w = weatherFx.width || 640;
+  const h = weatherFx.height || 360;
+  const list = [];
+  weatherFx.sparks = [];
+  weatherFx.lightningAlpha = 0;
+  weatherFx.nextLightning = 2.0 + Math.random() * 4.0;
+
+  if (mode === 'sunny') {
+    for (let i = 0; i < 28; i++) {
+      list.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 1.1 + Math.random() * 2.2,
+        vx: -8 - Math.random() * 10,
+        vy: 5 + Math.random() * 10,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.25 + Math.random() * 0.45,
+      });
+    }
+  } else if (mode === 'rainy' || mode === 'stormy') {
+    const count = mode === 'stormy' ? 150 : 95;
+    for (let i = 0; i < count; i++) {
+      const speed = mode === 'stormy' ? 620 + Math.random() * 340 : 420 + Math.random() * 220;
+      const wind = mode === 'stormy' ? -210 - Math.random() * 110 : -75 - Math.random() * 40;
+      list.push({
+        x: Math.random() * (w + 180) - 40,
+        y: Math.random() * h,
+        vx: wind,
+        vy: speed,
+        len: mode === 'stormy' ? 16 + Math.random() * 14 : 11 + Math.random() * 9,
+        alpha: mode === 'stormy' ? 0.24 + Math.random() * 0.34 : 0.22 + Math.random() * 0.30,
+      });
+    }
+  } else if (mode === 'snowing' || mode === 'blizzard') {
+    const count = mode === 'blizzard' ? 185 : 85;
+    for (let i = 0; i < count; i++) {
+      list.push({
+        x: Math.random() * (w + 140) - 40,
+        y: Math.random() * h,
+        r: mode === 'blizzard' ? 1.2 + Math.random() * 2.6 : 1.4 + Math.random() * 2.8,
+        vx: mode === 'blizzard' ? -240 - Math.random() * 180 : -14 + Math.random() * 10,
+        vy: mode === 'blizzard' ? 110 + Math.random() * 120 : 34 + Math.random() * 44,
+        phase: Math.random() * Math.PI * 2,
+        sway: mode === 'blizzard' ? 12 + Math.random() * 18 : 16 + Math.random() * 24,
+        alpha: 0.45 + Math.random() * 0.45,
+      });
+    }
+  } else if (mode === 'hailing') {
+    for (let i = 0; i < 95; i++) {
+      list.push({
+        x: Math.random() * (w + 140) - 40,
+        y: Math.random() * h,
+        r: 1.8 + Math.random() * 2.0,
+        vx: -115 - Math.random() * 65,
+        vy: 560 + Math.random() * 260,
+        alpha: 0.65 + Math.random() * 0.32,
+      });
+    }
+  }
+  weatherFx.particles = list;
+}
+
+function tickWeatherCanvas(ts) {
+  if (!weatherFx.mode || !state.inGame) {
+    weatherFx.rafId = 0;
+    return;
+  }
+  resizeWeatherCanvas();
+  const ctx = el.weatherCanvas?.getContext('2d');
+  if (!ctx) {
+    weatherFx.rafId = 0;
+    return;
+  }
+
+  const dt = weatherFx.lastTime ? Math.min(0.05, (ts - weatherFx.lastTime) / 1000) : 0.016;
+  weatherFx.lastTime = ts;
+  const w = weatherFx.width;
+  const h = weatherFx.height;
+  const mode = weatherFx.mode;
+
+  ctx.clearRect(0, 0, w, h);
+
+  if (mode === 'sunny') {
+    // Soft golden sunbeams drifting from upper right
+    const sway = Math.sin(ts * 0.0005) * 18;
+    ctx.save();
+    for (let i = 0; i < 3; i++) {
+      const xTop = w * (0.62 + i * 0.14) + sway * (i % 2 ? 1 : -1);
+      const grad = ctx.createLinearGradient(xTop, 0, xTop - h * 0.55, h * 0.85);
+      grad.addColorStop(0, 'rgba(255, 232, 160, 0.14)');
+      grad.addColorStop(0.55, 'rgba(255, 220, 130, 0.05)');
+      grad.addColorStop(1, 'rgba(255, 220, 130, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(xTop - 18, 0);
+      ctx.lineTo(xTop + 42, 0);
+      ctx.lineTo(xTop - h * 0.42 + 65, h * 0.85);
+      ctx.lineTo(xTop - h * 0.42 - 35, h * 0.85);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    for (const p of weatherFx.particles) {
+      p.phase += dt * 1.4;
+      p.x += (p.vx + Math.sin(p.phase) * 6) * dt;
+      p.y += p.vy * dt;
+      if (p.x < -10) p.x = w + 10;
+      if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
+      const twinkle = 0.55 + 0.45 * Math.sin(p.phase * 1.7);
+      ctx.fillStyle = `rgba(255, 238, 178, ${(p.alpha * twinkle).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (mode === 'rainy' || mode === 'stormy') {
+    ctx.lineCap = 'round';
+    ctx.lineWidth = mode === 'stormy' ? 1.45 : 1.15;
+    for (const p of weatherFx.particles) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.y > h + 20 || p.x < -40) {
+        if (p.y > h - 10 && Math.random() < (mode === 'stormy' ? 0.28 : 0.16)) {
+          weatherFx.sparks.push({ x: p.x, y: h - 4 - Math.random() * 14, r: 1, life: 0.25 });
+        }
+        p.x = Math.random() * (w + 200) - 20;
+        p.y = -15 - Math.random() * 40;
+      }
+      const dx = (p.vx / p.vy) * p.len;
+      ctx.strokeStyle = mode === 'stormy'
+        ? `rgba(182, 210, 240, ${p.alpha.toFixed(3)})`
+        : `rgba(196, 224, 250, ${p.alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x + dx, p.y + p.len);
+      ctx.stroke();
+    }
+
+    // Subtle rain splash ripples along bottom edge
+    for (let i = weatherFx.sparks.length - 1; i >= 0; i--) {
+      const s = weatherFx.sparks[i];
+      s.life -= dt;
+      s.r += dt * 18;
+      if (s.life <= 0) {
+        weatherFx.sparks.splice(i, 1);
+        continue;
+      }
+      ctx.strokeStyle = `rgba(200, 228, 255, ${(s.life * 1.4).toFixed(3)})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(s.x, s.y, s.r, s.r * 0.35, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Periodic lightning flash in storms
+    if (mode === 'stormy') {
+      weatherFx.nextLightning -= dt;
+      if (weatherFx.nextLightning <= 0) {
+        weatherFx.lightningAlpha = 0.52 + Math.random() * 0.25;
+        weatherFx.nextLightning = 3.2 + Math.random() * 5.8;
+      }
+      if (weatherFx.lightningAlpha > 0.01) {
+        ctx.fillStyle = `rgba(225, 240, 255, ${weatherFx.lightningAlpha.toFixed(3)})`;
+        ctx.fillRect(0, 0, w, h);
+        weatherFx.lightningAlpha *= Math.pow(0.02, dt);
+      }
+    }
+  } else if (mode === 'snowing' || mode === 'blizzard') {
+    if (mode === 'blizzard') {
+      // Drifting icy horizontal gust bands
+      const bandShift = (ts * 0.14) % (w + 260);
+      ctx.save();
+      for (let i = 0; i < 3; i++) {
+        const bx = w - ((bandShift + i * 240) % (w + 260));
+        const by = h * (0.2 + i * 0.28);
+        const grad = ctx.createRadialGradient(bx, by, 10, bx, by, 170);
+        grad.addColorStop(0, 'rgba(220, 238, 255, 0.16)');
+        grad.addColorStop(1, 'rgba(220, 238, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(bx - 180, by - 55, 360, 110);
+      }
+      ctx.restore();
+    }
+
+    for (const p of weatherFx.particles) {
+      p.phase += dt * (mode === 'blizzard' ? 4.2 : 1.8);
+      p.x += (p.vx + Math.sin(p.phase) * p.sway) * dt;
+      p.y += p.vy * dt;
+      if (p.y > h + 10 || p.x < -30) {
+        p.x = Math.random() * (w + 180) - 10;
+        p.y = -10 - Math.random() * 30;
+      }
+      ctx.fillStyle = `rgba(240, 248, 255, ${p.alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (mode === 'hailing') {
+    for (const p of weatherFx.particles) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.y > h + 12 || p.x < -30) {
+        if (p.y > h - 12 && Math.random() < 0.45) {
+          weatherFx.sparks.push({
+            x: p.x,
+            y: h - 5 - Math.random() * 12,
+            vx: -35 + Math.random() * 70,
+            vy: -55 - Math.random() * 55,
+            life: 0.22,
+          });
+        }
+        p.x = Math.random() * (w + 160) - 10;
+        p.y = -12 - Math.random() * 40;
+      }
+      // Streak tail + bright icy pellet
+      ctx.strokeStyle = `rgba(210, 236, 255, ${(p.alpha * 0.45).toFixed(3)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - p.vx * 0.018, p.y - p.vy * 0.018);
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(238, 250, 255, ${p.alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Bouncing hailstone glints
+    for (let i = weatherFx.sparks.length - 1; i >= 0; i--) {
+      const s = weatherFx.sparks[i];
+      s.life -= dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vy += 360 * dt;
+      if (s.life <= 0) {
+        weatherFx.sparks.splice(i, 1);
+        continue;
+      }
+      ctx.fillStyle = `rgba(245, 252, 255, ${(s.life * 3.5).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  weatherFx.rafId = requestAnimationFrame(tickWeatherCanvas);
+}
+
+function setWeatherMode(rawType) {
+  const mode = rawType && WEATHER_META[rawType] ? rawType : null;
+
+  if (!mode) {
+    weatherFx.mode = null;
+    if (weatherFx.rafId) {
+      cancelAnimationFrame(weatherFx.rafId);
+      weatherFx.rafId = 0;
+    }
+    if (el.weatherTint) el.weatherTint.className = 'weather-tint';
+    if (el.weatherCanvas) {
+      const ctx = el.weatherCanvas.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, el.weatherCanvas.width, el.weatherCanvas.height);
+    }
+    el.hudWeather.hidden = true;
+    return;
+  }
+
+  const meta = WEATHER_META[mode];
+  el.hudWeather.hidden = false;
+  el.hudWeather.textContent = meta.label;
+
+  if (el.weatherTint) {
+    el.weatherTint.className = `weather-tint ${meta.cls}`;
+  }
+
+  if (weatherFx.mode !== mode) {
+    weatherFx.mode = mode;
+    resizeWeatherCanvas();
+    seedWeatherParticles(mode);
+  }
+
+  if (state.inGame && !weatherFx.rafId) {
+    weatherFx.lastTime = 0;
+    weatherFx.rafId = requestAnimationFrame(tickWeatherCanvas);
+  }
+}
+
+window.addEventListener('resize', () => {
+  if (weatherFx.mode) {
+    resizeWeatherCanvas();
+    seedWeatherParticles(weatherFx.mode);
+  }
+});
 
 function setPasswordMode(enabled) {
   if (state.passwordMode === enabled) return;

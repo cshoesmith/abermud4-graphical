@@ -83,6 +83,8 @@ void gmcp_send_state(void)
   int cth;
   int hp, maxhp;
   int opp;
+  int w;
+  const char *wname = "sunny";
   int i, first;
 
   if (!gmcp_enabled || !iamon || mynum < 0 || mynum >= MAX_CHARS) {
@@ -121,14 +123,25 @@ void gmcp_send_state(void)
     opp = -1;
   }
 
+  w = modifwthr(state(OBJ_WEATHER));
+  switch (w) {
+  case rainy:    wname = "rainy"; break;
+  case stormy:   wname = "stormy"; break;
+  case snowing:  wname = "snowing"; break;
+  case blizzard: wname = "blizzard"; break;
+  case hailing:  wname = "hailing"; break;
+  default:       wname = "sunny"; break;
+  }
+
   json_appendf(&p, end, "{\"room\":{\"id\":%d,\"key\":", loc);
   json_append_str(&p, end, rkey);
   json_appendf(&p, end, ",\"title\":");
   json_append_str(&p, end, exists(loc) ? sdesc(loc) : "Unknown");
-  json_appendf(&p, end, ",\"dark\":%s,\"blind\":%s,\"peaceful\":%s}",
+  json_appendf(&p, end, ",\"dark\":%s,\"blind\":%s,\"peaceful\":%s,\"weather\":\"%s\"}",
                dark ? "true" : "false",
                blind ? "true" : "false",
-               testpeace() ? "true" : "false");
+               testpeace() ? "true" : "false",
+               wname);
 
   json_appendf(&p, end, ",\"vitals\":{\"name\":");
   json_append_str(&p, end, pname(mynum));
