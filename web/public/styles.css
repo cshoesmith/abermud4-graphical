@@ -538,6 +538,10 @@ body.login-mode .terminal-output {
   padding: 18px 20px 22px;
 }
 
+body.login-mode .terminal-content {
+  margin-top: 0;
+}
+
 /* Left Visual Column */
 .visual-column {
   display: flex;
@@ -931,15 +935,21 @@ body.login-mode .terminal-output {
 
 .terminal-output {
   flex: 1;
+  display: flex;
+  flex-direction: column;
   padding: 14px 16px;
   background: var(--bg-term);
   overflow-y: auto;
   font-family: "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
   font-size: 13.5px;
   line-height: 1.48;
+  color: #e4dac8;
+}
+
+.terminal-content {
+  margin-top: auto;
   white-space: pre-wrap;
   word-break: break-word;
-  color: #e4dac8;
 }
 
 .terminal-output .sys-line {

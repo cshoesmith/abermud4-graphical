@@ -107,6 +107,7 @@ const el = {
   // Terminal
   termHeaderTitle: document.getElementById('termHeaderTitle'),
   terminalOutput: document.getElementById('terminalOutput'),
+  terminalContent: document.getElementById('terminalContent'),
   cmdForm: document.getElementById('cmdForm'),
   cmdInput: document.getElementById('cmdInput'),
   chkAutoScroll: document.getElementById('chkAutoScroll'),
@@ -655,7 +656,7 @@ function appendAnsi(text) {
 
     if (seq === '\f' || (cmd === 'J' && (params === '2' || params === '3' || params === ''))) {
       // Clear screen (e.g. \x1b[H\x1b[2J\x1b[3J) cleanly like a real terminal
-      el.terminalOutput.innerHTML = '';
+      el.terminalContent.innerHTML = '';
       frag = document.createDocumentFragment();
       state.ansiColor = null;
       state.ansiBold = false;
@@ -680,10 +681,10 @@ function appendAnsi(text) {
   }
 
   if (frag.childNodes.length > 0) {
-    el.terminalOutput.appendChild(frag);
+    el.terminalContent.appendChild(frag);
   }
-  while (el.terminalOutput.childNodes.length > 2500) {
-    el.terminalOutput.removeChild(el.terminalOutput.firstChild);
+  while (el.terminalContent.childNodes.length > 2500) {
+    el.terminalContent.removeChild(el.terminalContent.firstChild);
   }
   if (el.chkAutoScroll.checked) {
     el.terminalOutput.scrollTop = el.terminalOutput.scrollHeight;
@@ -707,7 +708,7 @@ function appendSystem(text, isErr = false) {
   const div = document.createElement('div');
   div.className = isErr ? 'err-line' : 'sys-line';
   div.textContent = text;
-  el.terminalOutput.appendChild(div);
+  el.terminalContent.appendChild(div);
   if (el.chkAutoScroll.checked) {
     el.terminalOutput.scrollTop = el.terminalOutput.scrollHeight;
   }
@@ -888,7 +889,7 @@ el.btnFlee.addEventListener('click', () => {
   sendCommand(openExit ? `flee ${openExit[0]}` : 'flee');
 });
 el.btnReconnect.addEventListener('click', connect);
-el.btnClearLog.addEventListener('click', () => { el.terminalOutput.innerHTML = ''; });
+el.btnClearLog.addEventListener('click', () => { el.terminalContent.innerHTML = ''; });
 
 el.tabExits.addEventListener('click', () => {
   el.tabExits.classList.add('active');
