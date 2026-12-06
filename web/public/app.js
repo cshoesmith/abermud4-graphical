@@ -130,10 +130,12 @@ const el = {
   // Atlas Modal
   atlasModal: document.getElementById('atlasModal'),
   btnCloseAtlas: document.getElementById('btnCloseAtlas'),
+  atlasControls: document.getElementById('atlasControls'),
   atlasSearch: document.getElementById('atlasSearch'),
   atlasZone: document.getElementById('atlasZone'),
   atlasOnlyArt: document.getElementById('atlasOnlyArt'),
   atlasGrid: document.getElementById('atlasGrid'),
+  atlasDetail: document.getElementById('atlasDetail'),
   atlasSubtitle: document.getElementById('atlasSubtitle'),
 };
 
@@ -1556,14 +1558,52 @@ function renderAtlas() {
       </div>
     `;
     card.addEventListener('click', () => {
-      renderRoomScene(r, { preview: true });
-      el.atlasModal.hidden = true;
+      openGalleryDetail(r);
     });
     el.atlasGrid.appendChild(card);
   }
   if (!slice.length) {
     el.atlasGrid.innerHTML = '<p class="muted">No rooms match this filter.</p>';
   }
+}
+
+function showGalleryGrid() {
+  el.atlasDetail.hidden = true;
+  el.atlasDetail.innerHTML = '';
+  el.atlasControls.hidden = false;
+  el.atlasGrid.hidden = false;
+}
+
+function openGalleryDetail(room) {
+  el.atlasControls.hidden = true;
+  el.atlasGrid.hidden = true;
+  el.atlasDetail.hidden = false;
+
+  const flagsHtml = (room.lflags || [])
+    .map((f) => `<span class="lflag-pill${f === 'Death' || f === 'Dark' ? ' danger' : ''}">${escapeXml(f)}</span>`)
+    .join('');
+
+  el.atlasDetail.innerHTML = `
+    <div class="atlas-detail-bar">
+      <button type="button" class="btn btn-subtle" id="btnGalleryBack">← Back to Gallery</button>
+      <div class="lflag-row">${flagsHtml}</div>
+    </div>
+    <div class="atlas-detail-art">
+      ${room.image
+        ? `<img src="${escapeXml(room.image)}" alt="${escapeXml(room.title)}" />`
+        : `<span class="no-art">NO ART YET • ${escapeXml(room.key.toUpperCase())}</span>`}
+    </div>
+    <div class="atlas-detail-info">
+      <div class="atlas-key">${escapeXml(room.key.toUpperCase())} &bull; ${escapeXml(room.zone)} [${room.id}]</div>
+      <h3>${escapeXml(room.title)}</h3>
+      <p>${escapeXml(room.description)}</p>
+      ${!room.image && room.artPrompt
+        ? `<div class="atlas-detail-prompt"><strong>Art Prompt (${escapeXml(room.key)}.jpg):</strong> ${escapeXml(room.artPrompt)}</div>`
+        : ''}
+    </div>
+  `;
+
+  el.atlasDetail.querySelector('#btnGalleryBack')?.addEventListener('click', showGalleryGrid);
 }
 
 /* ---------------- Event Listeners ---------------- */
@@ -1629,12 +1669,19 @@ el.btnClearLog.addEventListener('click', () => { el.terminalContent.innerHTML = 
 document.addEventListener('click', () => hidePopover());
 
 el.btnGallery.addEventListener('click', () => {
+  showGalleryGrid();
   renderAtlas();
   el.atlasModal.hidden = false;
 });
-el.btnCloseAtlas.addEventListener('click', () => { el.atlasModal.hidden = true; });
+el.btnCloseAtlas.addEventListener('click', () => {
+  showGalleryGrid();
+  el.atlasModal.hidden = true;
+});
 el.atlasModal.addEventListener('click', (ev) => {
-  if (ev.target === el.atlasModal) el.atlasModal.hidden = true;
+  if (ev.target === el.atlasModal) {
+    showGalleryGrid();
+    el.atlasModal.hidden = true;
+  }
 });
 el.atlasSearch.addEventListener('input', renderAtlas);
 el.atlasZone.addEventListener('change', renderAtlas);

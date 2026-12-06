@@ -23,8 +23,8 @@
       </div>
 
       <div class="topbar-actions">
-        <button id="btnGallery" class="btn btn-gold" title="Browse illustrated rooms & world atlas">
-          Atlas &amp; Gallery
+        <button id="btnGallery" class="btn btn-gold" title="Browse illustrated room paintings">
+          Room Gallery
         </button>
         <div class="conn-badge" id="connBadge">
           <span class="dot"></span>
@@ -244,18 +244,18 @@
     </main>
   </div>
 
-  <!-- Atlas & Illustrated Room Gallery Modal -->
+  <!-- Illustrated Room Gallery Modal -->
   <div class="modal-backdrop" id="atlasModal" hidden>
     <div class="modal-panel">
       <div class="modal-header">
         <div>
-          <h2>AberMUD IV World Atlas &amp; Illustrated Gallery</h2>
-          <p class="muted" id="atlasSubtitle">Explore all 742 rooms across 33 classic zones</p>
+          <h2>AberMUD IV Illustrated Room Gallery</h2>
+          <p class="muted" id="atlasSubtitle">Browse room artwork across all 33 classic zones (does not affect your live game room)</p>
         </div>
         <button id="btnCloseAtlas" class="btn btn-subtle">Close</button>
       </div>
 
-      <div class="atlas-controls">
+      <div class="atlas-controls" id="atlasControls">
         <input id="atlasSearch" type="search" placeholder="Search rooms, zones, or descriptions…" />
         <select id="atlasZone">
           <option value="ALL">All Zones</option>
@@ -267,6 +267,7 @@
       </div>
 
       <div class="atlas-grid" id="atlasGrid"></div>
+      <div class="atlas-detail" id="atlasDetail" hidden></div>
     </div>
   </div>
 
