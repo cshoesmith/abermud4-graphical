@@ -24,7 +24,7 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 
 ## Room Artwork & Weather Mask Progress
 
-### Completed Rooms (9 / 742)
+### Completed Rooms (14 / 742)
 
 | Room Key | Title | Flags | Weather Setup | Status |
 | :--- | :--- | :--- | :--- | :--- |
@@ -37,14 +37,14 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 | `valley71` | Deep Tunnel | *(none)* | Sheltered underground (`weather-masks.json`) | [x] Done |
 | `valley72` | Dark Tunnel | *(none)* | Sheltered underground (`weather-masks.json`) | [x] Done |
 | `blizzard68` | Gate of Sorcerers | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
+| `blizzard2` | Blizzard | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
+| `blizzard1` | Blizzard Pass | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
+| `blizzard74` | The Pass | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
+| `blizzard75` | Narrow Pass | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
+| `blizzard76` | The Pass | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
 
-### Next Batch — Remaining Temple-to-Village Route (9 Rooms)
+### Next Batch — Remaining Temple-to-Village Route (4 Rooms Left)
 
-- [ ] `blizzard2` — **Blizzard** (`Cold`, `Outdoors`) — full-frame outdoors
-- [ ] `blizzard1` — **Blizzard Pass** (`Cold`, `Outdoors`) — full-frame outdoors
-- [ ] `blizzard74` — **The Pass** (`Cold`, `Outdoors`) — full-frame outdoors
-- [ ] `blizzard75` — **Narrow Pass** (`Cold`, `Outdoors`) — full-frame outdoors
-- [ ] `blizzard76` — **The Pass** (`Cold`, `Outdoors`) — full-frame outdoors
 - [ ] `blizzard79` — **Southern Pass** (`Cold`, `Outdoors`) — full-frame outdoors
 - [ ] `blizzard80` — **The End Of The Pass** (`Outdoors`) — full-frame outdoors
 - [ ] `blizzard81` — **The Valley** (`Outdoors`) — full-frame outdoors
@@ -87,8 +87,8 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 - [ ] `chicken` — **Chicken** (*South End Of Bridge*, `valley19` — mortal attackers are squashed by the falling sky; peaceful sprite only)
 
 ### Combat-Capable Mobs (4 Sprites Each: `peaceful`, `aggressive`, `injured`, `dead`)
-*101 remaining mobiles across all zones — start with early-game Temple-to-Village / Blizzard / Valley / Cave mobs:*
-- [ ] `the_yeti` — **The Yeti** (*The Pass*, `blizzard74`, HP 80) — 4 states
+*101 total combat mobiles across all zones (1 completed, 100 remaining):*
+- [x] `the_yeti` — **The Yeti** (*The Pass*, `blizzard74`, HP 80) — all 4 states generated & cut out (`web/public/mobs/the_yeti_{peaceful,aggressive,injured,dead}.png`)
 - [ ] `seamas` — **Seamas** (*Stream Bank*, `blizzard93`, HP 70) — 4 states
 - [ ] `the_piper` — **The Piper** (*Forests Edge*, `valley31`, HP 50) — 4 states
 - [ ] `the_butterfly` — **The Butterfly** (*In The Woods*, `blizzard86`) — 4 states
@@ -98,7 +98,7 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 - [ ] Dwarves (`bomber`, `owin`, `glowin`, `smythe`, `dio`) — 4 states each
 - [ ] Classic Bosses (`the_wraith`, `shazareth`, `the_dragon`, `the_golem`, `the_zombie`) — 4 states each
 - [ ] Remaining 83 combat mobiles in `web/public/data/world.json`
-- [ ] Add a clean background-removal helper script (`scripts/cutout-mob.mjs`) to convert generated mob paintings to crisp transparent PNG sprites in `web/public/mobs/`
+- [x] Background-removal helper script (`scripts/cutout-mob.ps1`) to convert chroma-key mob paintings to clean transparent PNG sprites in `web/public/mobs/`
 
 ---
 

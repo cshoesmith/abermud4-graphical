@@ -435,9 +435,24 @@ html, body {
   justify-content: center;
 }
 
+.mob-sprite-actor.has-art .mob-sprite-figure {
+  width: 176px;
+  height: 204px;
+}
+
 .mob-sprite-actor.state-dead .mob-sprite-figure {
   width: 134px;
   height: 92px;
+}
+
+.mob-sprite-actor.has-art.state-dead .mob-sprite-figure {
+  width: 215px;
+  height: 112px;
+}
+
+.mob-sprite-actor.has-art .mob-sprite-shadow {
+  width: 126px;
+  height: 20px;
 }
 
 .mob-sprite-shadow {

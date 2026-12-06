@@ -526,7 +526,7 @@ function renderMobStage(mobs, { roomId, score, oppSlot }) {
 
     const actor = document.createElement('button');
     actor.type = 'button';
-    actor.className = `mob-sprite-actor state-${visualState}` + (m.isMob ? '' : ' is-player') + (dmgTaken > 0 ? ' hit-flash' : '');
+    actor.className = `mob-sprite-actor state-${visualState}` + (imgUrl ? ' has-art' : '') + (m.isMob ? '' : ' is-player') + (dmgTaken > 0 ? ' hit-flash' : '');
     actor.title = `${m.name} — ${stateLabels[visualState]} (HP ${m.hp}/${maxHp}) • Click for actions`;
 
     const spriteMarkup = imgUrl
@@ -567,7 +567,7 @@ function renderMobStage(mobs, { roomId, score, oppSlot }) {
     const imgUrl = resolveMobImageUrl(fallen.name, 'dead');
     const actor = document.createElement('div');
     actor.dataset.deadSlot = String(fallen.slot);
-    actor.className = 'mob-sprite-actor state-dead' + (fallen.fading ? ' fading-out' : '');
+    actor.className = 'mob-sprite-actor state-dead' + (imgUrl ? ' has-art' : '') + (fallen.fading ? ' fading-out' : '');
 
     const spriteMarkup = imgUrl
       ? `<img class="mob-sprite-img" src="${escapeXml(imgUrl)}" alt="${escapeXml(fallen.name)} defeated" />`
