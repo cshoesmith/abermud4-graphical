@@ -58,6 +58,40 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 
 ---
 
+## NPC Mob Artwork & Combat-State Sprites (GPT Image API — Hold for Now)
+
+Each mob uses transparent-background PNGs in `web/public/mobs/` (auto-discovered by `bridge/server.mjs`). Until real PNGs are generated, the client renders the 4-state outline SVG sprites (`peaceful`, `aggressive`, `injured`, `dead`) live on `#sceneMobStage`.
+
+### Naming Convention
+- **Peaceful-only mobs (1 sprite)**: `web/public/mobs/<slug>_peaceful.png` (or `<slug>.png`)
+- **Combat-capable mobs (4 sprites)**:
+  - `<slug>_peaceful.png` — calm / pre-fight idle stance
+  - `<slug>_aggressive.png` — active fight stance (HP > 40%)
+  - `<slug>_injured.png` — wounded / staggered stance (HP ≤ 40%)
+  - `<slug>_dead.png` — defeated / fallen death scene
+
+### Peaceful-Only Mobs (1 Sprite Needed — Stay in Peaceful Rooms / Non-Combat)
+- [ ] `puff` — **Puff** (*The Village Church*, `start2` — `Peaceful`)
+- [ ] `the_bard` — **The Bard** (*Warm Haven*, `haven1` — `Peaceful`)
+- [ ] `ela` — **Ela** (*The Hobbit Hole*, `home11` — `Peaceful`)
+- [ ] `mannie` — **Mannie** (*Clean Room*, `home20` — `Peaceful`)
+- [ ] `chicken` — **Chicken** (*South End Of Bridge*, `valley19` — mortal attackers are squashed by the falling sky; peaceful sprite only)
+
+### Combat-Capable Mobs (4 Sprites Each: `peaceful`, `aggressive`, `injured`, `dead`)
+*101 remaining mobiles across all zones — start with early-game Valley / Village / Blizzard / Cave mobs:*
+- [ ] `seamas` — **Seamas** (*Stream Bank*, `blizzard93`, HP 70) — 4 states
+- [ ] `the_piper` — **The Piper** (*Forests Edge*, `valley31`, HP 50) — 4 states
+- [ ] `the_butterfly` — **The Butterfly** (*In The Woods*, `blizzard86`) — 4 states
+- [ ] `the_fuzzball` — **The Fuzzball** (*Forest*, `forest26`) — 4 states
+- [ ] `the_haggis` — **The Haggis** (*The Lair Of The Haggis*, `cave42`, HP 50) — 4 states
+- [ ] `rotty` — **Rotty** (*Tainted Trees*, `eforest11`) — 4 states
+- [ ] Dwarves (`bomber`, `owin`, `glowin`, `smythe`, `dio`) — 4 states each
+- [ ] Classic Bosses (`the_wraith`, `shazareth`, `the_dragon`, `the_golem`, `the_zombie`) — 4 states each
+- [ ] Remaining 84 combat mobiles in `web/public/data/world.json`
+- [ ] Build `scripts/generate-mobs.mjs` using OpenAI `gpt-image-1` / `gpt-image-1-mini` (`background: "transparent"`) when ready to generate PNG batches
+
+---
+
 ## Feature Backlog
 
 - [ ] Add optional ambient sound effects / subtle weather audio toggle (rain, thunder, howling wind, crackling hearth)

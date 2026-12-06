@@ -19,6 +19,7 @@ const webDistDir = path.join(rootDir, 'web', 'dist');
 const webPublicDir = path.join(rootDir, 'web', 'public');
 const roomsDir = path.join(webPublicDir, 'rooms');
 const masksDir = path.join(roomsDir, 'masks');
+const mobsDir = path.join(webPublicDir, 'mobs');
 const dataDir = path.join(webPublicDir, 'data');
 
 const HTTP_PORT = parseInt(process.env.WEB_PORT || '6780', 10);
@@ -59,6 +60,29 @@ function getAvailableWeatherMasks() {
     if (!['.png', '.webp', '.svg'].includes(ext)) continue;
     const key = path.basename(file, ext).toLowerCase();
     map[key] = `/rooms/masks/${file}`;
+  }
+  return map;
+}
+
+function getAvailableMobArt() {
+  const map = {};
+  if (!fs.existsSync(mobsDir)) return map;
+  const states = ['peaceful', 'aggressive', 'injured', 'dead'];
+  for (const file of fs.readdirSync(mobsDir)) {
+    const ext = path.extname(file).toLowerCase();
+    if (!['.png', '.webp', '.svg'].includes(ext)) continue;
+    const base = path.basename(file, ext).toLowerCase();
+    let slug = base;
+    let state = 'peaceful';
+    for (const st of states) {
+      if (base.endsWith(`_${st}`)) {
+        slug = base.slice(0, -(st.length + 1));
+        state = st;
+        break;
+      }
+    }
+    if (!map[slug]) map[slug] = {};
+    map[slug][state] = `/mobs/${file}`;
   }
   return map;
 }
@@ -106,6 +130,7 @@ const server = http.createServer((req, res) => {
         if (room.image) count++;
       }
       world.stats.illustratedRooms = count;
+      world.mobArt = getAvailableMobArt();
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(JSON.stringify(world));
       return;

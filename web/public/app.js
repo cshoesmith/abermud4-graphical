@@ -33,6 +33,13 @@ const state = {
   roomsById: new Map(),
   roomsByKey: new Map(),
   roomsByTitle: new Map(),
+  mobsByName: new Map(),
+  mobArt: {},
+  mobTracker: new Map(), // slot -> { slot, name, isMob, hp, maxHp, fighting, roomId }
+  fallenMobs: new Map(), // slot -> { slot, name, isMob, maxHp, roomId, expiresAt, fading }
+  lastRoomId: null,
+  lastScore: null,
+  lastOppSlot: null,
   currentRoom: null,
   visitedIds: new Set(),
   lastMoveDir: null,
@@ -102,6 +109,7 @@ const el = {
   hudTitle: document.getElementById('hudTitle'),
   hudMeta: document.getElementById('hudMeta'),
   hudWeather: document.getElementById('hudWeather'),
+  sceneMobStage: document.getElementById('sceneMobStage'),
   mobOverlayGroup: document.getElementById('mobOverlayGroup'),
   mobBoxes: document.getElementById('mobBoxes'),
   objOverlayGroup: document.getElementById('objOverlayGroup'),
@@ -142,6 +150,12 @@ async function loadWorld() {
   state.roomsById.clear();
   state.roomsByKey.clear();
   state.roomsByTitle.clear();
+  state.mobsByName.clear();
+  state.mobArt = world.mobArt || {};
+
+  for (const m of world.mobiles || []) {
+    if (m.name) state.mobsByName.set(m.name.trim().toLowerCase(), m);
+  }
 
   for (const r of world.rooms) {
     state.roomsById.set(r.id, r);
@@ -179,10 +193,19 @@ function setInGameMode(active) {
   }
   if (!state.inGame) {
     state.currentRoom = null;
+    state.mobTracker.clear();
+    state.fallenMobs.clear();
+    state.lastRoomId = null;
+    state.lastScore = null;
+    state.lastOppSlot = null;
     hidePopover();
     el.vitalsBar.classList.remove('in-combat');
     el.combatBanner.hidden = true;
     el.atlasModal.hidden = true;
+    if (el.sceneMobStage) {
+      el.sceneMobStage.innerHTML = '';
+      el.sceneMobStage.hidden = true;
+    }
     updateSceneStatusAura({ peaceful: null, inCombat: false, opponent: null });
     setWeatherMode(null);
   }
@@ -262,8 +285,13 @@ function handleGmcp(data) {
     setWeatherMode(data.room.weather);
   }
 
-  // 4. Room Mobs & Objects Overlays
-  renderEntityOverlays(data.mobs || [], data.objects || []);
+  // 4. Room Mobs (4-state in-scene sprites) & Objects Overlays
+  renderMobStage(data.mobs || [], {
+    roomId: data.room?.id ?? null,
+    score: data.vitals?.score ?? null,
+    oppSlot: data.vitals?.opponent?.slot ?? null,
+  });
+  renderEntityOverlays(data.objects || []);
 
   // 5. Inventory & Equipped Gear tab
   renderInventory(data.inventory || []);
@@ -291,36 +319,286 @@ function updateSceneStatusAura({ peaceful, inCombat, opponent }) {
   }
 }
 
+function mobSlug(name) {
+  return String(name || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+function getMobMaxHp(mob, prev) {
+  const meta = state.mobsByName.get(String(mob.name || '').trim().toLowerCase());
+  const base = meta && meta.strength > 0 ? meta.strength : 0;
+  return Math.max(1, base, prev?.maxHp || 0, Number(mob.hp || 0));
+}
+
+function computeMobVisualState(mob, maxHp) {
+  const hp = Math.max(0, Number(mob.hp || 0));
+  const ratio = hp / Math.max(1, maxHp);
+  if (hp <= 0) return 'dead';
+  if (ratio <= 0.40 && (mob.fighting || hp < maxHp)) return 'injured';
+  if (mob.fighting) return 'aggressive';
+  return 'peaceful';
+}
+
+function resolveMobImageUrl(name, visualState) {
+  const art = state.mobArt[mobSlug(name)];
+  if (!art) return null;
+  if (art[visualState]) return art[visualState];
+  if (visualState === 'injured' && art.aggressive) return art.aggressive;
+  return art.peaceful || null;
+}
+
+function buildOutlineSpriteSvg(visualState, isMob) {
+  const stroke =
+    visualState === 'aggressive' ? '#ff6b5e'
+    : visualState === 'injured' ? '#ffa246'
+    : visualState === 'dead' ? '#c96b6b'
+    : (isMob ? '#ecd39c' : '#6be6b6');
+  const fill =
+    visualState === 'aggressive' ? 'rgba(92, 16, 16, 0.56)'
+    : visualState === 'injured' ? 'rgba(84, 34, 12, 0.56)'
+    : visualState === 'dead' ? 'rgba(32, 20, 22, 0.58)'
+    : (isMob ? 'rgba(26, 20, 14, 0.54)' : 'rgba(14, 38, 32, 0.54)');
+
+  if (visualState === 'dead') {
+    return `
+      <svg class="mob-sprite-svg" viewBox="0 0 140 90" width="134" height="86" aria-hidden="true">
+        <path d="M18 68 Q34 52 56 54 L88 58 Q108 60 122 72 Q102 78 68 78 Q34 78 18 68 Z"
+              fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" />
+        <circle cx="34" cy="58" r="10" fill="${fill}" stroke="${stroke}" stroke-width="2.4" />
+        <path d="M30 55 L34 59 M34 55 L30 59 M36 55 L40 59 M40 55 L36 59" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" />
+        <path d="M84 54 L118 36 M108 36 L116 44" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" opacity="0.8" />
+        <path d="M58 46 L74 30 M74 46 L58 30" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="3 3" opacity="0.7" />
+      </svg>`;
+  }
+
+  if (visualState === 'injured') {
+    return `
+      <svg class="mob-sprite-svg" viewBox="0 0 120 140" width="114" height="132" aria-hidden="true">
+        <circle cx="58" cy="36" r="13" fill="${fill}" stroke="${stroke}" stroke-width="2.4" />
+        <path d="M34 62 Q54 48 76 58 L84 92 L72 96 L64 128 L50 128 L48 98 L36 124 L25 120 L36 86 Z"
+              fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" />
+        <path d="M76 62 L94 74 L92 100 L76 106 L68 84 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round" />
+        <path d="M78 72 L84 82 L79 90 L86 98" fill="none" stroke="#ffd28a" stroke-width="1.8" stroke-linecap="round" />
+        <path d="M22 54 L28 46 M26 62 L34 58 M96 46 L102 38" stroke="#ff6b5e" stroke-width="2" stroke-linecap="round" />
+      </svg>`;
+  }
+
+  if (visualState === 'aggressive') {
+    return `
+      <svg class="mob-sprite-svg" viewBox="0 0 120 140" width="116" height="134" aria-hidden="true">
+        <circle cx="58" cy="28" r="13" fill="${fill}" stroke="${stroke}" stroke-width="2.5" />
+        <path d="M34 50 Q58 40 80 50 L86 88 L74 92 L82 130 L67 130 L58 96 L46 130 L31 130 L42 88 Z"
+              fill="${fill}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round" />
+        <path d="M78 52 L100 32 L108 10" fill="none" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />
+        <path d="M93 26 L107 38" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" />
+        <path d="M18 56 L36 52 L38 86 L24 94 L16 78 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" />
+        <path d="M52 25 L56 27 M64 25 L60 27" stroke="#ffd4ce" stroke-width="1.8" stroke-linecap="round" />
+      </svg>`;
+  }
+
+  return `
+    <svg class="mob-sprite-svg" viewBox="0 0 120 140" width="114" height="132" aria-hidden="true">
+      <circle cx="60" cy="28" r="13" fill="${fill}" stroke="${stroke}" stroke-width="2.3" />
+      <path d="M38 48 Q60 40 82 48 L88 94 L76 96 L74 130 L62 130 L60 98 L58 130 L46 130 L44 96 L32 94 Z"
+            fill="${fill}" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round" />
+      <path d="M40 52 L28 84 L36 88 M80 52 L92 84 L84 88" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
+      <path d="M48 48 Q60 60 72 48" fill="none" stroke="${stroke}" stroke-width="1.6" opacity="0.7" />
+    </svg>`;
+}
+
+function renderMobStage(mobs, { roomId, score, oppSlot }) {
+  if (!el.sceneMobStage) return;
+  const now = Date.now();
+  const roomChanged = state.lastRoomId !== null && roomId !== null && state.lastRoomId !== roomId;
+
+  if (roomChanged) {
+    state.mobTracker.clear();
+    state.fallenMobs.clear();
+  }
+
+  const currentSlots = new Set(mobs.map((m) => m.slot));
+  const scoreRose = state.lastScore !== null && score !== null && score > state.lastScore;
+
+  // Detect any combatant who just died in the same room and preserve a fallen 'dead' sprite briefly
+  if (!roomChanged) {
+    for (const [slot, prev] of state.mobTracker.entries()) {
+      if (!currentSlots.has(slot)) {
+        const likelySlain =
+          prev.fighting ||
+          slot === state.lastOppSlot ||
+          (scoreRose && prev.isMob) ||
+          prev.hp <= 15;
+        if (likelySlain) {
+          state.fallenMobs.set(slot, {
+            slot,
+            name: prev.name,
+            isMob: prev.isMob,
+            maxHp: prev.maxHp,
+            roomId,
+            expiresAt: now + 5500,
+            fading: false,
+          });
+          setTimeout(() => {
+            const f = state.fallenMobs.get(slot);
+            if (f && Date.now() >= f.expiresAt - 1200) {
+              f.fading = true;
+              const node = el.sceneMobStage?.querySelector(`[data-dead-slot="${slot}"]`);
+              if (node) node.classList.add('fading-out');
+            }
+          }, 4400);
+          setTimeout(() => {
+            if (state.fallenMobs.has(slot)) {
+              state.fallenMobs.delete(slot);
+              const node = el.sceneMobStage?.querySelector(`[data-dead-slot="${slot}"]`);
+              if (node) node.remove();
+              if (el.sceneMobStage && !el.sceneMobStage.children.length) {
+                el.sceneMobStage.hidden = true;
+              }
+            }
+          }, 5600);
+        }
+      }
+    }
+  }
+
+  for (const [slot, fallen] of state.fallenMobs.entries()) {
+    if (now >= fallen.expiresAt || currentSlots.has(slot)) {
+      state.fallenMobs.delete(slot);
+    }
+  }
+
+  const nextTracker = new Map();
+  const hitDeltas = new Map();
+
+  for (const m of mobs) {
+    const prev = state.mobTracker.get(m.slot);
+    const maxHp = getMobMaxHp(m, prev);
+    if (prev && prev.hp > m.hp) {
+      hitDeltas.set(m.slot, prev.hp - m.hp);
+    }
+    nextTracker.set(m.slot, {
+      slot: m.slot,
+      name: m.name,
+      isMob: m.isMob,
+      hp: m.hp,
+      maxHp,
+      fighting: Boolean(m.fighting),
+      roomId,
+    });
+  }
+
+  state.mobTracker = nextTracker;
+  state.lastRoomId = roomId;
+  state.lastScore = score;
+  state.lastOppSlot = oppSlot;
+
+  // Hide legacy flat mob box strip now that sprites live on #sceneMobStage
+  el.mobOverlayGroup.hidden = true;
+  el.mobBoxes.innerHTML = '';
+
+  const totalActors = mobs.length + state.fallenMobs.size;
+  el.sceneMobStage.innerHTML = '';
+  if (totalActors === 0) {
+    el.sceneMobStage.hidden = true;
+    return;
+  }
+  el.sceneMobStage.hidden = false;
+
+  const stateLabels = {
+    peaceful: 'Idle',
+    aggressive: 'Fighting',
+    injured: 'Injured',
+    dead: '☠ Slain',
+  };
+
+  for (const m of mobs) {
+    const tracked = state.mobTracker.get(m.slot);
+    const maxHp = tracked?.maxHp || Math.max(1, m.hp);
+    const visualState = computeMobVisualState(m, maxHp);
+    const pct = Math.max(0, Math.min(100, Math.round((Math.max(0, m.hp) / maxHp) * 100)));
+    const hpCls = pct <= 35 ? 'low' : pct <= 65 ? 'mid' : '';
+    const imgUrl = resolveMobImageUrl(m.name, visualState);
+    const dmgTaken = hitDeltas.get(m.slot) || 0;
+    const target = mobTarget(m.name);
+
+    const actor = document.createElement('button');
+    actor.type = 'button';
+    actor.className = `mob-sprite-actor state-${visualState}` + (m.isMob ? '' : ' is-player') + (dmgTaken > 0 ? ' hit-flash' : '');
+    actor.title = `${m.name} — ${stateLabels[visualState]} (HP ${m.hp}/${maxHp}) • Click for actions`;
+
+    const spriteMarkup = imgUrl
+      ? `<img class="mob-sprite-img" src="${escapeXml(imgUrl)}" alt="${escapeXml(m.name)}" />`
+      : buildOutlineSpriteSvg(visualState, m.isMob);
+
+    actor.innerHTML = `
+      ${dmgTaken > 0 ? `<div class="mob-dmg-pop">-${dmgTaken}</div>` : ''}
+      <div class="mob-sprite-figure">
+        <div class="mob-sprite-shadow"></div>
+        ${spriteMarkup}
+      </div>
+      <div class="mob-plate">
+        <div class="mob-plate-head">
+          <span>${escapeXml(m.name)}</span>
+          <span class="mob-state-tag">${m.isMob ? stateLabels[visualState] : (visualState === 'peaceful' ? 'Player' : stateLabels[visualState])}</span>
+        </div>
+        <div class="mob-hp-track">
+          <div class="mob-hp-fill ${hpCls}" style="width: ${pct}%"></div>
+        </div>
+        <div class="mob-hp-num">HP ${m.hp} / ${maxHp}</div>
+      </div>
+    `;
+
+    actor.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      showEntityPopover(actor, m.name, [
+        { label: 'Examine', cmd: `examine ${target}` },
+        { label: '⚔ Attack', cmd: `kill ${target}`, danger: true },
+        ...(m.isMob ? [] : [{ label: 'Tell', prefill: `tell ${target} ` }]),
+      ]);
+    });
+
+    el.sceneMobStage.appendChild(actor);
+  }
+
+  for (const fallen of state.fallenMobs.values()) {
+    const imgUrl = resolveMobImageUrl(fallen.name, 'dead');
+    const actor = document.createElement('div');
+    actor.dataset.deadSlot = String(fallen.slot);
+    actor.className = 'mob-sprite-actor state-dead' + (fallen.fading ? ' fading-out' : '');
+
+    const spriteMarkup = imgUrl
+      ? `<img class="mob-sprite-img" src="${escapeXml(imgUrl)}" alt="${escapeXml(fallen.name)} defeated" />`
+      : buildOutlineSpriteSvg('dead', fallen.isMob);
+
+    actor.innerHTML = `
+      <div class="mob-sprite-figure">
+        <div class="mob-sprite-shadow"></div>
+        ${spriteMarkup}
+      </div>
+      <div class="mob-plate">
+        <div class="mob-plate-head">
+          <span>${escapeXml(fallen.name)}</span>
+          <span class="mob-state-tag">☠ Slain</span>
+        </div>
+        <div class="mob-hp-track">
+          <div class="mob-hp-fill low" style="width: 0%"></div>
+        </div>
+        <div class="mob-hp-num">Defeated</div>
+      </div>
+    `;
+
+    el.sceneMobStage.appendChild(actor);
+  }
+}
+
 function mobTarget(name) {
   return String(name || '').replace(/^(the|a|an)\s+/i, '').trim() || name;
 }
 
-function renderEntityOverlays(mobs, objects) {
-  // Mobs
-  el.mobBoxes.innerHTML = '';
-  if (mobs.length > 0) {
-    el.mobOverlayGroup.hidden = false;
-    for (const m of mobs) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'entity-box mob-box' + (m.fighting ? ' fighting' : '');
-      const icon = m.isMob ? (m.fighting ? '⚔' : '🐉') : '🧙';
-      const target = mobTarget(m.name);
-      btn.innerHTML = `<span>${icon}</span><span>${escapeXml(m.name)}</span><span class="entity-badge">HP ${m.hp}</span>`;
-      btn.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        showEntityPopover(btn, m.name, [
-          { label: 'Examine', cmd: `examine ${target}` },
-          { label: '⚔ Attack', cmd: `kill ${target}`, danger: true },
-          ...(m.isMob ? [] : [{ label: 'Tell', prefill: `tell ${target} ` }]),
-        ]);
-      });
-      el.mobBoxes.appendChild(btn);
-    }
-  } else {
-    el.mobOverlayGroup.hidden = true;
-  }
-
+function renderEntityOverlays(objects) {
   // Objects
   el.objBoxes.innerHTML = '';
   if (objects.length > 0) {
