@@ -58,9 +58,9 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 
 ---
 
-## NPC Mob Artwork & Combat-State Sprites (GPT Image API — Hold for Now)
+## NPC Mob Artwork & Combat-State Sprites (Same Image Tool as Rooms — Hold for Now)
 
-Each mob uses transparent-background PNGs in `web/public/mobs/` (auto-discovered by `bridge/server.mjs`). Until real PNGs are generated, the client renders the 4-state outline SVG sprites (`peaceful`, `aggressive`, `injured`, `dead`) live on `#sceneMobStage`.
+Each mob uses transparent-background PNGs in `web/public/mobs/` (auto-discovered by `bridge/server.mjs`), generated with the **same built-in image generator** we use for the room paintings (matching the 1980s fantasy oil-painting style, then cut out cleanly to transparent PNG). Until real PNGs are generated, the client renders the 4-state outline SVG sprites (`peaceful`, `aggressive`, `injured`, `dead`) live on `#sceneMobStage`.
 
 ### Naming Convention
 - **Peaceful-only mobs (1 sprite)**: `web/public/mobs/<slug>_peaceful.png` (or `<slug>.png`)
@@ -78,7 +78,8 @@ Each mob uses transparent-background PNGs in `web/public/mobs/` (auto-discovered
 - [ ] `chicken` — **Chicken** (*South End Of Bridge*, `valley19` — mortal attackers are squashed by the falling sky; peaceful sprite only)
 
 ### Combat-Capable Mobs (4 Sprites Each: `peaceful`, `aggressive`, `injured`, `dead`)
-*101 remaining mobiles across all zones — start with early-game Valley / Village / Blizzard / Cave mobs:*
+*101 remaining mobiles across all zones — start with early-game Temple-to-Village / Blizzard / Valley / Cave mobs:*
+- [ ] `the_yeti` — **The Yeti** (*The Pass*, `blizzard74`, HP 80) — 4 states
 - [ ] `seamas` — **Seamas** (*Stream Bank*, `blizzard93`, HP 70) — 4 states
 - [ ] `the_piper` — **The Piper** (*Forests Edge*, `valley31`, HP 50) — 4 states
 - [ ] `the_butterfly` — **The Butterfly** (*In The Woods*, `blizzard86`) — 4 states
@@ -87,8 +88,8 @@ Each mob uses transparent-background PNGs in `web/public/mobs/` (auto-discovered
 - [ ] `rotty` — **Rotty** (*Tainted Trees*, `eforest11`) — 4 states
 - [ ] Dwarves (`bomber`, `owin`, `glowin`, `smythe`, `dio`) — 4 states each
 - [ ] Classic Bosses (`the_wraith`, `shazareth`, `the_dragon`, `the_golem`, `the_zombie`) — 4 states each
-- [ ] Remaining 84 combat mobiles in `web/public/data/world.json`
-- [ ] Build `scripts/generate-mobs.mjs` using OpenAI `gpt-image-1` / `gpt-image-1-mini` (`background: "transparent"`) when ready to generate PNG batches
+- [ ] Remaining 83 combat mobiles in `web/public/data/world.json`
+- [ ] Add a clean background-removal helper script (`scripts/cutout-mob.mjs`) to convert generated mob paintings to crisp transparent PNG sprites in `web/public/mobs/`
 
 ---
 
