@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-PORT="${1:-6716}"
+PORT="${1:-6715}"
 
 echo "==> Stopping existing AberMUD 4 graphical server on port $PORT..."
 pkill -f "abermudd ./Exec $PORT" 2>/dev/null || true

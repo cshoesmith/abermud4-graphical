@@ -25,7 +25,7 @@ const mapHistoryPath = path.join(rootDir, 'mud', 'DATA', 'player', 'map_history.
 
 const HTTP_PORT = parseInt(process.env.WEB_PORT || '6780', 10);
 const MUD_HOST = process.env.MUD_HOST || '127.0.0.1';
-const MUD_PORT = parseInt(process.env.MUD_PORT || '6716', 10);
+const MUD_PORT = parseInt(process.env.MUD_PORT || '6715', 10);
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
