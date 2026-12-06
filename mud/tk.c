@@ -10,6 +10,7 @@
 #include "pflags.h"
 #include "lflags.h"
 #include "tk.h"
+#include "gmcp.h"
 #include "support.h"
 #include "opensys.h"
 #include "parse.h"
@@ -260,6 +261,7 @@ talker(char *name)
     }
     i_setup = True;
     while (True) {
+	gmcp_send_state ();
 	closeworld ();
 	pbfr ();
 	sendamsg (name);

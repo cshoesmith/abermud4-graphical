@@ -4,6 +4,7 @@
 #include <strings.h>
 #include "kernel.h"
 #include "mud.h"
+#include "gmcp.h"
 #include "key.h"
 #include "macros.h"
 #include "support.h"
@@ -158,6 +159,7 @@ void sig_occur()
   rte();			/* Process messages */
   interrupt = 0;
   on_timing();			/* Move mobiles */
+  gmcp_send_state();		/* Push live HP/combat/mob/object telemetry */
   closeworld();
   key_reprint();
   sig_alon();

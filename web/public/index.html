@@ -14,7 +14,7 @@
         <span class="brand-crest" aria-hidden="true">⚔</span>
         <div>
           <h1>ABERMUD IV</h1>
-          <span class="brand-sub">Illustrated 1980s Fantasy Revival &bull; Port 6715</span>
+          <span class="brand-sub">Illustrated 1980s Fantasy Revival &bull; Live Telemetry</span>
         </div>
       </div>
 
@@ -33,6 +33,51 @@
         <button id="btnReconnect" class="btn btn-subtle">Reconnect</button>
       </div>
     </header>
+
+    <!-- Real-Time Character Vitals & Combat HUD -->
+    <section class="vitals-bar" id="vitalsBar">
+      <div class="vital-hero">
+        <span class="hero-name" id="vName">Not Logged In</span>
+        <span class="hero-level" id="vLevel">Lv —</span>
+      </div>
+
+      <div class="vital-hp-wrap" id="vHpWrap">
+        <div class="hp-header">
+          <span class="vital-label">❤ HEALTH</span>
+          <span class="hp-numbers" id="vHpText">— / —</span>
+        </div>
+        <div class="hp-track">
+          <div class="hp-fill" id="vHpFill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="vital-stat">
+        <span class="vital-label">★ SCORE</span>
+        <strong class="vital-val" id="vScore">—</strong>
+      </div>
+
+      <div class="vital-stat" id="vAtkBox" title="Max damage per hit (wielded weapon or unarmed)">
+        <span class="vital-label">⚔ ATTACK</span>
+        <strong class="vital-val" id="vAttack">—</strong>
+        <span class="vital-sub" id="vWeapon">Unarmed</span>
+      </div>
+
+      <div class="vital-stat" id="vArmourBox" title="Total worn armour rating (reduces enemy hit chance)">
+        <span class="vital-label">🛡 ARMOUR</span>
+        <strong class="vital-val" id="vArmour">—</strong>
+        <span class="vital-sub" id="vHitChance">Hit —%</span>
+      </div>
+
+      <!-- Active Combat Alert Pill (visible when fighting) -->
+      <div class="combat-banner" id="combatBanner" hidden>
+        <div class="combat-info">
+          <span class="combat-tag">⚔ IN COMBAT</span>
+          <strong id="combatOppName">Opponent</strong>
+          <span class="combat-opp-hp" id="combatOppHp">HP —</span>
+        </div>
+        <button class="btn btn-danger btn-mini" id="btnFlee">Flee!</button>
+      </div>
+    </section>
 
     <!-- Main Split Stage -->
     <main class="main-grid">
@@ -71,6 +116,21 @@
             <div class="lflag-row" id="hudFlags"></div>
           </div>
 
+          <!-- Overlaid Room Entities: Mobs & Objects Boxes -->
+          <div class="scene-entities" id="sceneEntities">
+            <div class="entity-group" id="mobOverlayGroup" hidden>
+              <div class="entity-group-title">Mobs &amp; Beings Here</div>
+              <div class="entity-boxes" id="mobBoxes"></div>
+            </div>
+            <div class="entity-group" id="objOverlayGroup" hidden>
+              <div class="entity-group-title">Objects in Room</div>
+              <div class="entity-boxes" id="objBoxes"></div>
+            </div>
+          </div>
+
+          <!-- Action Popover when clicking an Object or Mob box -->
+          <div class="entity-popover" id="entityPopover" hidden></div>
+
           <div class="scene-hud-bottom">
             <div>
               <h2 class="room-title" id="hudTitle">The Hallway</h2>
@@ -80,7 +140,7 @@
           </div>
         </div>
 
-        <!-- Lower Visual Bar: Compass Rose + Local Map + Room Exits -->
+        <!-- Lower Visual Bar: Compass Rose + Local Map + Room Exits / Inventory -->
         <div class="nav-deck">
           <div class="compass-card">
             <div class="card-label">Compass</div>
@@ -106,9 +166,15 @@
           </div>
 
           <div class="exits-card">
-            <div class="card-label">Obvious Exits &amp; Quick Actions</div>
+            <div class="card-tabs">
+              <button class="tab-btn active" id="tabExits">Exits</button>
+              <button class="tab-btn" id="tabGear">Gear &amp; Bag (<span id="invCount">0</span>)</button>
+            </div>
             <div class="exit-list" id="exitList">
               <span class="muted">Log in to reveal exits.</span>
+            </div>
+            <div class="exit-list" id="invList" hidden>
+              <span class="muted">Carrying nothing.</span>
             </div>
             <div class="quick-actions">
               <button class="qa-btn" data-cmd="look">Look</button>
@@ -116,7 +182,6 @@
               <button class="qa-btn" data-cmd="inven">Inven</button>
               <button class="qa-btn" data-cmd="score">Score</button>
               <button class="qa-btn" data-cmd="who">Who</button>
-              <button class="qa-btn" data-cmd="help">Help</button>
               <button class="qa-btn" data-cmd="save">Save</button>
             </div>
           </div>
@@ -128,7 +193,7 @@
         <div class="terminal-header">
           <span>Chronicle &amp; Command Log</span>
           <div class="term-tools">
-            <label class="toggle-label" title="Show room art preview when clicking rooms in Atlas">
+            <label class="toggle-label">
               <input type="checkbox" id="chkAutoScroll" checked />
               Auto-scroll
             </label>

@@ -11,6 +11,7 @@
 #include "bprintf.h"
 #include "pflags.h"
 #include "macros.h"
+#include "gmcp.h"
 
 static char *pr_bf;
 static tcflag_t save_flag = 0;
@@ -78,9 +79,8 @@ static void telnet_init_once(void)
   if (telnet_inited || !is_net_socket())
     return;
   telnet_inited = 1;
-  /* RFC 854: Tell client server will handle echo + suppress go-ahead so
-   * Backspace (\b \b) and hidden password prompts work in Windows telnet. */
-  fputs("\377\373\001\377\373\003", stdout);
+  /* RFC 854: Offer ECHO, SGA, and GMCP (option 201) telemetry */
+  fputs("\377\373\001\377\373\003\377\373\311", stdout);
   fflush(stdout);
 }
 
@@ -348,7 +348,11 @@ key_input (char *ppt, int len_max)
 	  }
 	if (x >= 251 && x <= 254) /* WILL / WONT / DO / DONT + option byte */
 	  {
-	    (void)getchar();
+	    int opt = getchar();
+	    if (x == 253 && opt == 201)
+	      gmcp_enabled = 1;
+	    else if (x == 254 && opt == 201)
+	      gmcp_enabled = 0;
 	    continue;
 	  }
 	if (x != 255)

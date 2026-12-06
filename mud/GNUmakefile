@@ -14,7 +14,7 @@ S_GEN = generate.c blib.c
 O_GEN = $(S_GEN:.c=.o)
 
 S_MUD = action.c blood.c bootstrap.c bprintf.c change.c condition.c \
-	database.c exec.c extra.c flags.c frob.c gametime.c god.c key.c \
+	database.c exec.c extra.c flags.c frob.c gametime.c gmcp.c god.c key.c \
 	locdir.c loctable.c magic.c maint.c mobile.c move.c mail.c mud.c \
 	mudprog.c new1.c new2.c objsys.c opensys.c parse.c parser.c sendsys.c \
 	support.c tk.c uaf.c weather.c zones.c blib.c

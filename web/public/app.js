@@ -1,4 +1,4 @@
-/* AberMUD IV Graphical & Text Web Client */
+/* AberMUD IV Graphical & Text Web Client (with Real-Time GMCP Telemetry) */
 
 const ANSI_COLORS = {
   30: '#2d2926',
@@ -36,6 +36,8 @@ const state = {
   currentRoom: null,
   visitedIds: new Set(),
   lastMoveDir: null,
+  gmcpActive: false,
+  lastGmcp: null,
   ws: null,
   connected: false,
   passwordMode: false,
@@ -54,6 +56,23 @@ const el = {
   connText: document.getElementById('connText'),
   btnReconnect: document.getElementById('btnReconnect'),
   btnGallery: document.getElementById('btnGallery'),
+  // Vitals HUD
+  vitalsBar: document.getElementById('vitalsBar'),
+  vName: document.getElementById('vName'),
+  vLevel: document.getElementById('vLevel'),
+  vHpText: document.getElementById('vHpText'),
+  vHpFill: document.getElementById('vHpFill'),
+  vScore: document.getElementById('vScore'),
+  vAttack: document.getElementById('vAttack'),
+  vWeapon: document.getElementById('vWeapon'),
+  vArmour: document.getElementById('vArmour'),
+  vHitChance: document.getElementById('vHitChance'),
+  combatBanner: document.getElementById('combatBanner'),
+  combatOppName: document.getElementById('combatOppName'),
+  combatOppHp: document.getElementById('combatOppHp'),
+  btnFlee: document.getElementById('btnFlee'),
+  // Room Scene & Overlays
+  sceneFrame: document.getElementById('sceneFrame'),
   sceneImgA: document.getElementById('sceneImgA'),
   sceneImgB: document.getElementById('sceneImgB'),
   scenePlaceholder: document.getElementById('scenePlaceholder'),
@@ -69,14 +88,25 @@ const el = {
   hudTitle: document.getElementById('hudTitle'),
   hudMeta: document.getElementById('hudMeta'),
   hudWeather: document.getElementById('hudWeather'),
+  mobOverlayGroup: document.getElementById('mobOverlayGroup'),
+  mobBoxes: document.getElementById('mobBoxes'),
+  objOverlayGroup: document.getElementById('objOverlayGroup'),
+  objBoxes: document.getElementById('objBoxes'),
+  entityPopover: document.getElementById('entityPopover'),
+  // Nav deck
   miniMap: document.getElementById('miniMap'),
+  tabExits: document.getElementById('tabExits'),
+  tabGear: document.getElementById('tabGear'),
+  invCount: document.getElementById('invCount'),
   exitList: document.getElementById('exitList'),
+  invList: document.getElementById('invList'),
+  // Terminal
   terminalOutput: document.getElementById('terminalOutput'),
   cmdForm: document.getElementById('cmdForm'),
   cmdInput: document.getElementById('cmdInput'),
-  inputPrompt: document.getElementById('inputPrompt'),
   chkAutoScroll: document.getElementById('chkAutoScroll'),
   btnClearLog: document.getElementById('btnClearLog'),
+  // Atlas Modal
   atlasModal: document.getElementById('atlasModal'),
   btnCloseAtlas: document.getElementById('btnCloseAtlas'),
   atlasSearch: document.getElementById('atlasSearch'),
@@ -114,7 +144,6 @@ async function loadWorld() {
 
   el.atlasSubtitle.textContent = `${world.stats.illustratedRooms} illustrated rooms ready • ${world.stats.rooms} total rooms across ${world.stats.zones} zones`;
 
-  // Populate zone dropdown
   el.atlasZone.innerHTML = '<option value="ALL">All Zones</option>';
   for (const z of world.zones) {
     const opt = document.createElement('option');
@@ -123,10 +152,194 @@ async function loadWorld() {
     el.atlasZone.appendChild(opt);
   }
 
-  // Show START1 as welcoming landing backdrop before login
   const start1 = state.roomsByKey.get('start1');
   if (start1 && !state.currentRoom) {
     renderRoomScene(start1, { preview: true });
+  }
+}
+
+/* ---------------- Real-Time GMCP State Handler ---------------- */
+
+function handleGmcp(data) {
+  state.gmcpActive = true;
+  state.lastGmcp = data;
+
+  // 1. Exact Room sync
+  if (data.room && typeof data.room.id === 'number') {
+    const room = state.roomsById.get(data.room.id) || state.roomsByKey.get(data.room.key);
+    if (room && (!state.currentRoom || state.currentRoom.id !== room.id)) {
+      hidePopover();
+      renderRoomScene(room);
+    }
+  }
+
+  // 2. Real-time Character Vitals & Combat HUD
+  if (data.vitals) {
+    const v = data.vitals;
+    el.vName.textContent = v.name || 'Adventurer';
+    el.vLevel.textContent = `Lv ${v.level}`;
+    el.vScore.textContent = Number(v.score || 0).toLocaleString();
+
+    const hp = Math.max(0, Number(v.hp || 0));
+    const maxHp = Math.max(1, Number(v.maxHp || 1));
+    const pct = Math.max(0, Math.min(100, Math.round((hp / maxHp) * 100)));
+    el.vHpText.textContent = `${hp} / ${maxHp} (${pct}%)`;
+    el.vHpFill.style.width = `${pct}%`;
+    el.vHpFill.className = 'hp-fill' + (pct <= 30 ? ' low' : pct <= 60 ? ' mid' : '');
+
+    el.vAttack.textContent = `${v.attack}`;
+    el.vWeapon.textContent = v.weapon ? v.weapon : 'Unarmed';
+    el.vArmour.textContent = `${v.armour}`;
+    el.vHitChance.textContent = `Hit ${Math.min(100, v.hitChance)}%`;
+
+    if (v.inCombat && v.opponent) {
+      el.vitalsBar.classList.add('in-combat');
+      el.combatBanner.hidden = false;
+      el.combatOppName.textContent = v.opponent.name;
+      el.combatOppHp.textContent = `HP ${v.opponent.hp} • Dmg ${v.opponent.damage}`;
+    } else {
+      el.vitalsBar.classList.remove('in-combat');
+      el.combatBanner.hidden = true;
+    }
+  }
+
+  // 3. Room Mobs & Objects Overlays
+  renderEntityOverlays(data.mobs || [], data.objects || []);
+
+  // 4. Inventory & Equipped Gear tab
+  renderInventory(data.inventory || []);
+}
+
+function mobTarget(name) {
+  return String(name || '').replace(/^(the|a|an)\s+/i, '').trim() || name;
+}
+
+function renderEntityOverlays(mobs, objects) {
+  // Mobs
+  el.mobBoxes.innerHTML = '';
+  if (mobs.length > 0) {
+    el.mobOverlayGroup.hidden = false;
+    for (const m of mobs) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'entity-box mob-box' + (m.fighting ? ' fighting' : '');
+      const icon = m.isMob ? (m.fighting ? '⚔' : '🐉') : '🧙';
+      const target = mobTarget(m.name);
+      btn.innerHTML = `<span>${icon}</span><span>${escapeXml(m.name)}</span><span class="entity-badge">HP ${m.hp}</span>`;
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        showEntityPopover(btn, m.name, [
+          { label: 'Examine', cmd: `examine ${target}` },
+          { label: '⚔ Attack', cmd: `kill ${target}`, danger: true },
+          ...(m.isMob ? [] : [{ label: 'Tell', prefill: `tell ${target} ` }]),
+        ]);
+      });
+      el.mobBoxes.appendChild(btn);
+    }
+  } else {
+    el.mobOverlayGroup.hidden = true;
+  }
+
+  // Objects
+  el.objBoxes.innerHTML = '';
+  if (objects.length > 0) {
+    el.objOverlayGroup.hidden = false;
+    for (const o of objects) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'entity-box obj-box';
+      let icon = '📦';
+      let badge = '';
+      if (o.weapon) { icon = '⚔'; badge = `ATK ${o.dmg}`; }
+      else if (o.armour) { icon = '🛡'; badge = `AC ${o.ac}`; }
+      else if (o.lit) { icon = '🔥'; badge = 'LIT'; }
+      else if (o.food) { icon = '🍖'; badge = 'FOOD'; }
+      else if (o.openable) { icon = '🚪'; }
+
+      btn.innerHTML = `<span>${icon}</span><span>${escapeXml(o.name)}</span>${badge ? `<span class="entity-badge">${badge}</span>` : ''}`;
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const actions = [{ label: 'Examine', cmd: `examine ${o.name}` }];
+        if (!o.fixed) actions.push({ label: 'Get', cmd: `get ${o.name}` });
+        if (o.weapon) actions.push({ label: 'Wield', cmd: `wield ${o.name}` });
+        if (o.armour || o.wearable) actions.push({ label: 'Wear', cmd: `wear ${o.name}` });
+        if (o.food) actions.push({ label: 'Eat', cmd: `eat ${o.name}` });
+        if (o.openable) {
+          actions.push({ label: 'Open', cmd: `open ${o.name}` });
+          actions.push({ label: 'Close', cmd: `close ${o.name}` });
+        }
+        if (o.lightable && !o.lit) actions.push({ label: 'Light', cmd: `light ${o.name}` });
+        if (o.lit) actions.push({ label: 'Extinguish', cmd: `unlight ${o.name}` });
+        showEntityPopover(btn, o.name, actions);
+      });
+      el.objBoxes.appendChild(btn);
+    }
+  } else {
+    el.objOverlayGroup.hidden = true;
+  }
+}
+
+function showEntityPopover(anchorBtn, title, actions) {
+  const frameRect = el.sceneFrame.getBoundingClientRect();
+  const btnRect = anchorBtn.getBoundingClientRect();
+  const pop = el.entityPopover;
+
+  pop.innerHTML = `<div class="popover-title">${escapeXml(title)}</div><div class="popover-actions"></div>`;
+  const row = pop.querySelector('.popover-actions');
+  for (const act of actions) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn btn-mini' + (act.danger ? ' btn-danger' : ' btn-gold');
+    b.textContent = act.label;
+    b.addEventListener('click', () => {
+      hidePopover();
+      if (act.prefill) {
+        el.cmdInput.value = act.prefill;
+        el.cmdInput.focus();
+      } else {
+        sendCommand(act.cmd);
+      }
+    });
+    row.appendChild(b);
+  }
+
+  pop.hidden = false;
+  const left = Math.max(10, Math.min(frameRect.width - 210, btnRect.left - frameRect.left));
+  const top = Math.max(10, btnRect.top - frameRect.top - pop.offsetHeight - 8);
+  pop.style.left = `${left}px`;
+  pop.style.top = `${top}px`;
+}
+
+function hidePopover() {
+  el.entityPopover.hidden = true;
+}
+
+function renderInventory(items) {
+  el.invCount.textContent = String(items.length);
+  el.invList.innerHTML = '';
+  if (!items.length) {
+    el.invList.innerHTML = '<span class="muted">Carrying nothing.</span>';
+    return;
+  }
+  for (const item of items) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'exit-pill';
+    let tag = '';
+    if (item.wielded) tag = ` ⚔${item.dmg}`;
+    else if (item.worn) tag = item.armour ? ` 🛡${item.ac}` : ' (worn)';
+    else if (item.weapon) tag = ` [ATK ${item.dmg}]`;
+    else if (item.armour) tag = ` [AC ${item.ac}]`;
+
+    btn.innerHTML = `<strong>${escapeXml(item.name)}</strong>${escapeXml(tag)}`;
+    btn.title = 'Click to wield/wear/eat or drop';
+    btn.addEventListener('click', () => {
+      if (item.weapon && !item.wielded) sendCommand(`wield ${item.name}`);
+      else if ((item.armour || item.wearable) && !item.worn) sendCommand(`wear ${item.name}`);
+      else if (item.food) sendCommand(`eat ${item.name}`);
+      else sendCommand(`examine ${item.name}`);
+    });
+    el.invList.appendChild(btn);
   }
 }
 
@@ -161,10 +374,9 @@ function renderRoomScene(room, { preview = false } = {}) {
   el.hudZone.textContent = `${room.zone}${room.zoneIndex}  [${room.id}]`;
   el.hudTitle.textContent = room.title;
   el.hudMeta.textContent = preview
-    ? 'Previewing starting scene — log in on the right terminal to begin playing'
+    ? 'Previewing scene — log in on the right terminal to begin playing'
     : (room.image ? '1980s Fantasy Illustrated Room' : 'Unillustrated Room — Prompt Ready');
 
-  // LFLAG pills
   el.hudFlags.innerHTML = '';
   for (const flag of room.lflags || []) {
     const pill = document.createElement('span');
@@ -219,7 +431,7 @@ function renderCompassAndExits(room) {
     btn.className = 'exit-pill';
     const dest = target < 0 ? state.roomsById.get(target) : null;
     const star = dest?.image ? ' ★' : '';
-    btn.innerHTML = `<strong>${dir[0].toUpperCase()}</strong>${dest ? dest.title + star : 'Door / Passage'}`;
+    btn.innerHTML = `<strong>${dir[0].toUpperCase()}</strong>${dest ? escapeXml(dest.title) + star : 'Door / Passage'}`;
     btn.addEventListener('click', () => sendCommand(dir));
     el.exitList.appendChild(btn);
   }
@@ -241,7 +453,6 @@ function renderMiniMap(room) {
   let markup = '';
   const exits = room.exits || {};
 
-  // Edges first
   for (const [dir, target] of Object.entries(exits)) {
     const [dx, dy] = offsets[dir] || [0, 0];
     const x2 = cx + dx;
@@ -250,7 +461,6 @@ function renderMiniMap(room) {
     markup += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="rgba(228,184,94,0.48)" stroke-width="1.6" ${dashed} />`;
   }
 
-  // Neighbor nodes
   for (const [dir, target] of Object.entries(exits)) {
     const [dx, dy] = offsets[dir] || [0, 0];
     const nx = cx + dx;
@@ -270,7 +480,6 @@ function renderMiniMap(room) {
     `;
   }
 
-  // Center current room node
   markup += `
     <g>
       <rect x="${cx - 48}" y="${cy - 16}" width="96" height="32" rx="6" fill="#3a2a12" stroke="#f8d88a" stroke-width="2" />
@@ -289,7 +498,7 @@ function escapeXml(str) {
   return String(str).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 }
 
-/* ---------------- Room & Weather Detection from Live MUD Text ---------------- */
+/* ---------------- Text Stream Fallback (Weather, Password Prompt & Non-GMCP Room Match) ---------------- */
 
 function stripAnsi(s) {
   return s.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').replace(/\x07/g, '');
@@ -298,7 +507,6 @@ function stripAnsi(s) {
 function processCleanLines(rawChunk) {
   const clean = stripAnsi(rawChunk).replace(/\r/g, '');
 
-  // Password prompt detection
   const tailCheck = (state.lineTail + clean).slice(-140).toLowerCase();
   const isPwd =
     tailCheck.includes('code word:') ||
@@ -320,7 +528,6 @@ function processCleanLines(rawChunk) {
     state.recentLines.push(trimmed);
     if (state.recentLines.length > 16) state.recentLines.shift();
 
-    // 1. Weather detection
     if (/^it is raining/i.test(trimmed)) setWeather('🌧 Raining');
     else if (/^it is snowing/i.test(trimmed)) setWeather('❄ Snowing');
     else if (/^a blizzard/i.test(trimmed)) setWeather('🌨 Blizzard');
@@ -328,7 +535,9 @@ function processCleanLines(rawChunk) {
     else if (/^a fierce storm|^thunder|^lightning/i.test(trimmed)) setWeather('⛈ Storm');
     else if (/^the sun is shining/i.test(trimmed)) setWeather('☀ Clear Sky');
 
-    // 2. Exact Wizard room ID header: e.g. START1[ -4 ] or VILLAGE1[ -1500 ]
+    // If GMCP is active, room sync is already exact from the server
+    if (state.gmcpActive) continue;
+
     const wizMatch = trimmed.match(/^[A-Z]+\d+\[\s*(-\d+)\s*\]$/);
     if (wizMatch) {
       const rid = parseInt(wizMatch[1], 10);
@@ -340,32 +549,19 @@ function processCleanLines(rawChunk) {
       }
     }
 
-    // 3. Mortal room title detection against world.json
     const candidates = state.roomsByTitle.get(trimmed.toLowerCase());
     if (candidates && candidates.length > 0) {
       let chosen = null;
-
-      // Disambiguate using last room + move direction first
       if (state.currentRoom && state.lastMoveDir) {
         const expectedId = state.currentRoom.exits?.[state.lastMoveDir];
-        if (expectedId) {
-          chosen = candidates.find((c) => c.id === expectedId) || null;
-        }
+        if (expectedId) chosen = candidates.find((c) => c.id === expectedId) || null;
       }
-      // Disambiguate using any adjacent room of currentRoom
       if (!chosen && state.currentRoom) {
         const neighborIds = new Set(Object.values(state.currentRoom.exits || {}));
         chosen = candidates.find((c) => neighborIds.has(c.id)) || null;
       }
-      // Unique title match (most rooms!)
-      if (!chosen && candidates.length === 1) {
-        chosen = candidates[0];
-      }
-      // Fallback for duplicate titles: prefer illustrated or first candidate
-      if (!chosen) {
-        chosen = candidates.find((c) => c.image) || candidates[0];
-      }
-
+      if (!chosen && candidates.length === 1) chosen = candidates[0];
+      if (!chosen) chosen = candidates.find((c) => c.image) || candidates[0];
       if (chosen) {
         renderRoomScene(chosen);
         state.lastMoveDir = null;
@@ -391,7 +587,6 @@ function setPasswordMode(enabled) {
 /* ---------------- ANSI Terminal Renderer ---------------- */
 
 function appendAnsi(text) {
-  // Handle backspaces cleanly for local echo clarity
   const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '');
   const frag = document.createDocumentFragment();
   const regex = /\x1b\[([0-9;]*)m/g;
@@ -402,19 +597,13 @@ function appendAnsi(text) {
 
   while ((match = regex.exec(normalized)) !== null) {
     if (match.index > lastIndex) {
-      const seg = normalized.slice(lastIndex, match.index);
-      frag.appendChild(makeSpan(seg, curColor, curBold));
+      frag.appendChild(makeSpan(normalized.slice(lastIndex, match.index), curColor, curBold));
     }
     const codes = match[1].split(';').map((n) => parseInt(n || '0', 10));
     for (const c of codes) {
-      if (c === 0) {
-        curColor = null;
-        curBold = false;
-      } else if (c === 1) {
-        curBold = true;
-      } else if (ANSI_COLORS[c]) {
-        curColor = ANSI_COLORS[c];
-      }
+      if (c === 0) { curColor = null; curBold = false; }
+      else if (c === 1) { curBold = true; }
+      else if (ANSI_COLORS[c]) { curColor = ANSI_COLORS[c]; }
     }
     lastIndex = regex.lastIndex;
   }
@@ -424,7 +613,6 @@ function appendAnsi(text) {
   }
 
   el.terminalOutput.appendChild(frag);
-  // Keep DOM snappy on very long sessions
   while (el.terminalOutput.childNodes.length > 2500) {
     el.terminalOutput.removeChild(el.terminalOutput.firstChild);
   }
@@ -459,13 +647,14 @@ function connect() {
   if (state.ws) {
     try { state.ws.close(); } catch {}
   }
+  state.gmcpActive = false;
   setConnStatus('connecting', 'Connecting…');
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const ws = new WebSocket(`${proto}//${location.host}/ws`);
   state.ws = ws;
 
   ws.addEventListener('open', () => {
-    setConnStatus('online', 'Connected :6715');
+    setConnStatus('online', 'Connected');
   });
 
   ws.addEventListener('message', (ev) => {
@@ -474,6 +663,8 @@ function connect() {
       if (msg.type === 'output') {
         appendAnsi(msg.data);
         processCleanLines(msg.data);
+      } else if (msg.type === 'gmcp') {
+        handleGmcp(msg.data);
       } else if (msg.type === 'status') {
         if (msg.connected) {
           setConnStatus('online', `Live ${msg.host}:${msg.port}`);
@@ -606,8 +797,29 @@ document.querySelectorAll('[data-cmd]').forEach((btn) => {
   btn.addEventListener('click', () => sendCommand(btn.dataset.cmd));
 });
 
+el.btnFlee.addEventListener('click', () => {
+  const exits = Object.entries(state.currentRoom?.exits || {});
+  const openExit = exits.find(([, target]) => target < 0) || exits[0];
+  sendCommand(openExit ? `flee ${openExit[0]}` : 'flee');
+});
 el.btnReconnect.addEventListener('click', connect);
 el.btnClearLog.addEventListener('click', () => { el.terminalOutput.innerHTML = ''; });
+
+el.tabExits.addEventListener('click', () => {
+  el.tabExits.classList.add('active');
+  el.tabGear.classList.remove('active');
+  el.exitList.hidden = false;
+  el.invList.hidden = true;
+});
+
+el.tabGear.addEventListener('click', () => {
+  el.tabGear.classList.add('active');
+  el.tabExits.classList.remove('active');
+  el.invList.hidden = false;
+  el.exitList.hidden = true;
+});
+
+document.addEventListener('click', () => hidePopover());
 
 el.btnGallery.addEventListener('click', () => {
   renderAtlas();

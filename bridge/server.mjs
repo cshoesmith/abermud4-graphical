@@ -22,7 +22,7 @@ const dataDir = path.join(webPublicDir, 'data');
 
 const HTTP_PORT = parseInt(process.env.WEB_PORT || '6780', 10);
 const MUD_HOST = process.env.MUD_HOST || '127.0.0.1';
-const MUD_PORT = parseInt(process.env.MUD_PORT || '6715', 10);
+const MUD_PORT = parseInt(process.env.MUD_PORT || '6716', 10);
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -150,9 +150,11 @@ function wsSendPong(socket, payload) {
 
 /* ---------------- Telnet (RFC 854) stream filter ---------------- */
 
-function createTelnetFilter(mudSocket) {
-  let state = 0; // 0=normal, 1=IAC, 2=opt, 3=SB, 4=SB_IAC
+function createTelnetFilter(mudSocket, onGmcp) {
+  let state = 0; // 0=normal, 1=IAC, 2=opt, 3=SB_OPT, 4=SB_DATA, 5=SB_IAC
   let cmd = 0;
+  let sbOpt = 0;
+  let sbBuf = [];
 
   return function filter(chunk) {
     const out = [];
@@ -169,6 +171,8 @@ function createTelnetFilter(mudSocket) {
           out.push(255);
           state = 0;
         } else if (b === 250) {
+          sbOpt = 0;
+          sbBuf = [];
           state = 3;
         } else if (b >= 251 && b <= 254) {
           cmd = b;
@@ -177,8 +181,8 @@ function createTelnetFilter(mudSocket) {
           state = 0;
         }
       } else if (state === 2) {
-        // Respond to WILL ECHO (1) and WILL SGA (3) with DO
-        if (cmd === 251 && (b === 1 || b === 3)) {
+        // Accept WILL ECHO (1), WILL SGA (3), and WILL GMCP (201) with DO
+        if (cmd === 251 && (b === 1 || b === 3 || b === 201)) {
           mudSocket.write(Buffer.from([255, 253, b]));
         } else if (cmd === 251) {
           mudSocket.write(Buffer.from([255, 254, b])); // DONT
@@ -187,9 +191,27 @@ function createTelnetFilter(mudSocket) {
         }
         state = 0;
       } else if (state === 3) {
-        if (b === 255) state = 4;
+        sbOpt = b;
+        state = 4;
       } else if (state === 4) {
-        state = b === 240 ? 0 : 3;
+        if (b === 255) {
+          state = 5;
+        } else {
+          sbBuf.push(b);
+        }
+      } else if (state === 5) {
+        if (b === 240) {
+          if (sbOpt === 201 && onGmcp) {
+            onGmcp(Buffer.from(sbBuf).toString('utf8'));
+          }
+          sbBuf = [];
+          state = 0;
+        } else if (b === 255) {
+          sbBuf.push(255);
+          state = 4;
+        } else {
+          state = 4;
+        }
       }
     }
     return Buffer.from(out).toString('utf8');
@@ -228,7 +250,14 @@ server.on('upgrade', (req, socket) => {
   );
 
   const mud = net.createConnection({ host: MUD_HOST, port: MUD_PORT });
-  const filterTelnet = createTelnetFilter(mud);
+  const filterTelnet = createTelnetFilter(mud, (rawJson) => {
+    try {
+      const data = JSON.parse(rawJson);
+      wsSendJson(socket, { type: 'gmcp', data });
+    } catch {
+      // Ignore malformed GMCP JSON
+    }
+  });
 
   mud.on('connect', () => {
     wsSendJson(socket, { type: 'status', connected: true, host: MUD_HOST, port: MUD_PORT });
