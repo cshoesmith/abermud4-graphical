@@ -6,7 +6,7 @@
   <title>AberMUD IV — Illustrated Adventure</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
-<body>
+<body class="login-mode">
   <div class="app-shell">
     <!-- Top Banner -->
     <header class="topbar">
@@ -191,7 +191,7 @@
       <!-- Right Column: Live AberMUD IV Terminal -->
       <section class="terminal-column">
         <div class="terminal-header">
-          <span>Chronicle &amp; Command Log</span>
+          <span id="termHeaderTitle">AberMUD IV — Login</span>
           <div class="term-tools">
             <label class="toggle-label">
               <input type="checkbox" id="chkAutoScroll" checked />
@@ -208,7 +208,7 @@
           <input
             id="cmdInput"
             type="text"
-            placeholder="Enter command (Up/Down for history)…"
+            placeholder="Type your response and press Enter…"
             spellcheck="false"
             autofocus
           />

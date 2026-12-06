@@ -37,12 +37,16 @@ const state = {
   visitedIds: new Set(),
   lastMoveDir: null,
   gmcpActive: false,
+  inGame: false,
   lastGmcp: null,
   ws: null,
   connected: false,
   passwordMode: false,
   activeImgSlot: 'A',
   currentImageUrl: null,
+  ansiTail: '',
+  ansiColor: null,
+  ansiBold: false,
   lineTail: '',
   recentLines: [],
   history: [],
@@ -101,6 +105,7 @@ const el = {
   exitList: document.getElementById('exitList'),
   invList: document.getElementById('invList'),
   // Terminal
+  termHeaderTitle: document.getElementById('termHeaderTitle'),
   terminalOutput: document.getElementById('terminalOutput'),
   cmdForm: document.getElementById('cmdForm'),
   cmdInput: document.getElementById('cmdInput'),
@@ -151,11 +156,29 @@ async function loadWorld() {
     opt.textContent = z.name;
     el.atlasZone.appendChild(opt);
   }
+}
 
-  const start1 = state.roomsByKey.get('start1');
-  if (start1 && !state.currentRoom) {
-    renderRoomScene(start1, { preview: true });
+function setInGameMode(active) {
+  state.inGame = Boolean(active);
+  document.body.classList.toggle('login-mode', !state.inGame);
+  if (el.termHeaderTitle) {
+    el.termHeaderTitle.textContent = state.inGame
+      ? 'Chronicle & Command Log'
+      : 'AberMUD IV — Login';
   }
+  if (!state.inGame) {
+    state.currentRoom = null;
+    hidePopover();
+    el.vitalsBar.classList.remove('in-combat');
+    el.combatBanner.hidden = true;
+    el.atlasModal.hidden = true;
+  }
+  if (!state.passwordMode) {
+    el.cmdInput.placeholder = state.inGame
+      ? 'Enter command (Up/Down for history)…'
+      : 'Type your response and press Enter…';
+  }
+  el.cmdInput.focus();
 }
 
 /* ---------------- Real-Time GMCP State Handler ---------------- */
@@ -164,8 +187,9 @@ function handleGmcp(data) {
   state.gmcpActive = true;
   state.lastGmcp = data;
 
-  // 1. Exact Room sync
+  // 1. Exact Room sync & transition out of text-only login mode
   if (data.room && typeof data.room.id === 'number') {
+    if (!state.inGame) setInGameMode(true);
     const room = state.roomsById.get(data.room.id) || state.roomsByKey.get(data.room.key);
     if (room && (!state.currentRoom || state.currentRoom.id !== room.id)) {
       hidePopover();
@@ -501,13 +525,17 @@ function escapeXml(str) {
 /* ---------------- Text Stream Fallback (Weather, Password Prompt & Non-GMCP Room Match) ---------------- */
 
 function stripAnsi(s) {
-  return s.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').replace(/\x07/g, '');
+  return s
+    .replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
+    .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
+    .replace(/\x1b[@-Z\\-_]/g, '')
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '');
 }
 
 function processCleanLines(rawChunk) {
   const clean = stripAnsi(rawChunk).replace(/\r/g, '');
 
-  const tailCheck = (state.lineTail + clean).slice(-140).toLowerCase();
+  const tailCheck = (state.lineTail + clean).slice(-220).toLowerCase();
   const isPwd =
     tailCheck.includes('code word:') ||
     tailCheck.includes('password for this persona:') ||
@@ -516,6 +544,16 @@ function processCleanLines(rawChunk) {
     tailCheck.includes('enter password:') ||
     tailCheck.includes('verify password:');
   setPasswordMode(isPwd);
+
+  // Return to classic text-only login/menu screen when quitting, dying, or re-authenticating
+  if (
+    state.inGame &&
+    (tailCheck.includes('who do you want to be?') ||
+      tailCheck.includes('welcome to abermud iv [unix]') ||
+      tailCheck.includes('0]  exit abermud'))
+  ) {
+    setInGameMode(false);
+  }
 
   const combined = state.lineTail + clean;
   const parts = combined.split('\n');
@@ -581,38 +619,69 @@ function setPasswordMode(enabled) {
   el.cmdInput.type = enabled ? 'password' : 'text';
   el.cmdInput.placeholder = enabled
     ? 'Enter password (hidden)…'
-    : 'Enter command (Up/Down for history)…';
+    : (state.inGame
+      ? 'Enter command (Up/Down for history)…'
+      : 'Type your response and press Enter…');
 }
 
 /* ---------------- ANSI Terminal Renderer ---------------- */
 
 function appendAnsi(text) {
-  const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '');
-  const frag = document.createDocumentFragment();
-  const regex = /\x1b\[([0-9;]*)m/g;
+  let stream = state.ansiTail + text.replace(/\r\n/g, '\n').replace(/\r/g, '');
+  state.ansiTail = '';
+
+  // Hold back any incomplete trailing ANSI escape sequence for the next chunk
+  const partialEsc = stream.match(/\x1b(?:\[[0-9;?]*)?$/);
+  if (partialEsc) {
+    state.ansiTail = partialEsc[0];
+    stream = stream.slice(0, -partialEsc[0].length);
+  }
+
+  let frag = document.createDocumentFragment();
+  const regex = /\x1b\[([0-9;?]*)([A-Za-z])|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]|\f/g;
   let lastIndex = 0;
-  let curColor = null;
-  let curBold = false;
   let match;
 
-  while ((match = regex.exec(normalized)) !== null) {
+  while ((match = regex.exec(stream)) !== null) {
     if (match.index > lastIndex) {
-      frag.appendChild(makeSpan(normalized.slice(lastIndex, match.index), curColor, curBold));
+      const chunk = stream.slice(lastIndex, match.index);
+      const node = makeSpan(chunk, state.ansiColor, state.ansiBold);
+      if (node) frag.appendChild(node);
     }
-    const codes = match[1].split(';').map((n) => parseInt(n || '0', 10));
-    for (const c of codes) {
-      if (c === 0) { curColor = null; curBold = false; }
-      else if (c === 1) { curBold = true; }
-      else if (ANSI_COLORS[c]) { curColor = ANSI_COLORS[c]; }
+
+    const seq = match[0];
+    const params = match[1];
+    const cmd = match[2];
+
+    if (seq === '\f' || (cmd === 'J' && (params === '2' || params === '3' || params === ''))) {
+      // Clear screen (e.g. \x1b[H\x1b[2J\x1b[3J) cleanly like a real terminal
+      el.terminalOutput.innerHTML = '';
+      frag = document.createDocumentFragment();
+      state.ansiColor = null;
+      state.ansiBold = false;
+    } else if (cmd === 'm') {
+      const codes = (params || '0').split(';').map((n) => parseInt(n || '0', 10));
+      for (const c of codes) {
+        if (c === 0) { state.ansiColor = null; state.ansiBold = false; }
+        else if (c === 1) { state.ansiBold = true; }
+        else if (c === 22) { state.ansiBold = false; }
+        else if (c === 39) { state.ansiColor = null; }
+        else if (ANSI_COLORS[c]) { state.ansiColor = ANSI_COLORS[c]; }
+      }
     }
+    // All other non-SGR control codes (cursor home [H, erase line [K, etc.) are stripped
+
     lastIndex = regex.lastIndex;
   }
 
-  if (lastIndex < normalized.length) {
-    frag.appendChild(makeSpan(normalized.slice(lastIndex), curColor, curBold));
+  if (lastIndex < stream.length) {
+    const node = makeSpan(stream.slice(lastIndex), state.ansiColor, state.ansiBold);
+    if (node) frag.appendChild(node);
   }
 
-  el.terminalOutput.appendChild(frag);
+  if (frag.childNodes.length > 0) {
+    el.terminalOutput.appendChild(frag);
+  }
   while (el.terminalOutput.childNodes.length > 2500) {
     el.terminalOutput.removeChild(el.terminalOutput.firstChild);
   }
@@ -622,7 +691,10 @@ function appendAnsi(text) {
 }
 
 function makeSpan(text, color, bold) {
-  const clean = text.replace(/\x07/g, '').replace(/\x08 \x08/g, '');
+  const clean = text
+    .replace(/\x08 \x08/g, '')
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '');
+  if (!clean) return null;
   if (!color && !bold) return document.createTextNode(clean);
   const span = document.createElement('span');
   if (color) span.style.color = color;
@@ -648,6 +720,11 @@ function connect() {
     try { state.ws.close(); } catch {}
   }
   state.gmcpActive = false;
+  state.ansiTail = '';
+  state.ansiColor = null;
+  state.ansiBold = false;
+  state.lineTail = '';
+  setInGameMode(false);
   setConnStatus('connecting', 'Connecting…');
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const ws = new WebSocket(`${proto}//${location.host}/ws`);
@@ -683,6 +760,7 @@ function connect() {
 
   ws.addEventListener('close', () => {
     setConnStatus('offline', 'Disconnected');
+    setInGameMode(false);
   });
 }
 
@@ -790,14 +868,21 @@ el.cmdInput.addEventListener('keydown', (ev) => {
 });
 
 document.querySelectorAll('.dir-btn[data-dir]').forEach((btn) => {
-  btn.addEventListener('click', () => sendCommand(btn.dataset.dir));
+  btn.addEventListener('click', () => {
+    if (!state.inGame) return;
+    sendCommand(btn.dataset.dir);
+  });
 });
 
 document.querySelectorAll('[data-cmd]').forEach((btn) => {
-  btn.addEventListener('click', () => sendCommand(btn.dataset.cmd));
+  btn.addEventListener('click', () => {
+    if (!state.inGame) return;
+    sendCommand(btn.dataset.cmd);
+  });
 });
 
 el.btnFlee.addEventListener('click', () => {
+  if (!state.inGame) return;
   const exits = Object.entries(state.currentRoom?.exits || {});
   const openExit = exits.find(([, target]) => target < 0) || exits[0];
   sendCommand(openExit ? `flee ${openExit[0]}` : 'flee');

@@ -55,9 +55,10 @@ function serveFile(res, filePath) {
     return false;
   }
   const ext = path.extname(filePath).toLowerCase();
+  const isImage = ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.ico'].includes(ext);
   res.writeHead(200, {
     'Content-Type': MIME[ext] || 'application/octet-stream',
-    'Cache-Control': ext === '.json' ? 'no-cache' : 'public, max-age=300',
+    'Cache-Control': isImage ? 'public, max-age=300' : 'no-cache',
   });
   fs.createReadStream(filePath).pipe(res);
   return true;
