@@ -80,6 +80,7 @@ const el = {
   btnFlee: document.getElementById('btnFlee'),
   // Room Scene & Overlays
   sceneFrame: document.getElementById('sceneFrame'),
+  weatherAmbient: document.getElementById('weatherAmbient'),
   weatherLayer: document.getElementById('weatherLayer'),
   weatherTint: document.getElementById('weatherTint'),
   weatherCanvas: document.getElementById('weatherCanvas'),
@@ -832,8 +833,9 @@ function tickWeatherCanvas(ts) {
       ctx.fill();
     }
   } else if (mode === 'rainy' || mode === 'stormy') {
+    const boost = weatherFx.exposure === 'masked' ? 1.45 : 1.0;
     ctx.lineCap = 'round';
-    ctx.lineWidth = mode === 'stormy' ? 1.45 : 1.15;
+    ctx.lineWidth = mode === 'stormy' ? 1.55 : 1.25;
     for (const p of weatherFx.particles) {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
@@ -845,9 +847,10 @@ function tickWeatherCanvas(ts) {
         p.y = -15 - Math.random() * 40;
       }
       const dx = (p.vx / p.vy) * p.len;
+      const a = Math.min(0.92, p.alpha * boost);
       ctx.strokeStyle = mode === 'stormy'
-        ? `rgba(182, 210, 240, ${p.alpha.toFixed(3)})`
-        : `rgba(196, 224, 250, ${p.alpha.toFixed(3)})`;
+        ? `rgba(205, 228, 252, ${a.toFixed(3)})`
+        : `rgba(216, 236, 255, ${a.toFixed(3)})`;
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
       ctx.lineTo(p.x + dx, p.y + p.len);
@@ -900,6 +903,7 @@ function tickWeatherCanvas(ts) {
       ctx.restore();
     }
 
+    const snowBoost = weatherFx.exposure === 'masked' ? 1.3 : 1.0;
     for (const p of weatherFx.particles) {
       p.phase += dt * (mode === 'blizzard' ? 4.2 : 1.8);
       p.x += (p.vx + Math.sin(p.phase) * p.sway) * dt;
@@ -908,7 +912,8 @@ function tickWeatherCanvas(ts) {
         p.x = Math.random() * (w + 180) - 10;
         p.y = -10 - Math.random() * 30;
       }
-      ctx.fillStyle = `rgba(240, 248, 255, ${p.alpha.toFixed(3)})`;
+      const a = Math.min(0.98, p.alpha * snowBoost);
+      ctx.fillStyle = `rgba(246, 252, 255, ${a.toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fill();
@@ -972,6 +977,7 @@ function applyWeatherExposure(room) {
 
   if (hasMask) {
     weatherFx.exposure = 'masked';
+    if (el.weatherAmbient) el.weatherAmbient.hidden = false;
     el.weatherLayer.hidden = false;
     el.weatherLayer.classList.add('masked');
     const maskUrl = `url("${room.weatherMask}")`;
@@ -979,12 +985,14 @@ function applyWeatherExposure(room) {
     el.weatherLayer.style.webkitMaskImage = maskUrl;
   } else if (isOutdoors) {
     weatherFx.exposure = 'outdoors';
+    if (el.weatherAmbient) el.weatherAmbient.hidden = false;
     el.weatherLayer.hidden = false;
     el.weatherLayer.classList.remove('masked');
     el.weatherLayer.style.maskImage = 'none';
     el.weatherLayer.style.webkitMaskImage = 'none';
   } else {
     weatherFx.exposure = 'sheltered';
+    if (el.weatherAmbient) el.weatherAmbient.hidden = true;
     el.weatherLayer.hidden = true;
     el.weatherLayer.classList.remove('masked');
     el.weatherLayer.style.maskImage = 'none';
@@ -1022,6 +1030,7 @@ function setWeatherMode(rawType) {
       cancelAnimationFrame(weatherFx.rafId);
       weatherFx.rafId = 0;
     }
+    if (el.weatherAmbient) el.weatherAmbient.className = 'weather-ambient';
     if (el.weatherTint) el.weatherTint.className = 'weather-tint';
     if (el.weatherCanvas) {
       const ctx = el.weatherCanvas.getContext('2d');
@@ -1032,6 +1041,9 @@ function setWeatherMode(rawType) {
   }
 
   const meta = WEATHER_META[mode];
+  if (el.weatherAmbient) {
+    el.weatherAmbient.className = `weather-ambient ${meta.cls}`;
+  }
   if (el.weatherTint) {
     el.weatherTint.className = `weather-tint ${meta.cls}`;
   }

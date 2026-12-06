@@ -627,6 +627,54 @@ body.login-mode .terminal-content {
     radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.45) 100%);
 }
 
+/* Full-Scene Ambient Overcast Shadow (unmasked: dims room art so rain/snow/hail pop in openings) */
+.weather-ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.8s ease, background 0.8s ease, backdrop-filter 0.8s ease;
+}
+
+.weather-ambient[hidden] {
+  display: none;
+}
+
+.weather-ambient.weather-sunny {
+  opacity: 0;
+}
+
+.weather-ambient.weather-rainy {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(12, 22, 38, 0.42) 0%, rgba(14, 22, 34, 0.30) 60%, rgba(10, 16, 28, 0.38) 100%);
+  backdrop-filter: brightness(0.84) saturate(0.80);
+}
+
+.weather-ambient.weather-stormy {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(8, 12, 26, 0.58) 0%, rgba(12, 16, 30, 0.44) 60%, rgba(8, 10, 22, 0.52) 100%);
+  backdrop-filter: brightness(0.72) saturate(0.72);
+}
+
+.weather-ambient.weather-snowing {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(16, 26, 44, 0.34) 0%, rgba(18, 28, 46, 0.24) 60%, rgba(14, 24, 40, 0.32) 100%);
+  backdrop-filter: brightness(0.86) saturate(0.78);
+}
+
+.weather-ambient.weather-blizzard {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(14, 24, 42, 0.44) 0%, rgba(18, 28, 46, 0.34) 60%, rgba(14, 22, 38, 0.42) 100%);
+  backdrop-filter: brightness(0.80) saturate(0.70);
+}
+
+.weather-ambient.weather-hailing {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(12, 20, 36, 0.48) 0%, rgba(14, 22, 38, 0.36) 60%, rgba(10, 16, 30, 0.44) 100%);
+  backdrop-filter: brightness(0.78) saturate(0.75);
+}
+
 /* Weather Atmospheric Tint & Canvas Overlay (supports per-room PNG alpha masks) */
 .weather-layer {
   position: absolute;
