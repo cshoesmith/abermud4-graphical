@@ -423,7 +423,7 @@ function renderRoomScene(room, { preview = false } = {}) {
     el.placeholderZone.textContent = `${room.zone} ZONE • ROOM ${room.key.toUpperCase()}`;
     el.placeholderTitle.textContent = room.title;
     el.placeholderDesc.textContent = room.description;
-    el.promptBox.hidden = !preview;
+    el.promptBox.hidden = false;
     el.promptFilename.textContent = `web/public/rooms/${room.key}.jpg`;
     el.promptText.textContent = room.artPrompt;
   }
