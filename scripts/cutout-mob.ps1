@@ -47,6 +47,7 @@ public static class MobCutout {
       }
       bgR /= 4; bgG /= 4; bgB /= 4;
       bool isGreenBg = (bgG > 110 && bgG - Math.Max(bgR, bgB) > 35);
+      bool isMagentaBg = (!isGreenBg && bgR > 130 && bgB > 130 && Math.Min(bgR, bgB) - bgG > 40);
 
       byte[] bgMask = new byte[w * h]; // 1 = background
 
@@ -57,6 +58,10 @@ public static class MobCutout {
           int maxRB = Math.Max(r, b);
           int greenExcess = g - maxRB;
           return (g > 85 && greenExcess > 24);
+        } else if (isMagentaBg) {
+          int minRB = Math.Min(r, b);
+          int magExcess = minRB - g;
+          return (minRB > 110 && magExcess > 28 && Math.Abs(r - b) < 75);
         } else {
           int dr = r - (int)bgR, dg = g - (int)bgG, db = b - (int)bgB;
           return (dr*dr + dg*dg + db*db) < 2800;
@@ -91,15 +96,17 @@ public static class MobCutout {
         }
       }
 
-      // 3. Also punch out obvious enclosed chroma-green holes (between legs/arms)
-      if (isGreenBg) {
+      // 3. Also punch out obvious enclosed chroma holes (between legs/arms)
+      if (isGreenBg || isMagentaBg) {
         for (int y = 0; y < h; y++) {
           for (int x = 0; x < w; x++) {
             int p = y * w + x;
             if (bgMask[p] != 0) continue;
             int idx = y * stride + x * 4;
             int b = buf[idx], g = buf[idx+1], r = buf[idx+2];
-            if (g > 135 && (g - Math.Max(r, b)) > 55) {
+            if (isGreenBg && g > 135 && (g - Math.Max(r, b)) > 55) {
+              bgMask[p] = 1;
+            } else if (isMagentaBg && Math.Min(r, b) > 140 && (Math.Min(r, b) - g) > 65 && Math.Abs(r - b) < 60) {
               bgMask[p] = 1;
             }
           }
@@ -154,6 +161,25 @@ public static class MobCutout {
             } else if (excess > 12) {
               // Subtle global green spill suppression on fur edges
               g = maxRB + (excess / 4);
+            }
+          } else if (isMagentaBg) {
+            int minRB = Math.Min(r, b);
+            int excess = minRB - g;
+            if (nearBg[p] == 1) {
+              if (excess > 8) {
+                a = Math.Max(0, 255 - excess * 6);
+                if (r > g) r = g + (r - g) / 3;
+                if (b > g) b = g + (b - g) / 3;
+              } else {
+                a = 215;
+              }
+            } else if (nearBg[p] == 2 && excess > 6) {
+              if (r > g + 4) r = Math.Min(r, g + (r - g) / 2);
+              if (b > g + 4) b = Math.Min(b, g + (b - g) / 2);
+              a = Math.Max(140, 255 - excess * 3);
+            } else if (excess > 18 && Math.Abs(r - b) < 55) {
+              r = g + (r - g) / 2;
+              b = g + (b - g) / 2;
             }
           }
 

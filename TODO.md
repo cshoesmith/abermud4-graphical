@@ -24,7 +24,7 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 
 ## Room Artwork & Weather Mask Progress
 
-### Completed Rooms (23 / 742) — Full Temple-to-Village Route, Warm Haven & Village Entrance!
+### Completed Rooms (25 / 742) — Temple-to-Village Route, Warm Haven, Stream Bank & The Old Seadog!
 
 | Room Key | Title | Flags | Weather Setup | Status |
 | :--- | :--- | :--- | :--- | :--- |
@@ -34,6 +34,8 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 | `village1` | The Village Green | `Outdoors` | Full-frame outdoors | [x] Done |
 | `village2` | Village Track | `Outdoors` | Full-frame outdoors | [x] Done |
 | `village3` | Village Road | `Outdoors` | Full-frame outdoors | [x] Done |
+| `village7` | Inn Yard | `Outdoors` | Full-frame outdoors | [x] Done |
+| `village8` | The Old Seadog | *(none)* | Masked (`masks/village8.png` — 2 left panes, ajar west door, back sea window) | [x] Done |
 | `valley19` | South End Of Bridge | `Outdoors` | Full-frame outdoors | [x] Done |
 | `valley24` | Forest Track | `Outdoors` | Full-frame outdoors | [x] Done |
 | `valley32` | End Of Valley | `Outdoors` | Full-frame outdoors | [x] Done |
@@ -64,10 +66,10 @@ Each scheduled run takes the **first unchecked batch (max 6 images)**, generates
 - [x] Room `village2` — **Village Track** (`Outdoors`) — full-frame outdoors
 - [x] Room `village3` — **Village Road** (`Outdoors`) — full-frame outdoors
 
-#### Batch 2 — Seamas the Leprechaun (4 states) + The Old Seadog Inn (6 images)
-- [ ] Mob `seamas` (`seamas_{peaceful,aggressive,injured,dead}.png`) — **Seamas** (*Stream Bank*, `blizzard93`, HP 70) — 4 combat states
-- [ ] Room `village7` — **Inn Yard** (`Outdoors`) — full-frame outdoors
-- [ ] Room `village8` — **The Old Seadog** *(indoor pub)* — + indoor weather mask (`masks/village8.png`)
+#### Batch 2 — Seamas the Leprechaun (4 states) + The Old Seadog Inn (6 images) — COMPLETE
+- [x] Mob `seamas` (`seamas_{peaceful,aggressive,injured,dead}.png`) — **Seamas** (*Stream Bank*, `blizzard93`, HP 70) — all 4 combat states
+- [x] Room `village7` — **Inn Yard** (`Outdoors`) — full-frame outdoors
+- [x] Room `village8` — **The Old Seadog** *(indoor pub)* — + indoor weather mask (`masks/village8.png`)
 
 #### Batch 3 — The Piper (4 states) + Valley Forest (6 images)
 - [ ] Mob `the_piper` (`the_piper_{peaceful,aggressive,injured,dead}.png`) — **The Piper** (*Forests Edge*, `valley31`, HP 50) — 4 combat states
@@ -129,9 +131,9 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 - [ ] `mannie` — **Mannie** (*Clean Room*, `home20` — `Peaceful`)
 
 ### Combat-Capable Mobs (4 Sprites Each: `peaceful`, `aggressive`, `injured`, `dead`)
-*101 total combat mobiles across all zones (1 completed, 100 remaining):*
+*101 total combat mobiles across all zones (2 completed, 99 remaining):*
 - [x] `the_yeti` — **The Yeti** (*The Pass*, `blizzard74`, HP 80) — all 4 states generated & cut out (`web/public/mobs/the_yeti_{peaceful,aggressive,injured,dead}.png`)
-- [ ] `seamas` — **Seamas** (*Stream Bank*, `blizzard93`, HP 70) — 4 states
+- [x] `seamas` — **Seamas** (*Stream Bank*, `blizzard93`, HP 70) — all 4 states generated & cut out (`web/public/mobs/seamas_{peaceful,aggressive,injured,dead}.png`)
 - [ ] `the_piper` — **The Piper** (*Forests Edge*, `valley31`, HP 50) — 4 states
 - [ ] `the_butterfly` — **The Butterfly** (*In The Woods*, `blizzard86`) — 4 states
 - [ ] `the_fuzzball` — **The Fuzzball** (*Forest*, `forest26`) — 4 states
