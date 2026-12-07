@@ -23,6 +23,12 @@
       </div>
 
       <div class="topbar-actions">
+        <div class="audio-control" id="audioControl">
+          <button type="button" id="btnAudioToggle" class="btn btn-subtle" title="Toggle ambient weather &amp; hearth audio">
+            🔇 Sound
+          </button>
+          <input type="range" id="audioVolume" class="audio-volume" min="0" max="100" value="45" aria-label="Ambient audio volume" title="Ambient audio volume" hidden />
+        </div>
         <button id="btnOpenMapTop" class="btn btn-gold" title="Open explored per-zone game map">
           🗺 Zone Map
         </button>
@@ -95,6 +101,9 @@
             <img id="sceneImgB" class="scene-img" alt="" />
           </div>
 
+          <!-- Per-Room Animated Light & Flicker Overlay (braziers, glowing pits, hearths, lanterns, runes, crystals) -->
+          <canvas class="scene-light-canvas" id="sceneLightCanvas" aria-hidden="true" hidden></canvas>
+
           <!-- Placeholder when room has no artwork yet -->
           <div class="scene-placeholder" id="scenePlaceholder">
             <div class="placeholder-inner">
@@ -121,6 +130,35 @@
           <div class="weather-layer" id="weatherLayer" aria-hidden="true">
             <div class="weather-tint" id="weatherTint"></div>
             <canvas class="weather-canvas" id="weatherCanvas"></canvas>
+          </div>
+
+          <!-- Dev / Wizard Visual Weather-Mask Preview Overlay (Shortcut: Ctrl+Shift+M) -->
+          <div class="mask-debug-overlay" id="maskDebugOverlay" hidden>
+            <div class="mask-debug-fill" id="maskDebugFill"></div>
+            <canvas class="mask-debug-grid" id="maskDebugGrid"></canvas>
+            <div class="mask-debug-bar" id="maskDebugBar">
+              <div class="mask-debug-meta">
+                <span class="mask-debug-tag">🎭 MASK PREVIEW</span>
+                <span id="maskDebugInfo">—</span>
+                <span class="mask-debug-cursor" id="maskDebugCursor" hidden></span>
+              </div>
+              <div class="mask-debug-controls">
+                <label class="mask-grid-check" title="Show 10% image-aligned coordinate grid for measuring polygons">
+                  <input type="checkbox" id="chkMaskGrid" checked />
+                  Grid
+                </label>
+                <div class="mask-wx-group" id="maskWxGroup" title="Preview weather FX live through this mask">
+                  <button type="button" class="mask-wx-btn active" data-wx="live">Live</button>
+                  <button type="button" class="mask-wx-btn" data-wx="sunny" title="Preview Sunny">☀</button>
+                  <button type="button" class="mask-wx-btn" data-wx="rainy" title="Preview Rainy">🌧</button>
+                  <button type="button" class="mask-wx-btn" data-wx="stormy" title="Preview Stormy">⛈</button>
+                  <button type="button" class="mask-wx-btn" data-wx="snowing" title="Preview Snowing">❄</button>
+                  <button type="button" class="mask-wx-btn" data-wx="blizzard" title="Preview Blizzard">🌨</button>
+                  <button type="button" class="mask-wx-btn" data-wx="hailing" title="Preview Hailing">🧊</button>
+                </div>
+                <button type="button" id="btnCloseMaskDebug" class="btn btn-mini" title="Close mask preview (Ctrl+Shift+M)">✕</button>
+              </div>
+            </div>
           </div>
 
           <div class="scene-vignette"></div>
@@ -217,6 +255,7 @@
         <div class="terminal-header">
           <span id="termHeaderTitle">AberMUD IV — Login</span>
           <div class="term-tools">
+            <button type="button" id="btnMaskDebug" class="btn btn-mini" title="Dev/Wizard: toggle visual weather mask preview overlay (Ctrl+Shift+M)">🎭 Mask</button>
             <label class="toggle-label">
               <input type="checkbox" id="chkAutoScroll" checked />
               Auto-scroll

@@ -1,0 +1,497 @@
+/**
+ * Per-Room Animated Light & Flicker Overlay Engine
+ *
+ * Maps image-space coordinates (0..1) through the exact `object-fit: cover` +
+ * `scale(1.02)` projection of `.scene-img` so flickering braziers, glowing pits,
+ * roaring hearths, hanging lanterns, arcane runes, and twinkling tunnel crystals
+ * stay pixel-locked to the painted artwork at any window aspect ratio.
+ */
+
+export const ROOM_LIGHT_PROFILES = {
+  // The Temple Of Paradise — sacred brazier fire + glowing sunken stone pit
+  start1: {
+    ambience: 'hearth',
+    lights: [
+      {
+        type: 'fire',
+        x: 0.222,
+        y: 0.585,
+        radius: 0.21,
+        color: [255, 162, 54],
+        coreColor: [255, 228, 145],
+        intensity: 0.52,
+        embers: 14,
+        emberSpread: 0.055,
+      },
+      {
+        type: 'pit',
+        x: 0.725,
+        y: 0.895,
+        radius: 0.20,
+        color: [255, 134, 38],
+        coreColor: [255, 204, 110],
+        intensity: 0.44,
+        embers: 7,
+        emberSpread: 0.08,
+      },
+    ],
+  },
+
+  // The Village Church — warm glowing floor pit + sunlit dust shimmer
+  start2: {
+    ambience: 'sanctuary',
+    lights: [
+      {
+        type: 'pit',
+        x: 0.605,
+        y: 0.805,
+        radius: 0.18,
+        color: [255, 148, 86],
+        coreColor: [232, 168, 255],
+        intensity: 0.48,
+        embers: 8,
+        emberSpread: 0.07,
+      },
+      {
+        type: 'shimmer',
+        x: 0.22,
+        y: 0.43,
+        radius: 0.22,
+        color: [255, 224, 146],
+        intensity: 0.20,
+      },
+    ],
+  },
+
+  // Warm Haven — roaring stone hearth, brass overhead lantern & wall sconces
+  haven1: {
+    ambience: 'hearth',
+    lights: [
+      {
+        type: 'fire',
+        x: 0.115,
+        y: 0.61,
+        radius: 0.29,
+        color: [255, 148, 42],
+        coreColor: [255, 226, 138],
+        intensity: 0.58,
+        embers: 16,
+        emberSpread: 0.065,
+      },
+      {
+        type: 'lantern',
+        x: 0.610,
+        y: 0.202,
+        radius: 0.095,
+        color: [255, 198, 98],
+        intensity: 0.36,
+      },
+      {
+        type: 'candle',
+        x: 0.283,
+        y: 0.175,
+        radius: 0.065,
+        color: [255, 206, 116],
+        intensity: 0.34,
+      },
+      {
+        type: 'candle',
+        x: 0.822,
+        y: 0.258,
+        radius: 0.075,
+        color: [255, 200, 108],
+        intensity: 0.36,
+      },
+    ],
+  },
+
+  // The Old Seadog — swaying ship lanterns along the oak bar
+  village8: {
+    ambience: 'tavern',
+    lights: [
+      {
+        type: 'lantern',
+        x: 0.916,
+        y: 0.232,
+        radius: 0.135,
+        color: [255, 188, 78],
+        intensity: 0.46,
+      },
+      {
+        type: 'lantern',
+        x: 0.704,
+        y: 0.345,
+        radius: 0.09,
+        color: [255, 182, 74],
+        intensity: 0.38,
+      },
+      {
+        type: 'lantern',
+        x: 0.649,
+        y: 0.402,
+        radius: 0.065,
+        color: [255, 180, 74],
+        intensity: 0.32,
+      },
+    ],
+  },
+
+  // Gate of Sorcerers — glowing arcane gate runes, archway torches & Warm Haven windows
+  blizzard68: {
+    ambience: null,
+    lights: [
+      {
+        type: 'arcane',
+        x: 0.345,
+        y: 0.47,
+        radius: 0.14,
+        color: [110, 218, 255],
+        intensity: 0.36,
+      },
+      {
+        type: 'arcane',
+        x: 0.675,
+        y: 0.47,
+        radius: 0.14,
+        color: [110, 218, 255],
+        intensity: 0.36,
+      },
+      {
+        type: 'candle',
+        x: 0.483,
+        y: 0.632,
+        radius: 0.055,
+        color: [255, 174, 62],
+        intensity: 0.42,
+      },
+      {
+        type: 'candle',
+        x: 0.561,
+        y: 0.632,
+        radius: 0.055,
+        color: [255, 174, 62],
+        intensity: 0.42,
+      },
+      {
+        type: 'lantern',
+        x: 0.815,
+        y: 0.54,
+        radius: 0.075,
+        color: [255, 192, 88],
+        intensity: 0.34,
+      },
+      {
+        type: 'lantern',
+        x: 0.852,
+        y: 0.71,
+        radius: 0.08,
+        color: [255, 186, 82],
+        intensity: 0.34,
+      },
+    ],
+  },
+
+  // Deep Tunnel — bioluminescent cyan-emerald vaulted stone shimmer
+  valley71: {
+    ambience: 'cave',
+    lights: [
+      {
+        type: 'arcane',
+        x: 0.495,
+        y: 0.21,
+        radius: 0.30,
+        color: [112, 232, 218],
+        intensity: 0.28,
+      },
+    ],
+  },
+
+  // Dark Tunnel — twinkling embedded gemstone veins along the cavern rock
+  valley72: {
+    ambience: 'cave',
+    lights: [
+      {
+        type: 'sparkles',
+        points: [
+          { x: 0.09, y: 0.64, c: [255, 92, 118] },
+          { x: 0.15, y: 0.48, c: [98, 245, 152] },
+          { x: 0.22, y: 0.26, c: [110, 200, 255] },
+          { x: 0.27, y: 0.14, c: [98, 245, 152] },
+          { x: 0.48, y: 0.18, c: [255, 110, 140] },
+          { x: 0.56, y: 0.36, c: [255, 98, 128] },
+          { x: 0.57, y: 0.46, c: [92, 245, 148] },
+          { x: 0.64, y: 0.61, c: [255, 115, 130] },
+          { x: 0.91, y: 0.54, c: [96, 242, 152] },
+          { x: 0.89, y: 0.67, c: [208, 132, 255] },
+          { x: 0.94, y: 0.22, c: [118, 218, 255] },
+        ],
+      },
+    ],
+  },
+};
+
+export function getRoomAmbience(room) {
+  if (!room) return null;
+  const key = String(room.key || '').toLowerCase();
+  const profile = ROOM_LIGHT_PROFILES[key];
+  if (profile && profile.ambience !== undefined) return profile.ambience;
+
+  // Smart fallback for other rooms without explicit profiles yet
+  const text = `${room.title || ''} ${room.description || ''}`.toLowerCase();
+  if (/\b(fireplace|hearth|roaring fire|crackling fire|brazier)\b/.test(text)) {
+    return 'hearth';
+  }
+  const isOutdoors = Boolean(room.isOutdoors || (room.lflags || []).includes('Outdoors'));
+  if (!isOutdoors && !room.weatherMask) {
+    if (/\b(cave|cavern|tunnel|mine|dungeon|cellar|well|crypt|sewer|underground)\b/.test(text)) {
+      return 'cave';
+    }
+  }
+  return null;
+}
+
+/**
+ * Compute exact screen rect of `.scene-img` (object-fit: cover + scale(1.02))
+ * inside `#sceneFrame` so image-space (0..1) coordinates align pixel-for-pixel.
+ */
+export function getSceneCoverRect(frameEl, imgEl) {
+  const fw = Math.max(1, frameEl.clientWidth || 1);
+  const fh = Math.max(1, frameEl.clientHeight || 1);
+  const natW = imgEl && imgEl.naturalWidth > 0 ? imgEl.naturalWidth : 16;
+  const natH = imgEl && imgEl.naturalHeight > 0 ? imgEl.naturalHeight : 9;
+
+  const scale = Math.max(fw / natW, fh / natH) * 1.02; // matches `.scene-img { transform: scale(1.02) }`
+  const drawW = natW * scale;
+  const drawH = natH * scale;
+  const drawX = (fw - drawW) / 2;
+  const drawY = (fh - drawH) / 2;
+  return { fw, fh, drawX, drawY, drawW, drawH };
+}
+
+export function createSceneLightEngine({ canvas, frameEl, getActiveImage }) {
+  let activeProfile = null;
+  let rafId = 0;
+  let lastTs = 0;
+  let width = 0;
+  let height = 0;
+  let embers = [];
+
+  function resize() {
+    if (!canvas || !frameEl) return;
+    const w = Math.max(1, Math.round(frameEl.clientWidth));
+    const h = Math.max(1, Math.round(frameEl.clientHeight));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (width === w && height === h && canvas.width === Math.round(w * dpr)) return;
+    width = w;
+    height = h;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    const ctx = canvas.getContext('2d');
+    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function seedEmbers(profile) {
+    embers = [];
+    if (!profile) return;
+    for (const light of profile.lights || []) {
+      if (!light.embers) continue;
+      for (let i = 0; i < light.embers; i++) {
+        embers.push(spawnEmber(light, true));
+      }
+    }
+  }
+
+  function spawnEmber(light, initial = false) {
+    const spread = light.emberSpread || 0.05;
+    return {
+      light,
+      ox: (Math.random() - 0.5) * spread * 2,
+      oy: initial ? -Math.random() * 0.16 : 0.01 * Math.random(),
+      vx: (Math.random() - 0.5) * 0.025,
+      vy: -(0.045 + Math.random() * 0.065),
+      life: initial ? Math.random() : 1.0,
+      decay: 0.45 + Math.random() * 0.55,
+      size: 1.2 + Math.random() * 2.1,
+      phase: Math.random() * Math.PI * 2,
+    };
+  }
+
+  function tick(ts) {
+    if (!activeProfile || !canvas) {
+      rafId = 0;
+      return;
+    }
+    resize();
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      rafId = 0;
+      return;
+    }
+
+    const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+    lastTs = ts;
+    const t = ts * 0.001;
+
+    ctx.clearRect(0, 0, width, height);
+
+    const imgEl = getActiveImage ? getActiveImage() : null;
+    const rect = getSceneCoverRect(frameEl, imgEl);
+    const baseScale = Math.min(rect.drawW, rect.drawH);
+
+    // 1. Draw animated radial light glows
+    for (let idx = 0; idx < (activeProfile.lights || []).length; idx++) {
+      const l = activeProfile.lights[idx];
+
+      if (l.type === 'sparkles') {
+        for (let i = 0; i < (l.points || []).length; i++) {
+          const pt = l.points[i];
+          const tw = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * (1.7 + (i % 5) * 0.43) + i * 2.1), 2.4);
+          const px = rect.drawX + pt.x * rect.drawW;
+          const py = rect.drawY + pt.y * rect.drawH;
+          const [r, g, b] = pt.c;
+          const rad = 5 + tw * 9;
+
+          const grad = ctx.createRadialGradient(px, py, 0, px, py, rad);
+          grad.addColorStop(0, `rgba(255,255,255,${(0.75 * tw).toFixed(3)})`);
+          grad.addColorStop(0.35, `rgba(${r},${g},${b},${(0.65 * tw).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(px, py, rad, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Subtle 4-point star glint at peak twinkle
+          if (tw > 0.72) {
+            const ray = (tw - 0.72) * 28;
+            ctx.strokeStyle = `rgba(255,255,255,${((tw - 0.72) * 2.4).toFixed(3)})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(px - ray, py);
+            ctx.lineTo(px + ray, py);
+            ctx.moveTo(px, py - ray);
+            ctx.lineTo(px, py + ray);
+            ctx.stroke();
+          }
+        }
+        continue;
+      }
+
+      const seed = idx * 3.71;
+      let flicker = 1.0;
+      let driftX = 0;
+      let driftY = 0;
+
+      if (l.type === 'fire') {
+        flicker =
+          0.84 +
+          0.11 * Math.sin(t * 7.4 + seed) +
+          0.07 * Math.sin(t * 13.7 + seed * 1.9) +
+          0.04 * Math.sin(t * 23.1 + seed * 0.7);
+        driftX = Math.sin(t * 5.2 + seed) * 3.5;
+        driftY = Math.cos(t * 6.8 + seed) * 3.0;
+      } else if (l.type === 'pit') {
+        flicker =
+          0.82 +
+          0.13 * Math.sin(t * 3.2 + seed) +
+          0.06 * Math.sin(t * 7.9 + seed * 1.3);
+        driftY = Math.sin(t * 2.4 + seed) * 2.5;
+      } else if (l.type === 'candle') {
+        flicker =
+          0.86 +
+          0.09 * Math.sin(t * 9.8 + seed) +
+          0.06 * Math.sin(t * 17.3 + seed * 2.1);
+        driftX = Math.sin(t * 6.4 + seed) * 1.5;
+      } else if (l.type === 'lantern') {
+        flicker =
+          0.89 +
+          0.07 * Math.sin(t * 3.6 + seed) +
+          0.04 * Math.sin(t * 8.1 + seed * 1.4);
+        driftX = Math.sin(t * 1.5 + seed) * 2.0;
+      } else if (l.type === 'arcane') {
+        flicker = 0.76 + 0.24 * (0.5 + 0.5 * Math.sin(t * 1.9 + seed));
+      } else if (l.type === 'shimmer') {
+        flicker = 0.78 + 0.22 * (0.5 + 0.5 * Math.sin(t * 1.1 + seed));
+      }
+
+      const cx = rect.drawX + l.x * rect.drawW + driftX;
+      const cy = rect.drawY + l.y * rect.drawH + driftY;
+      const rad = Math.max(12, l.radius * baseScale * (0.94 + flicker * 0.08));
+      const [r, g, b] = l.color;
+      const [cr, cg, cb] = l.coreColor || l.color;
+      const alpha = Math.min(0.85, (l.intensity || 0.4) * flicker);
+
+      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+      grad.addColorStop(0, `rgba(${cr},${cg},${cb},${(alpha * 0.92).toFixed(3)})`);
+      grad.addColorStop(0.32, `rgba(${r},${g},${b},${(alpha * 0.54).toFixed(3)})`);
+      grad.addColorStop(0.68, `rgba(${r},${g},${b},${(alpha * 0.16).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Draw delicate rising fire/pit embers
+    for (let i = 0; i < embers.length; i++) {
+      const e = embers[i];
+      e.life -= e.decay * dt;
+      e.phase += dt * 4.5;
+      e.ox += (e.vx + Math.sin(e.phase) * 0.012) * dt;
+      e.oy += e.vy * dt;
+
+      if (e.life <= 0) {
+        embers[i] = spawnEmber(e.light, false);
+        continue;
+      }
+
+      const px = rect.drawX + (e.light.x + e.ox) * rect.drawW;
+      const py = rect.drawY + (e.light.y + e.oy) * rect.drawH;
+      const a = Math.sin(e.life * Math.PI) * 0.85;
+      const [cr, cg, cb] = e.light.coreColor || [255, 220, 125];
+
+      ctx.fillStyle = `rgba(${cr},${cg},${cb},${a.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(px, py, e.size * (0.45 + e.life * 0.55), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    rafId = requestAnimationFrame(tick);
+  }
+
+  return {
+    setRoom(room, inGame) {
+      const key = room?.key ? String(room.key).toLowerCase() : null;
+      const next = inGame && room?.image && key ? (ROOM_LIGHT_PROFILES[key] || null) : null;
+
+      if (activeProfile === next) {
+        if (activeProfile && !rafId) {
+          lastTs = 0;
+          rafId = requestAnimationFrame(tick);
+        }
+        return;
+      }
+
+      activeProfile = next;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+        canvas.hidden = !activeProfile;
+      }
+
+      if (activeProfile) {
+        resize();
+        seedEmbers(activeProfile);
+        lastTs = 0;
+        rafId = requestAnimationFrame(tick);
+      } else {
+        embers = [];
+      }
+    },
+    resize,
+  };
+}

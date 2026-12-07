@@ -1,4 +1,6 @@
 /* AberMUD IV Graphical & Text Web Client (with Real-Time GMCP Telemetry) */
+import { createAmbientAudio } from './audio.js';
+import { createSceneLightEngine, getRoomAmbience, getSceneCoverRect } from './scene-fx.js';
 
 const ANSI_COLORS = {
   30: '#2d2926',
@@ -46,6 +48,9 @@ const state = {
   zoneMapSelectedZone: null,
   zoneMapCurrentPos: null,
   lastMoveDir: null,
+  liveWeatherMode: null,
+  maskDebugOpen: false,
+  maskWeatherOverride: null,
   gmcpActive: false,
   inGame: false,
   lastGmcp: null,
@@ -71,6 +76,8 @@ const el = {
   btnReconnect: document.getElementById('btnReconnect'),
   btnOpenMapTop: document.getElementById('btnOpenMapTop'),
   btnZoneMap: document.getElementById('btnZoneMap'),
+  btnAudioToggle: document.getElementById('btnAudioToggle'),
+  audioVolume: document.getElementById('audioVolume'),
   // Vitals HUD
   vitalsBar: document.getElementById('vitalsBar'),
   vName: document.getElementById('vName'),
@@ -91,10 +98,20 @@ const el = {
   btnFlee: document.getElementById('btnFlee'),
   // Room Scene & Overlays
   sceneFrame: document.getElementById('sceneFrame'),
+  sceneLightCanvas: document.getElementById('sceneLightCanvas'),
   weatherAmbient: document.getElementById('weatherAmbient'),
   weatherLayer: document.getElementById('weatherLayer'),
   weatherTint: document.getElementById('weatherTint'),
   weatherCanvas: document.getElementById('weatherCanvas'),
+  btnMaskDebug: document.getElementById('btnMaskDebug'),
+  maskDebugOverlay: document.getElementById('maskDebugOverlay'),
+  maskDebugFill: document.getElementById('maskDebugFill'),
+  maskDebugGrid: document.getElementById('maskDebugGrid'),
+  maskDebugInfo: document.getElementById('maskDebugInfo'),
+  maskDebugCursor: document.getElementById('maskDebugCursor'),
+  chkMaskGrid: document.getElementById('chkMaskGrid'),
+  maskWxGroup: document.getElementById('maskWxGroup'),
+  btnCloseMaskDebug: document.getElementById('btnCloseMaskDebug'),
   sceneStatusAura: document.getElementById('sceneStatusAura'),
   sceneFightingBox: document.getElementById('sceneFightingBox'),
   sceneFightingTarget: document.getElementById('sceneFightingTarget'),
@@ -143,6 +160,33 @@ const el = {
   zoneMapViewport: document.getElementById('zoneMapViewport'),
   zoneMapSvg: document.getElementById('zoneMapSvg'),
 };
+
+const ambientAudio = createAmbientAudio();
+const sceneLights = createSceneLightEngine({
+  canvas: el.sceneLightCanvas,
+  frameEl: el.sceneFrame,
+  getActiveImage: () => (state.activeImgSlot === 'A' ? el.sceneImgA : el.sceneImgB),
+});
+
+function syncAudioMix() {
+  ambientAudio.updateState({
+    inGame: state.inGame,
+    weatherMode: weatherFx.mode,
+    exposure: weatherFx.exposure,
+    roomAmbience: getRoomAmbience(state.currentRoom),
+  });
+}
+
+function updateAudioUi() {
+  if (!el.btnAudioToggle) return;
+  const on = ambientAudio.isEnabled();
+  el.btnAudioToggle.classList.toggle('is-active', on);
+  el.btnAudioToggle.textContent = on ? '🔊 Ambience' : '🔇 Sound';
+  if (el.audioVolume) {
+    el.audioVolume.hidden = !on;
+    el.audioVolume.value = String(Math.round(ambientAudio.getVolume() * 100));
+  }
+}
 
 /* ---------------- World Loading ---------------- */
 
@@ -227,8 +271,12 @@ function setInGameMode(active) {
       el.sceneMobStage.hidden = true;
     }
     updateSceneStatusAura({ peaceful: null, inCombat: false, opponent: null });
+    state.liveWeatherMode = null;
+    if (state.maskDebugOpen) toggleMaskDebug(false);
     setWeatherMode(null);
+    sceneLights.setRoom(null, false);
   }
+  syncAudioMix();
   if (!state.passwordMode) {
     el.cmdInput.placeholder = state.inGame
       ? 'Enter command (Up/Down for history)…'
@@ -742,6 +790,8 @@ function crossfadeImage(url) {
   const reveal = () => {
     incoming.classList.add('visible');
     outgoing.classList.remove('visible');
+    sceneLights.resize();
+    if (state.maskDebugOpen) drawMaskDebugGrid();
   };
 
   if (incoming.getAttribute('src') === url && incoming.complete && incoming.naturalWidth > 0) {
@@ -787,6 +837,9 @@ function renderRoomScene(room) {
   renderCompass(room);
   renderMiniMap(room);
   applyWeatherExposure(room);
+  sceneLights.setRoom(room, state.inGame);
+  if (state.maskDebugOpen) renderMaskDebugOverlay();
+  syncAudioMix();
   if (!state.gmcpActive) {
     updateSceneStatusAura({
       peaceful: (room.lflags || []).includes('Peaceful'),
@@ -1171,12 +1224,13 @@ function tickWeatherCanvas(ts) {
       ctx.stroke();
     }
 
-    // Periodic lightning flash in storms
+    // Periodic lightning flash in storms (synced with procedural rolling thunder)
     if (mode === 'stormy') {
       weatherFx.nextLightning -= dt;
       if (weatherFx.nextLightning <= 0) {
         weatherFx.lightningAlpha = 0.52 + Math.random() * 0.25;
         weatherFx.nextLightning = 3.2 + Math.random() * 5.8;
+        ambientAudio.triggerThunder();
       }
       if (weatherFx.lightningAlpha > 0.01) {
         ctx.fillStyle = `rgba(225, 240, 255, ${weatherFx.lightningAlpha.toFixed(3)})`;
@@ -1317,10 +1371,18 @@ function applyWeatherExposure(room) {
       }
     }
   }
+  syncAudioMix();
 }
 
-function setWeatherMode(rawType) {
-  const mode = rawType && WEATHER_META[rawType] ? rawType : null;
+function setWeatherMode(rawType, { fromOverride = false } = {}) {
+  const cleanMode = rawType && WEATHER_META[rawType] ? rawType : null;
+  if (!fromOverride) {
+    state.liveWeatherMode = cleanMode;
+    if (state.maskWeatherOverride) {
+      return;
+    }
+  }
+  const mode = cleanMode;
 
   if (!mode) {
     weatherFx.mode = null;
@@ -1335,6 +1397,7 @@ function setWeatherMode(rawType) {
       if (ctx) ctx.clearRect(0, 0, el.weatherCanvas.width, el.weatherCanvas.height);
     }
     el.hudWeather.hidden = true;
+    syncAudioMix();
     return;
   }
 
@@ -1352,13 +1415,15 @@ function setWeatherMode(rawType) {
     seedWeatherParticles(mode);
   }
 
+  syncAudioMix();
+
   if (weatherFx.exposure === 'sheltered') {
     el.hudWeather.hidden = true;
     return;
   }
 
   el.hudWeather.hidden = false;
-  el.hudWeather.textContent = meta.label;
+  el.hudWeather.textContent = state.maskWeatherOverride ? `${meta.label} (Preview)` : meta.label;
 
   if (state.inGame && !weatherFx.rafId) {
     weatherFx.lastTime = 0;
@@ -1366,11 +1431,139 @@ function setWeatherMode(rawType) {
   }
 }
 
+/* ---------------- Dev / Wizard Visual Weather-Mask Preview Overlay ---------------- */
+
+function drawMaskDebugGrid() {
+  if (!el.maskDebugGrid || !el.sceneFrame) return;
+  const show = state.maskDebugOpen && Boolean(el.chkMaskGrid?.checked);
+  el.maskDebugGrid.hidden = !show;
+  if (!show) return;
+
+  const fw = Math.max(1, Math.round(el.sceneFrame.clientWidth));
+  const fh = Math.max(1, Math.round(el.sceneFrame.clientHeight));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  el.maskDebugGrid.width = Math.round(fw * dpr);
+  el.maskDebugGrid.height = Math.round(fh * dpr);
+  const ctx = el.maskDebugGrid.getContext('2d');
+  if (!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, fw, fh);
+
+  const imgEl = state.activeImgSlot === 'A' ? el.sceneImgA : el.sceneImgB;
+  const rect = getSceneCoverRect(el.sceneFrame, imgEl);
+
+  ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  ctx.textBaseline = 'top';
+
+  for (let pct = 10; pct < 100; pct += 10) {
+    const x = rect.drawX + (pct / 100) * rect.drawW;
+    const y = rect.drawY + (pct / 100) * rect.drawH;
+    const major = pct % 20 === 0;
+
+    ctx.strokeStyle = major ? 'rgba(0, 240, 255, 0.36)' : 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = major ? 1 : 0.75;
+    ctx.setLineDash(major ? [] : [4, 4]);
+
+    if (x >= 0 && x <= fw) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, fh);
+      ctx.stroke();
+      if (major) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+        ctx.fillRect(x + 2, fh - 19, 24, 14);
+        ctx.fillStyle = '#8ef5ff';
+        ctx.fillText(`${pct}%`, x + 4, fh - 17);
+      }
+    }
+
+    if (y >= 0 && y <= fh) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(fw, y);
+      ctx.stroke();
+      if (major) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+        ctx.fillRect(4, y + 2, 24, 14);
+        ctx.fillStyle = '#8ef5ff';
+        ctx.fillText(`${pct}%`, 6, y + 4);
+      }
+    }
+  }
+  ctx.setLineDash([]);
+}
+
+function renderMaskDebugOverlay() {
+  if (!el.maskDebugOverlay || !el.maskDebugFill) return;
+  el.maskDebugOverlay.hidden = !state.maskDebugOpen;
+  if (el.btnMaskDebug) el.btnMaskDebug.classList.toggle('is-active', state.maskDebugOpen);
+  if (!state.maskDebugOpen) return;
+
+  const room = state.currentRoom;
+  el.maskDebugFill.className = 'mask-debug-fill';
+  el.maskDebugFill.style.maskImage = 'none';
+  el.maskDebugFill.style.webkitMaskImage = 'none';
+
+  if (!room) {
+    el.maskDebugInfo.textContent = 'No active room';
+    drawMaskDebugGrid();
+    return;
+  }
+
+  if (room.weatherMask) {
+    el.maskDebugFill.classList.add('mode-masked');
+    const url = `url("${room.weatherMask}")`;
+    el.maskDebugFill.style.maskImage = url;
+    el.maskDebugFill.style.webkitMaskImage = url;
+    el.maskDebugInfo.textContent = `${room.key} • MASKED (${room.weatherMask})`;
+  } else if (room.isOutdoors || (room.lflags || []).includes('Outdoors')) {
+    el.maskDebugFill.classList.add('mode-outdoors');
+    el.maskDebugInfo.textContent = `${room.key} • OUTDOORS (full-frame weather)`;
+  } else {
+    el.maskDebugFill.classList.add('mode-sheltered');
+    el.maskDebugInfo.textContent = `${room.key} • SHELTERED / UNMASKED INDOOR`;
+  }
+
+  drawMaskDebugGrid();
+}
+
+function setMaskWeatherOverride(wx) {
+  const next = wx && wx !== 'live' && WEATHER_META[wx] ? wx : null;
+  state.maskWeatherOverride = next;
+
+  if (el.maskWxGroup) {
+    el.maskWxGroup.querySelectorAll('.mask-wx-btn').forEach((btn) => {
+      const target = btn.dataset.wx;
+      btn.classList.toggle('active', next ? target === next : target === 'live');
+    });
+  }
+
+  if (next) {
+    setWeatherMode(next, { fromOverride: true });
+  } else {
+    setWeatherMode(state.liveWeatherMode, { fromOverride: true });
+  }
+}
+
+function toggleMaskDebug(force) {
+  const next = typeof force === 'boolean' ? force : !state.maskDebugOpen;
+  state.maskDebugOpen = next;
+  if (!next && state.maskWeatherOverride) {
+    setMaskWeatherOverride('live');
+  }
+  if (!next && el.maskDebugCursor) {
+    el.maskDebugCursor.hidden = true;
+  }
+  renderMaskDebugOverlay();
+}
+
 window.addEventListener('resize', () => {
   if (weatherFx.mode) {
     resizeWeatherCanvas();
     seedWeatherParticles(weatherFx.mode);
   }
+  sceneLights.resize();
+  if (state.maskDebugOpen) drawMaskDebugGrid();
 });
 
 function setPasswordMode(enabled) {
@@ -1949,6 +2142,70 @@ window.addEventListener('focus', () => {
   loadWorld({ silent: true });
 });
 el.btnClearLog.addEventListener('click', () => { el.terminalContent.innerHTML = ''; });
+
+// Ambient Audio Controls
+if (el.btnAudioToggle) {
+  el.btnAudioToggle.addEventListener('click', () => {
+    ambientAudio.toggle();
+    updateAudioUi();
+    syncAudioMix();
+  });
+}
+if (el.audioVolume) {
+  el.audioVolume.addEventListener('input', () => {
+    ambientAudio.setVolume(Number(el.audioVolume.value) / 100);
+  });
+}
+updateAudioUi();
+
+// Dev / Wizard Visual Weather-Mask Preview Controls & Shortcut (Ctrl+Shift+M / Alt+M)
+if (el.btnMaskDebug) {
+  el.btnMaskDebug.addEventListener('click', () => {
+    if (!state.inGame) return;
+    toggleMaskDebug();
+  });
+}
+if (el.btnCloseMaskDebug) {
+  el.btnCloseMaskDebug.addEventListener('click', () => toggleMaskDebug(false));
+}
+if (el.chkMaskGrid) {
+  el.chkMaskGrid.addEventListener('change', drawMaskDebugGrid);
+}
+if (el.maskWxGroup) {
+  el.maskWxGroup.querySelectorAll('.mask-wx-btn').forEach((btn) => {
+    btn.addEventListener('click', () => setMaskWeatherOverride(btn.dataset.wx));
+  });
+}
+if (el.sceneFrame) {
+  el.sceneFrame.addEventListener('mousemove', (ev) => {
+    if (!state.maskDebugOpen || !el.maskDebugCursor) return;
+    const frameRect = el.sceneFrame.getBoundingClientRect();
+    const mx = ev.clientX - frameRect.left;
+    const my = ev.clientY - frameRect.top;
+    const imgEl = state.activeImgSlot === 'A' ? el.sceneImgA : el.sceneImgB;
+    const cover = getSceneCoverRect(el.sceneFrame, imgEl);
+    const ix = ((mx - cover.drawX) / cover.drawW) * 100;
+    const iy = ((my - cover.drawY) / cover.drawH) * 100;
+    if (ix >= 0 && ix <= 100 && iy >= 0 && iy <= 100) {
+      el.maskDebugCursor.hidden = false;
+      el.maskDebugCursor.textContent = `x:${ix.toFixed(1)}% y:${iy.toFixed(1)}%`;
+    } else {
+      el.maskDebugCursor.hidden = true;
+    }
+  });
+  el.sceneFrame.addEventListener('mouseleave', () => {
+    if (el.maskDebugCursor) el.maskDebugCursor.hidden = true;
+  });
+}
+window.addEventListener('keydown', (ev) => {
+  if (!state.inGame) return;
+  const isCtrlShiftM = (ev.ctrlKey || ev.metaKey) && ev.shiftKey && ev.key.toLowerCase() === 'm';
+  const isAltM = ev.altKey && !ev.ctrlKey && !ev.metaKey && ev.key.toLowerCase() === 'm';
+  if (isCtrlShiftM || isAltM) {
+    ev.preventDefault();
+    toggleMaskDebug();
+  }
+});
 
 document.addEventListener('click', () => hidePopover());
 

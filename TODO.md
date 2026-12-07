@@ -154,6 +154,6 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
   - Small **`🗺 Zone Map`** button inside `Local Map & Exits` (and topbar) opening a scrollable, zoomable, drag-to-pan **per-zone map popup**.
   - **Discovery / Fog-of-War**: Shows **only rooms the player has visited**, with room blocks, names, and `N / S / E / W / U / D` connectors (plus clickable jumps to adjacent explored zones).
   - **Expandable Room Registry & Per-User Location History**: Canonical room keys from `world.json` paired with persistent per-character visited arrays saved in `mud/DATA/player/map_history.json` (auto-grows as new zones/rooms are added).
-- [ ] Add optional ambient sound effects / subtle weather audio toggle (rain, thunder, howling wind, crackling hearth)
-- [ ] Per-room animated light/flicker overlays (e.g., flickering brazier fire in `start1`, warm glowing pit in `start2`)
-- [ ] Visual mask preview overlay toggle (dev/wizard shortcut) to verify new PNG masks live in-browser
+- [x] Add optional ambient sound effects / subtle weather audio toggle (`web/public/audio.js` — procedural Web Audio rain, storm + lightning-synced thunder, howling blizzard wind, hail ticks, indoor acoustic muffling, crackling hearth/brazier, tavern warmth, and cavern drips)
+- [x] Per-room animated light/flicker overlays (`web/public/scene-fx.js` — `object-fit: cover`-locked flickering brazier & pit in `start1`, warm glowing pit in `start2`, roaring hearth & sconces in `haven1`, ship lanterns in `village8`, arcane runes & cottage windows in `blizzard68`, bioluminescence in `valley71`, twinkling crystals in `valley72`)
+- [x] Visual mask preview overlay toggle (`Ctrl+Shift+M` / `Alt+M` or `🎭 Mask` button — live mask hatch overlay, 10% image-space coordinate grid, hover `x%/y%` cursor readout, and instant 6-state weather preview buttons)

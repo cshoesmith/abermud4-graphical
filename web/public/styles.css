@@ -827,6 +827,7 @@ html, body {
 body.login-mode .vitals-bar,
 body.login-mode .visual-column,
 body.login-mode #btnOpenMapTop,
+body.login-mode #audioControl,
 body.login-mode #worldStats,
 body.login-mode .term-tools {
   display: none !important;
@@ -1896,6 +1897,208 @@ body.login-mode .terminal-content {
 .zmap-jump-pill:hover rect {
   fill: #2d2415;
   stroke: #f8d88a;
+}
+
+/* Ambient Audio Control */
+.audio-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.audio-control #btnAudioToggle.is-active {
+  background: linear-gradient(180deg, rgba(72, 199, 142, 0.24), rgba(34, 128, 86, 0.22));
+  border-color: rgba(72, 199, 142, 0.65);
+  color: #b8f7d9;
+}
+
+.audio-volume {
+  width: 72px;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+.audio-volume[hidden] {
+  display: none;
+}
+
+/* Per-Room Animated Light / Flicker Canvas */
+.scene-light-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: screen;
+}
+
+.scene-light-canvas[hidden] {
+  display: none;
+}
+
+/* Dev / Wizard Visual Weather Mask Preview Overlay */
+.mask-debug-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+}
+
+.mask-debug-overlay[hidden] {
+  display: none;
+}
+
+.mask-debug-fill {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.mask-debug-fill.mode-masked {
+  opacity: 1;
+  transform: scale(1.02);
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(0, 240, 255, 0.42) 0px,
+      rgba(0, 240, 255, 0.42) 6px,
+      rgba(255, 56, 210, 0.28) 6px,
+      rgba(255, 56, 210, 0.28) 12px
+    );
+  mask-size: cover;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: cover;
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+}
+
+.mask-debug-fill.mode-outdoors {
+  opacity: 1;
+  box-shadow: inset 0 0 0 3px rgba(72, 224, 148, 0.85);
+  background: rgba(72, 224, 148, 0.08);
+}
+
+.mask-debug-fill.mode-sheltered {
+  opacity: 1;
+  box-shadow: inset 0 0 0 3px rgba(240, 178, 66, 0.82);
+  background: rgba(240, 178, 66, 0.07);
+}
+
+.mask-debug-grid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.mask-debug-grid[hidden] {
+  display: none;
+}
+
+.mask-debug-bar {
+  position: absolute;
+  top: 46px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(12, 16, 22, 0.90);
+  border: 1px solid rgba(0, 232, 255, 0.58);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.72);
+  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+  font-size: 11px;
+  color: #daf8ff;
+  pointer-events: auto;
+  backdrop-filter: blur(4px);
+}
+
+.mask-debug-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mask-debug-tag {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 232, 255, 0.18);
+  border: 1px solid rgba(0, 232, 255, 0.52);
+  color: #82f3ff;
+}
+
+.mask-debug-cursor {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(255, 224, 130, 0.14);
+  border: 1px solid rgba(255, 210, 102, 0.42);
+  color: var(--gold-bright);
+}
+
+.mask-debug-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mask-grid-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  color: #c8e6ee;
+  user-select: none;
+}
+
+.mask-wx-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.mask-wx-btn {
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e8f5fa;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.mask-wx-btn:hover {
+  background: rgba(0, 232, 255, 0.18);
+  border-color: rgba(0, 232, 255, 0.55);
+}
+
+.mask-wx-btn.active {
+  background: rgba(0, 232, 255, 0.28);
+  border-color: #70f0ff;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+#btnMaskDebug.is-active {
+  background: rgba(0, 232, 255, 0.22);
+  border-color: rgba(0, 232, 255, 0.65);
+  color: #9bf5ff;
 }
 
 @media (max-width: 1020px) {
