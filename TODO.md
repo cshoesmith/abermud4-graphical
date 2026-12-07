@@ -24,7 +24,7 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 
 ## Room Artwork & Weather Mask Progress
 
-### Completed Rooms (25 / 742) — Temple-to-Village Route, Warm Haven, Stream Bank & The Old Seadog!
+### Completed Rooms (27 / 742) — Temple-to-Village Route, Warm Haven, Stream Bank, The Old Seadog & Valley Forest!
 
 | Room Key | Title | Flags | Weather Setup | Status |
 | :--- | :--- | :--- | :--- | :--- |
@@ -38,6 +38,8 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 | `village8` | The Old Seadog | *(none)* | Masked (`masks/village8.png` — 2 left panes, ajar west door, back sea window) | [x] Done |
 | `valley19` | South End Of Bridge | `Outdoors` | Full-frame outdoors | [x] Done |
 | `valley24` | Forest Track | `Outdoors` | Full-frame outdoors | [x] Done |
+| `valley25` | Pool | `Outdoors` | Full-frame outdoors | [x] Done |
+| `valley31` | Forests Edge | `Outdoors` | Full-frame outdoors | [x] Done |
 | `valley32` | End Of Valley | `Outdoors` | Full-frame outdoors | [x] Done |
 | `valley62` | End Of Gap | `Outdoors` | Full-frame outdoors | [x] Done |
 | `valley71` | Deep Tunnel | *(none)* | Sheltered underground (`weather-masks.json`) | [x] Done |
@@ -71,10 +73,10 @@ Each scheduled run takes the **first unchecked batch (max 6 images)**, generates
 - [x] Room `village7` — **Inn Yard** (`Outdoors`) — full-frame outdoors
 - [x] Room `village8` — **The Old Seadog** *(indoor pub)* — + indoor weather mask (`masks/village8.png`)
 
-#### Batch 3 — The Piper (4 states) + Valley Forest (6 images)
-- [ ] Mob `the_piper` (`the_piper_{peaceful,aggressive,injured,dead}.png`) — **The Piper** (*Forests Edge*, `valley31`, HP 50) — 4 combat states
-- [ ] Room `valley25` — **Pool** (`Outdoors`) — full-frame outdoors
-- [ ] Room `valley31` — **Forests Edge** (`Outdoors`) — full-frame outdoors
+#### Batch 3 — The Piper (4 states) + Valley Forest (6 images) — COMPLETE
+- [x] Mob `the_piper` (`the_piper_{peaceful,aggressive,injured,dead}.png`) — **The Piper** (*Forests Edge*, `valley31`, HP 50) — all 4 combat states
+- [x] Room `valley25` — **Pool** (`Outdoors`) — full-frame outdoors
+- [x] Room `valley31` — **Forests Edge** (`Outdoors`) — full-frame outdoors
 
 #### Batch 4 — Village Streets, Shore, Jetty & Hospital (6 images)
 - [ ] Room `village4` — **Yard** (`Outdoors`) — full-frame outdoors
@@ -131,10 +133,10 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 - [ ] `mannie` — **Mannie** (*Clean Room*, `home20` — `Peaceful`)
 
 ### Combat-Capable Mobs (4 Sprites Each: `peaceful`, `aggressive`, `injured`, `dead`)
-*101 total combat mobiles across all zones (2 completed, 99 remaining):*
+*101 total combat mobiles across all zones (3 completed, 98 remaining):*
 - [x] `the_yeti` — **The Yeti** (*The Pass*, `blizzard74`, HP 80) — all 4 states generated & cut out (`web/public/mobs/the_yeti_{peaceful,aggressive,injured,dead}.png`)
 - [x] `seamas` — **Seamas** (*Stream Bank*, `blizzard93`, HP 70) — all 4 states generated & cut out (`web/public/mobs/seamas_{peaceful,aggressive,injured,dead}.png`)
-- [ ] `the_piper` — **The Piper** (*Forests Edge*, `valley31`, HP 50) — 4 states
+- [x] `the_piper` — **The Piper** (*Forests Edge*, `valley31`, HP 50) — all 4 states generated & cut out (`web/public/mobs/the_piper_{peaceful,aggressive,injured,dead}.png`)
 - [ ] `the_butterfly` — **The Butterfly** (*In The Woods*, `blizzard86`) — 4 states
 - [ ] `the_fuzzball` — **The Fuzzball** (*Forest*, `forest26`) — 4 states
 - [ ] `the_haggis` — **The Haggis** (*The Lair Of The Haggis*, `cave42`, HP 50) — 4 states
