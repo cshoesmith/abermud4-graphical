@@ -2,7 +2,76 @@
   "_comment": "Normalized (0-100%) polygon openings where outdoor weather shows through indoor room artwork. Generated into web/public/rooms/masks/<key>.png. List reviewed sealed underground/indoor rooms under 'sheltered'.",
   "sheltered": [
     "valley71",
-    "valley72"
+    "valley72",
+    "village11",
+    "village14",
+    "village16",
+    "village17",
+    "village18",
+    "village19",
+    "village20",
+    "village21",
+    "village22",
+    "blizzard7",
+    "blizzard8",
+    "blizzard10",
+    "blizzard11",
+    "blizzard12",
+    "blizzard13",
+    "blizzard14",
+    "blizzard15",
+    "blizzard16",
+    "blizzard17",
+    "blizzard18",
+    "blizzard19",
+    "blizzard20",
+    "blizzard21",
+    "blizzard22",
+    "blizzard23",
+    "blizzard24",
+    "blizzard25",
+    "blizzard26",
+    "blizzard27",
+    "blizzard28",
+    "blizzard29",
+    "blizzard30",
+    "blizzard31",
+    "blizzard32",
+    "blizzard33",
+    "blizzard34",
+    "blizzard35",
+    "blizzard36",
+    "blizzard37",
+    "blizzard38",
+    "blizzard39",
+    "blizzard40",
+    "blizzard41",
+    "blizzard42",
+    "blizzard43",
+    "blizzard44",
+    "blizzard45",
+    "blizzard46",
+    "blizzard47",
+    "blizzard48",
+    "blizzard49",
+    "blizzard50",
+    "blizzard51",
+    "blizzard52",
+    "blizzard53",
+    "blizzard54",
+    "blizzard55",
+    "blizzard56",
+    "blizzard57",
+    "blizzard58",
+    "blizzard59",
+    "blizzard60",
+    "blizzard61",
+    "blizzard62",
+    "blizzard63",
+    "blizzard65",
+    "blizzard66",
+    "blizzard67",
+    "blizzard71"
   ],
   "rooms": {
     "start1": {
@@ -166,6 +235,271 @@
             [61.2, 36.8],
             [61.2, 50.8],
             [52.9, 50.8]
+          ]
+        }
+      ]
+    },
+    "village9": {
+      "width": 688,
+      "height": 384,
+      "feather": 2,
+      "regions": [
+        {
+          "name": "Left-front leaded pub window pane",
+          "alpha": 0.90,
+          "points": [
+            [6.5, 27.6],
+            [10.4, 29.5],
+            [10.4, 59.0],
+            [6.5, 59.8]
+          ]
+        },
+        {
+          "name": "Left-rear leaded pub window pane",
+          "alpha": 0.90,
+          "points": [
+            [12.3, 30.3],
+            [16.5, 32.3],
+            [16.5, 57.6],
+            [12.3, 58.6]
+          ]
+        },
+        {
+          "name": "Ajar west pub doorway",
+          "alpha": 1.0,
+          "points": [
+            [29.1, 34.4],
+            [33.2, 36.4],
+            [33.2, 66.8],
+            [29.1, 69.2]
+          ]
+        },
+        {
+          "name": "Back-wall leaded pub window",
+          "alpha": 0.88,
+          "points": [
+            [52.8, 36.8],
+            [61.2, 36.8],
+            [61.2, 50.8],
+            [52.8, 50.8]
+          ]
+        }
+      ]
+    },
+    "village10": {
+      "width": 688,
+      "height": 384,
+      "feather": 2,
+      "regions": [
+        {
+          "name": "Circular brass ship's porthole window",
+          "alpha": 0.92,
+          "points": [
+            [79.9, 28.6],
+            [81.9, 29.4],
+            [83.5, 31.6],
+            [84.6, 34.9],
+            [85.0, 38.8],
+            [84.6, 42.7],
+            [83.5, 46.0],
+            [81.9, 48.2],
+            [79.9, 49.0],
+            [77.9, 48.2],
+            [76.3, 46.0],
+            [75.2, 42.7],
+            [74.8, 38.8],
+            [75.2, 34.9],
+            [76.3, 31.6],
+            [77.9, 29.4]
+          ]
+        }
+      ]
+    },
+    "village15": {
+      "width": 688,
+      "height": 384,
+      "feather": 4,
+      "regions": [
+        {
+          "name": "Open circular village well mouth overhead",
+          "alpha": 0.95,
+          "points": [
+            [29.0, 0.0],
+            [60.0, 0.0],
+            [60.0, 18.0],
+            [56.0, 29.0],
+            [51.0, 35.0],
+            [45.0, 37.5],
+            [38.0, 36.5],
+            [32.0, 31.0],
+            [29.5, 19.0]
+          ]
+        }
+      ]
+    },
+    "village23": {
+      "width": 688,
+      "height": 384,
+      "feather": 4,
+      "regions": [
+        {
+          "name": "Coastal sea cave mouth opening to ocean and sky",
+          "alpha": 1.0,
+          "points": [
+            [61.0, 18.5],
+            [71.5, 17.0],
+            [79.2, 12.2],
+            [81.5, 20.5],
+            [85.0, 26.0],
+            [85.0, 42.0],
+            [80.0, 62.0],
+            [79.5, 76.0],
+            [51.0, 74.0],
+            [49.5, 58.0],
+            [49.0, 40.0],
+            [51.5, 30.0],
+            [56.5, 25.5]
+          ]
+        }
+      ]
+    },
+    "village24": {
+      "width": 688,
+      "height": 384,
+      "feather": 0,
+      "regions": [
+        {
+          "name": "Open-air secret cove surrounded by coastal crags",
+          "alpha": 1.0,
+          "points": [
+            [0.0, 0.0],
+            [100.0, 0.0],
+            [100.0, 100.0],
+            [0.0, 100.0]
+          ]
+        }
+      ]
+    },
+    "village25": {
+      "width": 688,
+      "height": 384,
+      "feather": 2,
+      "regions": [
+        {
+          "name": "Front-left open hospital casement window",
+          "alpha": 0.96,
+          "points": [
+            [4.3, 13.8],
+            [24.6, 22.8],
+            [24.6, 58.2],
+            [4.3, 63.2]
+          ]
+        },
+        {
+          "name": "Rear-left leaded hospital window",
+          "alpha": 0.90,
+          "points": [
+            [36.3, 29.2],
+            [44.2, 33.2],
+            [44.2, 53.0],
+            [36.3, 55.2]
+          ]
+        }
+      ]
+    },
+    "valley34": {
+      "width": 688,
+      "height": 384,
+      "feather": 2,
+      "regions": [
+        {
+          "name": "Small vine-draped stone hut window",
+          "alpha": 0.88,
+          "points": [
+            [45.6, 28.0],
+            [48.6, 28.0],
+            [48.6, 39.0],
+            [45.6, 39.0]
+          ]
+        },
+        {
+          "name": "Wide open wooden doorway to rocky ledge and pine valley",
+          "alpha": 1.0,
+          "points": [
+            [70.6, 15.6],
+            [95.6, 6.2],
+            [95.6, 95.8],
+            [70.6, 82.8]
+          ]
+        }
+      ]
+    },
+    "blizzard4": {
+      "width": 688,
+      "height": 384,
+      "feather": 2,
+      "regions": [
+        {
+          "name": "Vandalized iron-barred cliff window looking out onto snowy peak",
+          "alpha": 0.96,
+          "points": [
+            [78.0, 17.5],
+            [93.6, 3.8],
+            [93.6, 72.5],
+            [78.0, 64.5]
+          ]
+        }
+      ]
+    },
+    "blizzard5": {
+      "width": 688,
+      "height": 384,
+      "feather": 2,
+      "regions": [
+        {
+          "name": "South window glimpsed through stone archway",
+          "alpha": 0.92,
+          "points": [
+            [38.2, 37.8],
+            [40.8, 36.2],
+            [42.4, 42.5],
+            [42.6, 56.5],
+            [41.2, 60.8],
+            [38.2, 60.2]
+          ]
+        }
+      ]
+    },
+    "blizzard113": {
+      "width": 688,
+      "height": 384,
+      "feather": 2,
+      "regions": [
+        {
+          "name": "Open wooden hermit hut doorway to snowy mountain pasture",
+          "alpha": 1.0,
+          "points": [
+            [41.2, 20.5],
+            [57.0, 20.5],
+            [57.0, 72.4],
+            [41.2, 72.4]
+          ]
+        }
+      ]
+    },
+    "blizzard122": {
+      "width": 688,
+      "height": 384,
+      "feather": 0,
+      "regions": [
+        {
+          "name": "Open-air snowbound alpine battle arena",
+          "alpha": 1.0,
+          "points": [
+            [0.0, 0.0],
+            [100.0, 0.0],
+            [100.0, 100.0],
+            [0.0, 100.0]
           ]
         }
       ]

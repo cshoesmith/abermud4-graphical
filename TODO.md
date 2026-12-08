@@ -24,42 +24,18 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 
 ## Room Artwork & Weather Mask Progress
 
-### Completed Rooms (32 / 742) — Temple-to-Village Route, Warm Haven, Stream Bank, Village Shore & Jetty!
+### Completed Zones & Rooms (162 / 742 — 5 Full Zones 100% Illustrated & Audited `[OK]`!)
 
-| Room Key | Title | Flags | Weather Setup | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| `start1` | The Temple Of Paradise | `Peaceful` | Masked (`masks/start1.png` — south stone doorway) | [x] Done |
-| `start2` | The Village Church | `Peaceful` | Masked (`masks/start2.png` — 2 left windows, arched doorway, right window) | [x] Done |
-| `haven1` | Warm Haven | `Peaceful`, `Party` | Masked (`masks/haven1.png` — 3 leaded windows + open snowy mountain door) | [x] Done |
-| `village1` | The Village Green | `Outdoors` | Full-frame outdoors | [x] Done |
-| `village2` | Village Track | `Outdoors` | Full-frame outdoors | [x] Done |
-| `village3` | Village Road | `Outdoors` | Full-frame outdoors | [x] Done |
-| `village4` | Yard | `Outdoors` | Full-frame outdoors | [x] Done |
-| `village5` | Narrow Alley | `Outdoors` | Full-frame outdoors | [x] Done |
-| `village6` | Village Road | `Outdoors` | Full-frame outdoors | [x] Done |
-| `village7` | Inn Yard | `Outdoors` | Full-frame outdoors | [x] Done |
-| `village8` | The Old Seadog | *(none)* | Masked (`masks/village8.png` — 2 left panes, ajar west door, back sea window) | [x] Done |
-| `village12` | Village Shore | `Outdoors` | Full-frame outdoors | [x] Done |
-| `village13` | The Jetty | `Outdoors` | Full-frame outdoors | [x] Done |
-| `valley19` | South End Of Bridge | `Outdoors` | Full-frame outdoors | [x] Done |
-| `valley24` | Forest Track | `Outdoors` | Full-frame outdoors | [x] Done |
-| `valley25` | Pool | `Outdoors` | Full-frame outdoors | [x] Done |
-| `valley31` | Forests Edge | `Outdoors` | Full-frame outdoors | [x] Done |
-| `valley32` | End Of Valley | `Outdoors` | Full-frame outdoors | [x] Done |
-| `valley62` | End Of Gap | `Outdoors` | Full-frame outdoors | [x] Done |
-| `valley71` | Deep Tunnel | *(none)* | Sheltered underground (`weather-masks.json`) | [x] Done |
-| `valley72` | Dark Tunnel | *(none)* | Sheltered underground (`weather-masks.json`) | [x] Done |
-| `blizzard68` | Gate of Sorcerers | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
-| `blizzard2` | Blizzard | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
-| `blizzard1` | Blizzard Pass | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
-| `blizzard74` | The Pass | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
-| `blizzard75` | Narrow Pass | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
-| `blizzard76` | The Pass | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
-| `blizzard79` | Southern Pass | `Cold`, `Outdoors` | Full-frame outdoors (auto snow/blizzard) | [x] Done |
-| `blizzard80` | The End Of The Pass | `Outdoors` | Full-frame outdoors | [x] Done |
-| `blizzard81` | The Valley | `Outdoors` | Full-frame outdoors | [x] Done |
-| `blizzard82` | The Humpbacked Bridge | `Outdoors` | Full-frame outdoors | [x] Done |
-| `blizzard93` | Stream Bank | `Outdoors` | Full-frame outdoors | [x] Done |
+| Zone | Rooms Illustrated | Weather Setup | Status |
+| :--- | :---: | :--- | :--- |
+| `START` | **2 / 2** | 2 masked (`start1`, `start2`) | [x] 100% Complete |
+| `HAVEN` | **1 / 1** | 1 masked (`haven1`) | [x] 100% Complete |
+| `VILLAGE` | **25 / 25** | 9 outdoors, 7 masked (`village8`, `village9`, `village10`, `village15`, `village23`, `village24`, `village25`), 9 sheltered | [x] 100% Complete |
+| `VALLEY` | **44 / 44** | 41 outdoors, 1 masked (`valley34`), 2 sheltered (`valley71`, `valley72`) | [x] 100% Complete |
+| `BLIZZARD` | **90 / 90** | 26 outdoors, 4 masked (`blizzard4`, `blizzard5`, `blizzard113`, `blizzard122`), 60 sheltered | [x] 100% Complete |
+| **Total** | **162 / 742** | **76 outdoors, 15 PNG weather masks, 71 sheltered — 162/162 `[OK]`** | [x] Audited |
+
+*(Full room-by-room audit can be verified anytime with `npm run audit-rooms`.)*
 
 ### Scheduled Batch Queue (6 Images / Batch — Respects ~5h Token/Quota Window)
 
@@ -93,30 +69,16 @@ Each scheduled run takes the **first unchecked batch (max 6 images)**, generates
 - [x] Mob `the_hermit` (`the_hermit_{peaceful,aggressive,injured,dead}.png`) — **The Hermit** (*The Hermit's Hut*, `blizzard113`, HP 60) — all 4 combat states
 - [x] Mob `the_cricket` (`the_cricket_{peaceful,dead}.png`) — **The Cricket** (*Limestone Grotto*, `blizzard22`, HP 2) — peaceful + dead states
 
-#### Batch 5 — Village Streets, Shore, Jetty & The Rat (5 rooms + 1 mob done; Hospital next)
+#### Batch 5 — Complete VILLAGE (15 rooms), VALLEY (36 rooms), and BLIZZARD (79 rooms) via Neighbor-Continuity Pipeline (`scripts/generate-zone-rooms.mjs`) — COMPLETE
 - [x] Mob `the_rat` (`the_rat_{peaceful,aggressive,injured,dead}.png`) — **The Rat** (*Kitchens' Store Room*, `castle15`, HP 20) — all 4 combat states
-- [x] Room `village4` — **Yard** (`Outdoors`) — full-frame outdoors
-- [x] Room `village5` — **Narrow Alley** (`Outdoors`) — full-frame outdoors
-- [x] Room `village6` — **Village Road** (`Outdoors`) — full-frame outdoors
-- [x] Room `village12` — **Village Shore** (`Outdoors`) — full-frame outdoors
-- [x] Room `village13` — **The Jetty** (`Outdoors`) — full-frame outdoors
-- [ ] Room `village25` — **The Village Hospital** (`Peaceful`, *indoor*) — + indoor weather mask (`masks/village25.png`)
+- [x] All 25/25 `VILLAGE` rooms (`village1–village25`) + 6 new PNG weather masks (`village9`, `village10`, `village15`, `village23`, `village24`, `village25`) & 9 sheltered tunnels/cellars
+- [x] All 44/44 `VALLEY` rooms + PNG weather mask (`valley34` *Hidden Hut*)
+- [x] All 90/90 `BLIZZARD` rooms + 4 new PNG weather masks (`blizzard4`, `blizzard5`, `blizzard113`, `blizzard122`) & 60 sheltered underground chambers
 
-#### Batch 6 — Village Inn Backrooms, Well & Sea Cave (6 room paintings)
-- [ ] Room `village9` — **Behind The Bar** *(indoor)* — review mask / sheltered
-- [ ] Room `village10` — **Barman's Room** *(indoor)* — + window weather mask
-- [ ] Room `village11` — **Cellar Steps** *(indoor/underground)* — sheltered
-- [ ] Room `village15` — **Down The Well** *(underground)* — sheltered
-- [ ] Room `village23` — **Sea Cave** *(cave)* — review cave-mouth mask / sheltered
-- [ ] Room `village24` — **Secret Cove** (`NoMobiles`) — review opening mask / outdoors
-
-#### Batch 7 — Woods, Forest Edge & The Haggis (6 images)
-- [ ] Room `blizzard86` — **In The Woods** (`Outdoors`) — full-frame outdoors
-- [ ] Room `valley26` — **Forests Edge** (`Outdoors`) — full-frame outdoors
-- [ ] Mob `the_haggis` (`the_haggis_{peaceful,aggressive,injured,dead}.png`) — **The Haggis** (*The Lair Of The Haggis*, `cave42`, HP 50) — 4 combat states
-
-#### Batch 8+ — Blizzard Dungeon Rooms, Dwarves, Cave & Tower Zones
-- [ ] Blizzard interior/mob rooms (`blizzard22`, `blizzard30`, `blizzard31`, `blizzard45`, `blizzard66`, `blizzard113`) + `cave42` (*The Lair Of The Haggis*) + Dwarves (`bomber`, `owin`, `glowin`, `smythe`, `dio` — 4 states each) + Classic Bosses (`the_wraith`, `shazareth`, `the_dragon`, `the_golem`, `the_zombie`)
+#### Next Zones Queue
+- [ ] **FOREST / EFOREST / MOOR / OPERA** rooms + zone mobs (`the_fuzzball`, `rotty`, `ratcatcher`, etc.)
+- [ ] **CAVE / QUARRY / ISLAND** rooms + `the_haggis` + Dwarves (`bomber`, `owin`, `glowin`, `smythe`, `dio`)
+- [ ] **CASTLE / TOWER / CHURCH / CATACOMB** rooms + Classic Bosses (`the_wraith`, `shazareth`, `the_dragon`, `the_golem`, `the_zombie`)
 
 ---
 

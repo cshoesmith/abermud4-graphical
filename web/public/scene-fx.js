@@ -182,6 +182,64 @@ export const ROOM_LIGHT_PROFILES = {
     ],
   },
 
+  // Behind The Bar — hanging pub lanterns
+  village9: {
+    ambience: 'tavern',
+    lights: [
+      { type: 'lantern', x: 0.916, y: 0.232, radius: 0.135, color: [255, 188, 78], intensity: 0.46 },
+      { type: 'lantern', x: 0.704, y: 0.345, radius: 0.09, color: [255, 182, 74], intensity: 0.38 },
+      { type: 'lantern', x: 0.649, y: 0.402, radius: 0.065, color: [255, 180, 74], intensity: 0.32 },
+    ],
+  },
+
+  // Barman's Room — cozy sea-cabin oil lanterns
+  village10: {
+    ambience: 'tavern',
+    lights: [
+      { type: 'lantern', x: 0.629, y: 0.235, radius: 0.13, color: [255, 196, 86], intensity: 0.46 },
+      { type: 'lantern', x: 0.682, y: 0.578, radius: 0.10, color: [255, 190, 82], intensity: 0.42 },
+    ],
+  },
+
+  // The Village Hospital — warm glowing emergency door crack & small cast-iron stove
+  village25: {
+    ambience: 'sanctuary',
+    lights: [
+      { type: 'pit', x: 0.626, y: 0.56, radius: 0.14, color: [255, 166, 62], coreColor: [255, 224, 138], intensity: 0.44 },
+      { type: 'fire', x: 0.388, y: 0.72, radius: 0.08, color: [255, 140, 42], coreColor: [255, 212, 118], intensity: 0.36 },
+    ],
+  },
+
+  // Hidden Hut — crackling stone hearth & bedside table candles
+  valley34: {
+    ambience: 'hearth',
+    lights: [
+      { type: 'fire', x: 0.54, y: 0.64, radius: 0.14, color: [255, 152, 46], coreColor: [255, 224, 138], intensity: 0.46, embers: 7, emberSpread: 0.03 },
+      { type: 'candle', x: 0.074, y: 0.635, radius: 0.055, color: [255, 206, 116], intensity: 0.34 },
+      { type: 'candle', x: 0.102, y: 0.595, radius: 0.05, color: [255, 206, 116], intensity: 0.32 },
+    ],
+  },
+
+  // The Hermit's Hut — low glowing stone hearth embers
+  blizzard113: {
+    ambience: 'hearth',
+    lights: [
+      { type: 'fire', x: 0.108, y: 0.70, radius: 0.14, color: [255, 136, 38], coreColor: [255, 208, 112], intensity: 0.38, embers: 5, emberSpread: 0.03 },
+    ],
+  },
+
+  // The Arena — flickering wall torches and glowing entrance brazier
+  blizzard122: {
+    ambience: null,
+    lights: [
+      { type: 'fire', x: 0.102, y: 0.195, radius: 0.13, color: [255, 156, 46], coreColor: [255, 228, 145], intensity: 0.46, embers: 6, emberSpread: 0.025 },
+      { type: 'fire', x: 0.952, y: 0.205, radius: 0.12, color: [255, 156, 46], coreColor: [255, 228, 145], intensity: 0.46, embers: 6, emberSpread: 0.025 },
+      { type: 'fire', x: 0.695, y: 0.655, radius: 0.11, color: [255, 148, 42], coreColor: [255, 222, 132], intensity: 0.44, embers: 6, emberSpread: 0.03 },
+      { type: 'candle', x: 0.720, y: 0.455, radius: 0.07, color: [255, 168, 54], intensity: 0.38 },
+      { type: 'candle', x: 0.174, y: 0.275, radius: 0.065, color: [255, 162, 50], intensity: 0.36 },
+    ],
+  },
+
   // Gate of Sorcerers — glowing arcane gate runes, archway torches & Warm Haven windows
   blizzard68: {
     ambience: null,
