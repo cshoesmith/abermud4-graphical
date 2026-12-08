@@ -35,6 +35,10 @@ const ZONE_ART_DIRECTION = {
     'Lush 1980s High Fantasy woodland valley (Alan Lee & John Howe Tolkien forest elegance): ancient moss-draped oaks and pines, sunlit glades, tumbling clear mountain streams, weathered grey limestone cliffs and stone ruins, winding dirt tracks, and mysterious shadowed cave mouths.',
   BLIZZARD:
     'Dramatic 1980s High Fantasy & Sword-and-Sorcery mountain realm (Keith Parkinson, John Howe, Larry Elmore): windswept snowbound alpine passes, frosted granite cliffs, ancient rune-carved stone corridors, torchlit underground crypts, vaulted arcane libraries, guardrooms, and weathered mountain timber.',
+  SEA:
+    'Dramatic 1980s maritime fantasy oil painting (Turner-inspired sea drama meets Keith Parkinson & Terry Pratchett whimsy): rolling dark turquoise-slate ocean swells, foaming whitecaps, salt spray, wooden rowboat prow foreground, misty volcanic/coastal horizons, and sweeping stormy or sunlit nautical skies.',
+  FOREST:
+    'Deep ancient 1980s High Fantasy woodland (Alan Lee, John Howe, Brian Froud): towering gnarled pines and mossy oaks, thick ferns and tangled brambles, dappled shafts of emerald-gold sunlight piercing deep forest shadow, winding pine-needle and muddy tracks, fallen ancient trunks, and dark rocky troll-cave outcrops.',
   START:
     'Mythic ancient high-fantasy sanctuary with warm painterly stone and timber craftsmanship.',
   HAVEN:
@@ -131,6 +135,22 @@ function classifyLightingGuidance(room, neighborLines) {
     return isCold
       ? 'OUTDOOR COLD / ALPINE SCENE: Full open wintry sky, snow-dusted rocks/terrain, crisp icy atmosphere matching adjacent mountain passes.'
       : 'OUTDOOR SCENE: Full open painterly sky and natural daylight matching the surrounding zone terrain.';
+  }
+
+  if (flags.has('OnWater')) {
+    if (room.key === 'sea11') {
+      return 'SURREAL OPEN-SKY PSYCHEDELIC SEA: Looking across an eerie, whimsical 1980s fantasy sea dotted with strange dark floating holes under a dramatic dreamlike sky, with distant colourful undersea oddities glimpsed dimly beneath translucent water (classic psychedelic 1980s book-cover fantasy painting, zero text).';
+    }
+    return 'OPEN-OCEAN MARITIME SCENE (OUTDOORS ON WATER): Sweeping open sky and dramatic rolling ocean waves viewed from the timber bow of a small wooden boat/craft riding the swells — completely open to the sky and sea air.';
+  }
+  if (flags.has('InWater') || room.key === 'sea12') {
+    return 'SUBMERGED UNDERWATER CHAMBER: Completely underwater deep beneath the sea with murky blue-green shafts of dim water light, sunken timber wreckage, ancient skeletal remains, and scattered glinting gold coins/chests on the seabed — ZERO open air or windows.';
+  }
+  if (room.key === 'forest1') {
+    return 'CRAMPED HOLLOW TREE INTERIOR: Enclosed completely inside the claustrophobic dark gnarled woody interior of a massive hollow tree trunk squeezing inward with twisted bark, roots, and splinters — ZERO windows or sky openings.';
+  }
+  if (room.key === 'forest34') {
+    return 'TROLL CAVE WITH CLEAR SUNLIT CAVE MOUTH: Large, foul, damp rocky woodland cave littered with old gnawed bones and mossy boulders, with a single clearly framed rugged stone cave mouth on the far north wall opening straight out into bright sunlit green forest trees.';
   }
 
   // Indoor room: distinguish open-air/windowed interiors vs sealed underground caves/crypts/tunnels
@@ -339,11 +359,12 @@ async function main() {
   fs.mkdirSync(roomsDir, { recursive: true });
 
   let cursor = 0;
+  let aborted = false;
   const results = [];
   let totalUsd = 0;
 
   async function worker() {
-    while (cursor < targets.length) {
+    while (cursor < targets.length && !aborted) {
       const room = targets[cursor++];
       const refRel = args.refMap[room.key.toLowerCase()];
       const refPath = refRel ? path.resolve(rootDir, refRel) : null;
@@ -358,6 +379,10 @@ async function main() {
         );
       } else {
         console.error(`[FAIL] ${res.key.padEnd(12)} ${res.title}: ${res.error}`);
+        if (res.status === 402 || res.status === 403 || res.status === 429 || /RESOURCE_EXHAUSTED|quota|billing|credit/i.test(res.error || '')) {
+          aborted = true;
+          console.error('[ABORT] Credit/quota error detected — stopping remaining rooms cleanly without retrying.');
+        }
       }
     }
   }

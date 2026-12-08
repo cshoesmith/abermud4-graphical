@@ -71,7 +71,9 @@
     "blizzard65",
     "blizzard66",
     "blizzard67",
-    "blizzard71"
+    "blizzard71",
+    "sea12",
+    "forest1"
   ],
   "rooms": {
     "start1": {
@@ -500,6 +502,44 @@
             [100.0, 0.0],
             [100.0, 100.0],
             [0.0, 100.0]
+          ]
+        }
+      ]
+    },
+    "sea1": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open ocean sky and sea", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] },
+    "sea2": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open ocean sky and sea", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] },
+    "sea3": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open ocean sky and sea", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] },
+    "sea4": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open ocean sky and sea", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] },
+    "sea5": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open ocean sky and sea", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] },
+    "sea6": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open ocean sky and sea", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] },
+    "sea7": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open ocean sky and sea", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] },
+    "sea8": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open ocean sky and sea", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] },
+    "sea9": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open ocean sky and sea", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] },
+    "sea10": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open ocean sky and sea", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] },
+    "sea11": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open psychedelic sea and sky", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] },
+    "forest34": {
+      "width": 688,
+      "height": 384,
+      "feather": 4,
+      "regions": [
+        {
+          "name": "Sunlit troll cave mouth opening north into deep forest",
+          "alpha": 1.0,
+          "points": [
+            [60.0, 18.5],
+            [70.0, 14.5],
+            [77.0, 9.0],
+            [82.0, 10.0],
+            [86.0, 19.5],
+            [90.0, 26.5],
+            [90.5, 42.0],
+            [88.0, 56.0],
+            [83.0, 68.0],
+            [74.0, 74.0],
+            [60.0, 72.0],
+            [58.0, 58.0],
+            [56.5, 42.0],
+            [56.5, 30.0]
           ]
         }
       ]

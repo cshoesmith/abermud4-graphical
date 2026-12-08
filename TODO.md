@@ -24,7 +24,7 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 
 ## Room Artwork & Weather Mask Progress
 
-### Completed Zones & Rooms (162 / 742 — 5 Full Zones 100% Illustrated & Audited `[OK]`!)
+### Completed Zones & Rooms (189 / 742 — 7 Full Zones 100% Illustrated & Audited `[OK]`!)
 
 | Zone | Rooms Illustrated | Weather Setup | Status |
 | :--- | :---: | :--- | :--- |
@@ -33,7 +33,9 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 | `VILLAGE` | **25 / 25** | 9 outdoors, 7 masked (`village8`, `village9`, `village10`, `village15`, `village23`, `village24`, `village25`), 9 sheltered | [x] 100% Complete |
 | `VALLEY` | **44 / 44** | 41 outdoors, 1 masked (`valley34`), 2 sheltered (`valley71`, `valley72`) | [x] 100% Complete |
 | `BLIZZARD` | **90 / 90** | 26 outdoors, 4 masked (`blizzard4`, `blizzard5`, `blizzard113`, `blizzard122`), 60 sheltered | [x] 100% Complete |
-| **Total** | **162 / 742** | **76 outdoors, 15 PNG weather masks, 71 sheltered — 162/162 `[OK]`** | [x] Audited |
+| `SEA` | **12 / 12** | 11 open-ocean masked (`sea1–sea11`), 1 sheltered underwater (`sea12`) | [x] 100% Complete |
+| `FOREST` | **15 / 15** | 13 outdoors, 1 masked (`forest34` *The Troll's Cave*), 1 sheltered (`forest1`) | [x] 100% Complete |
+| **Total** | **189 / 742** | **89 outdoors, 27 PNG weather masks, 73 sheltered — 189/189 `[OK]`** | [x] Audited |
 
 *(Full room-by-room audit can be verified anytime with `npm run audit-rooms`.)*
 
@@ -75,8 +77,14 @@ Each scheduled run takes the **first unchecked batch (max 6 images)**, generates
 - [x] All 44/44 `VALLEY` rooms + PNG weather mask (`valley34` *Hidden Hut*)
 - [x] All 90/90 `BLIZZARD` rooms + 4 new PNG weather masks (`blizzard4`, `blizzard5`, `blizzard113`, `blizzard122`) & 60 sheltered underground chambers
 
+#### Batch 6 — Complete SEA (12 rooms), FOREST (15 rooms), The Troll & The Fuzzball (35 images) — COMPLETE
+- [x] All 12/12 `SEA` rooms (`sea1–sea12`) + 11 open-ocean weather masks (`sea1–sea11`) & sheltered underwater `sea12`
+- [x] All 15/15 `FOREST` rooms (`forest1`, `forest21–forest34`) + cave-mouth mask (`forest34`) & sheltered `forest1`
+- [x] Mob `the_troll` (`the_troll_{peaceful,aggressive,injured,dead}.png`) — **The Troll** (*The Troll's Cave*, `forest34`, HP 100) — all 4 combat states
+- [x] Mob `the_fuzzball` (`the_fuzzball_{peaceful,aggressive,injured,dead}.png`) — **The Fuzzball** (*Forest*, `forest26`, HP 5) — all 4 combat states
+
 #### Next Zones Queue
-- [ ] **FOREST / EFOREST / MOOR / OPERA** rooms + zone mobs (`the_fuzzball`, `rotty`, `ratcatcher`, etc.)
+- [ ] **EFOREST / MOOR / OPERA** rooms + zone mobs (`rotty`, `ratcatcher`, etc.)
 - [ ] **CAVE / QUARRY / ISLAND** rooms + `the_haggis` + Dwarves (`bomber`, `owin`, `glowin`, `smythe`, `dio`)
 - [ ] **CASTLE / TOWER / CHURCH / CATACOMB** rooms + Classic Bosses (`the_wraith`, `shazareth`, `the_dragon`, `the_golem`, `the_zombie`)
 
@@ -111,7 +119,7 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 - [ ] `mannie` — **Mannie** (*Clean Room*, `home20` — `Peaceful`)
 
 ### Combat-Capable Mobs (4 Sprites Each: `peaceful`, `aggressive`, `injured`, `dead`)
-*101 total combat mobiles across all zones (12 completed, 89 remaining — ALL 13 mobs across START/HAVEN/VILLAGE/VALLEY/BLIZZARD + The Rat complete!):*
+*101 total combat mobiles across all zones (14 completed, 87 remaining — ALL 15 mobs across all 7 illustrated zones + The Rat complete!):*
 - [x] `the_yeti` — **The Yeti** (*The Pass*, `blizzard74`, HP 80) — all 4 states generated & cut out (`web/public/mobs/the_yeti_{peaceful,aggressive,injured,dead}.png`)
 - [x] `seamas` — **Seamas** (*Stream Bank*, `blizzard93`, HP 70) — all 4 states generated & cut out (`web/public/mobs/seamas_{peaceful,aggressive,injured,dead}.png`)
 - [x] `the_piper` — **The Piper** (*Forests Edge*, `valley31`, HP 50) — all 4 states generated & cut out (`web/public/mobs/the_piper_{peaceful,aggressive,injured,dead}.png`)
@@ -124,7 +132,8 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 - [x] `the_hermit` — **The Hermit** (*The Hermit's Hut*, `blizzard113`, HP 60) — all 4 states generated & cut out
 - [x] `the_cricket` — **The Cricket** (*Limestone Grotto*, `blizzard22`, HP 2) — `peaceful`, `dead` generated & cut out
 - [x] `the_rat` — **The Rat** (*Kitchens' Store Room*, `castle15`, HP 20) — all 4 states generated & cut out
-- [ ] `the_fuzzball` — **The Fuzzball** (*Forest*, `forest26`, 2 hops from illustrated Valley) — 4 states
+- [x] `the_troll` — **The Troll** (*The Troll's Cave*, `forest34`, HP 100) — all 4 states generated & cut out
+- [x] `the_fuzzball` — **The Fuzzball** (*Forest*, `forest26`, HP 5) — all 4 states generated & cut out
 - [ ] `the_haggis` — **The Haggis** (*The Lair Of The Haggis*, `cave42`, HP 50) — 4 states
 - [ ] `rotty` — **Rotty** (*Tainted Trees*, `eforest11`) — 4 states
 - [ ] Dwarves (`bomber`, `owin`, `glowin`, `smythe`, `dio`) — 4 states each

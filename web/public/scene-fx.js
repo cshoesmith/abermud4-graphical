@@ -240,6 +240,32 @@ export const ROOM_LIGHT_PROFILES = {
     ],
   },
 
+  // Sea of Holes — whimsical violet hookah shimmer
+  sea11: {
+    ambience: null,
+    lights: [
+      { type: 'arcane', x: 0.618, y: 0.35, radius: 0.14, color: [214, 134, 255], intensity: 0.34 },
+    ],
+  },
+
+  // Underwater Treasure Room — glittering sunken gold and emerald shafts
+  sea12: {
+    ambience: 'cave',
+    lights: [
+      { type: 'shimmer', x: 0.50, y: 0.14, radius: 0.34, color: [110, 224, 232], intensity: 0.24 },
+      {
+        type: 'sparkles',
+        points: [
+          { x: 0.32, y: 0.69, c: [255, 220, 110] },
+          { x: 0.36, y: 0.94, c: [255, 230, 130] },
+          { x: 0.79, y: 0.75, c: [255, 218, 106] },
+          { x: 0.82, y: 0.78, c: [96, 245, 178] },
+          { x: 0.73, y: 0.93, c: [96, 245, 178] },
+        ],
+      },
+    ],
+  },
+
   // Gate of Sorcerers — glowing arcane gate runes, archway torches & Warm Haven windows
   blizzard68: {
     ambience: null,
