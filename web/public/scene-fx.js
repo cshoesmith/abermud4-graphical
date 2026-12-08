@@ -240,6 +240,61 @@ export const ROOM_LIGHT_PROFILES = {
     ],
   },
 
+  // Opera Grand Staircase — glittering crystal chandeliers & marble candelabras
+  opera8: {
+    ambience: 'sanctuary',
+    lights: [
+      { type: 'lantern', x: 0.515, y: 0.15, radius: 0.18, color: [255, 214, 128], intensity: 0.38 },
+      { type: 'lantern', x: 0.592, y: 0.265, radius: 0.11, color: [255, 210, 122], intensity: 0.32 },
+      { type: 'candle', x: 0.322, y: 0.505, radius: 0.09, color: [255, 200, 102], intensity: 0.40 },
+      { type: 'candle', x: 0.748, y: 0.458, radius: 0.10, color: [255, 200, 102], intensity: 0.42 },
+    ],
+  },
+
+  // Opera Furnaces — roaring coal grates & drifting sparks
+  opera18: {
+    ambience: 'hearth',
+    lights: [
+      { type: 'fire', x: 0.195, y: 0.65, radius: 0.22, color: [255, 138, 34], coreColor: [255, 224, 134], intensity: 0.54, embers: 14, emberSpread: 0.05 },
+      { type: 'fire', x: 0.665, y: 0.62, radius: 0.16, color: [255, 134, 32], coreColor: [255, 218, 126], intensity: 0.46, embers: 8, emberSpread: 0.04 },
+      { type: 'fire', x: 0.438, y: 0.59, radius: 0.11, color: [255, 140, 38], coreColor: [255, 216, 120], intensity: 0.38 },
+    ],
+  },
+
+  // The Phantom's Lair — flickering Gothic candelabras & pipe-organ candles
+  opera35: {
+    ambience: 'sanctuary',
+    lights: [
+      { type: 'candle', x: 0.045, y: 0.435, radius: 0.08, color: [255, 198, 98], intensity: 0.38 },
+      { type: 'candle', x: 0.358, y: 0.545, radius: 0.095, color: [255, 198, 98], intensity: 0.42 },
+      { type: 'candle', x: 0.525, y: 0.535, radius: 0.08, color: [255, 196, 94], intensity: 0.36 },
+      { type: 'candle', x: 0.855, y: 0.42, radius: 0.14, color: [255, 202, 106], intensity: 0.38 },
+    ],
+  },
+
+  // Inside the Grand Oak — twinkling constellation of magical multi-colored star flowers
+  eforest10: {
+    ambience: 'sanctuary',
+    lights: [
+      {
+        type: 'sparkles',
+        points: [
+          { x: 0.20, y: 0.08, c: [255, 108, 128] },
+          { x: 0.36, y: 0.15, c: [255, 118, 148] },
+          { x: 0.45, y: 0.14, c: [198, 148, 255] },
+          { x: 0.53, y: 0.24, c: [152, 198, 255] },
+          { x: 0.65, y: 0.09, c: [130, 210, 255] },
+          { x: 0.72, y: 0.08, c: [148, 224, 255] },
+          { x: 0.77, y: 0.18, c: [255, 224, 128] },
+          { x: 0.82, y: 0.17, c: [255, 214, 112] },
+          { x: 0.64, y: 0.34, c: [255, 218, 132] },
+          { x: 0.32, y: 0.32, c: [204, 132, 255] },
+          { x: 0.88, y: 0.36, c: [255, 138, 122] },
+        ],
+      },
+    ],
+  },
+
   // Sea of Holes — whimsical violet hookah shimmer
   sea11: {
     ambience: null,

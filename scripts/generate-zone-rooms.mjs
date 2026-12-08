@@ -39,6 +39,10 @@ const ZONE_ART_DIRECTION = {
     'Dramatic 1980s maritime fantasy oil painting (Turner-inspired sea drama meets Keith Parkinson & Terry Pratchett whimsy): rolling dark turquoise-slate ocean swells, foaming whitecaps, salt spray, wooden rowboat prow foreground, misty volcanic/coastal horizons, and sweeping stormy or sunlit nautical skies.',
   FOREST:
     'Deep ancient 1980s High Fantasy woodland (Alan Lee, John Howe, Brian Froud): towering gnarled pines and mossy oaks, thick ferns and tangled brambles, dappled shafts of emerald-gold sunlight piercing deep forest shadow, winding pine-needle and muddy tracks, fallen ancient trunks, and dark rocky troll-cave outcrops.',
+  OPERA:
+    'Opulent, haunting 1980s Gothic fantasy oil painting (Phantom of the Opera meets Alan Lee, John Howe & Keith Parkinson): grand 19th-century marble lobbies, crimson velvet stage curtains, gilded box seats, flickering crystal chandeliers, dusty timber backstage rigging, glowing brick basement furnaces, and candlelit subterranean catacombs and misty underground lakes beneath the opera house.',
+  EFOREST:
+    'Classic 1980s High Fantasy & Sword-and-Sorcery oil painting (Alan Lee, John Howe, Larry Elmore, Keith Parkinson): ancient Tolkien elven woodlands corrupted by dark magic, descending into volcanic Hades caverns, Gothic undead cathedral halls, and vast Underdark Dark Elf and bioluminescent fungoid caverns.',
   START:
     'Mythic ancient high-fantasy sanctuary with warm painterly stone and timber craftsmanship.',
   HAVEN:
@@ -137,6 +141,37 @@ function classifyLightingGuidance(room, neighborLines) {
       : 'OUTDOOR SCENE: Full open painterly sky and natural daylight matching the surrounding zone terrain.';
   }
 
+  if (room.zone === 'OPERA') {
+    if (flags.has('OnWater')) {
+      return 'SUBTERRANEAN UNDERGROUND OPERA LAKE (SEALED CAVERN): Completely underground beneath the fifth cellar of the opera house — vaulted dark wet stone cavern roof overhead, ZERO outdoor sky, silent black waters shrouded in eerie luminous mist glowing softly from within, viewed from a wooden skiff prow.';
+    }
+    if (/furnace/i.test(room.title)) {
+      return 'SUBTERRANEAN BRICK FURNACE CHAMBER: Enclosed deep underground brick-and-iron boiler cellar beneath the opera house, blazing orange firelight glowing from heavy iron furnace grates, coal heaps, iron pipes, and soot-darkened vaults — ZERO outdoor windows.';
+    }
+    return 'ENCLOSED GOTHIC OPERA HOUSE INTERIOR / SUBTERRANEAN CELLAR: Completely enclosed grand theatre hall, backstage corridor, catacomb cellar, or Phantom lair lit dramatically by warm crystal chandeliers, brass wall sconces, footlights, or flickering candles — ZERO outdoor sky or exterior windows.';
+  }
+
+  if (room.zone === 'EFOREST') {
+    if (room.key === 'eforest4') {
+      return 'COZY ELVEN COTTAGE INTERIOR WITH ONE CLEAR WINDOW: Simple, serene wooden elven king\'s dwelling with ivy climbing the inside walls, hanging potted forest plants, rustic bed, table, and chair, warm sunlit atmosphere, and ONE clearly defined leaded wooden cottage window looking straight out into lush sunlit green elven forest trees.';
+    }
+    if (room.key === 'eforest10') {
+      return 'ENCLOSED HOLLOW GRAND OAK CATHEDRAL: Completely enclosed inside an awe-inspiring vaulted hollow ancient oak trunk; hanging vines covered in tiny glowing multi-colored star-like flowers (red, violet, blue, gold, white) cast radiant magical illumination across the arched wooden walls — ZERO exterior sky or windows.';
+    }
+    if (room.key === 'eforest19' || room.key === 'eforest38') {
+      return 'DARK CAVE ENTRANCE WITH CLEAR CAVE MOUTH: Standing inside the shadowed, foreboding rocky mouth of a dark underground cavern descending into evil depths, with a clearly framed rugged cave mouth opening showing glimpses of the twisted darkened forest outside.';
+    }
+    if (room.zoneIndex >= 19 && room.zoneIndex <= 37) {
+      return 'SUBTERRANEAN VOLCANIC HADES / DEMONIC HALL (SEALED UNDERGROUND): Completely enclosed deep underworld basalt cavern, crimson-glowing lava hall, or opulent demonic museum/throne chamber lit by hellish magma radiance, iron braziers, and sulfurous shadows — ZERO outdoor sky or exterior windows.';
+    }
+    if (room.zoneIndex >= 38 && room.zoneIndex <= 54) {
+      return 'SUBTERRANEAN GOTHIC UNDEAD CATHEDRAL & LICH PRISON (SEALED UNDERGROUND): Completely enclosed towering dark-stone underground cathedral, iron-barred dungeon cells, guardrooms, and necromantic halls lit by flickering wall torches and cold eerie blue-violet lichlight — ZERO outdoor sky or exterior windows.';
+    }
+    if (room.zoneIndex >= 55) {
+      return 'VAST UNDERDARK DARK ELF & FUNGOID CAVERNS (SEALED UNDERGROUND): Completely enclosed colossal subterranean cavern, obsidian Dark Elf temple glowing with unholy violet-black radiance, or surreal cavern carpeted in glowing bioluminescent emerald/violet giant mushrooms — ZERO outdoor sky or exterior windows.';
+    }
+  }
+
   if (flags.has('OnWater')) {
     if (room.key === 'sea11') {
       return 'SURREAL OPEN-SKY PSYCHEDELIC SEA: Looking across an eerie, whimsical 1980s fantasy sea dotted with strange dark floating holes under a dramatic dreamlike sky, with distant colourful undersea oddities glimpsed dimly beneath translucent water (classic psychedelic 1980s book-cover fantasy painting, zero text).';
@@ -197,8 +232,24 @@ function classifyLightingGuidance(room, neighborLines) {
   return 'ENCLOSED MEDIEVAL INTERIOR: Stone and heavy timber architecture lit by warm torches, candles, braziers, or subtle stone-corridor shadows — NO accidental modern windows.';
 }
 
+function getZoneDirection(room) {
+  if (room.zone === 'EFOREST') {
+    if (room.zoneIndex <= 18) {
+      return 'Ancient Tolkien Elven woodland transitioning into darkly corrupted, warped, blackened forest glades, mossy rocky mountain crests, and rustic elven timber cottages (Alan Lee & John Howe 1980s fantasy book-cover oil painting).';
+    }
+    if (room.zoneIndex <= 37) {
+      return 'Subterranean volcanic Hades underworld and Asmodeus\'s infernal basalt halls, boiling lakes, eerie demonic art galleries, and sulfurous brimstone caverns (1980s Keith Parkinson & Larry Elmore dark Sword & Sorcery oil painting).';
+    }
+    if (room.zoneIndex <= 54) {
+      return 'Subterranean Gothic Cathedral of the Undead and Lich\'s Prison — soaring vaulted grey-black stone arches, rusted iron portcullises, torchlit guardrooms, interrogation cells, and ancient necromantic chambers (1980s John Howe & AD&D fantasy cover oil painting).';
+    }
+    return 'Colossal Underdark caverns of the Dark Elves — obsidian unholy temples radiating eldritch violet-black light, dark-elven barracks, emerald-glowing subterranean passages, and towering surreal bioluminescent fungoid caverns (1980s High Fantasy book-cover oil painting).';
+  }
+  return ZONE_ART_DIRECTION[room.zone] || 'Classic 1980s High Fantasy paperback cover oil painting.';
+}
+
 function buildPrompt(room, world, roomsById, objectsById, hasVisualRef) {
-  const zoneDir = ZONE_ART_DIRECTION[room.zone] || 'Classic 1980s High Fantasy paperback cover oil painting.';
+  const zoneDir = getZoneDirection(room);
   const neighbors = buildNeighborContinuity(room, roomsById, objectsById);
   const lighting = classifyLightingGuidance(room, neighbors);
   const mobsHere = (world.mobiles || []).filter((m) => m.startRoom === room.id).map((m) => m.name);
