@@ -826,7 +826,6 @@ html, body {
 /* Classic Text-Only Login Mode (compact centered dialog; hides graphics, vitals HUD, and control buttons) */
 body.login-mode .vitals-bar,
 body.login-mode .visual-column,
-body.login-mode #btnOpenMapTop,
 body.login-mode #audioControl,
 body.login-mode #worldStats,
 body.login-mode .term-tools {

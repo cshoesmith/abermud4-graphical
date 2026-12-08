@@ -74,7 +74,6 @@ const el = {
   connBadge: document.getElementById('connBadge'),
   connText: document.getElementById('connText'),
   btnReconnect: document.getElementById('btnReconnect'),
-  btnOpenMapTop: document.getElementById('btnOpenMapTop'),
   btnZoneMap: document.getElementById('btnZoneMap'),
   btnAudioToggle: document.getElementById('btnAudioToggle'),
   audioVolume: document.getElementById('audioVolume'),
@@ -2209,7 +2208,6 @@ window.addEventListener('keydown', (ev) => {
 
 document.addEventListener('click', () => hidePopover());
 
-el.btnOpenMapTop.addEventListener('click', openZoneMap);
 el.btnZoneMap.addEventListener('click', openZoneMap);
 el.btnCloseZoneMap.addEventListener('click', () => { el.zoneMapModal.hidden = true; });
 el.zoneMapModal.addEventListener('click', (ev) => {
