@@ -136,6 +136,52 @@ export const ROOM_LIGHT_PROFILES = {
     ],
   },
 
+  // Village Shore — glowing Elizabethan theatre sconces overlooking the beach
+  village12: {
+    ambience: null,
+    lights: [
+      {
+        type: 'lantern',
+        x: 0.307,
+        y: 0.398,
+        radius: 0.065,
+        color: [255, 188, 74],
+        intensity: 0.42,
+      },
+      {
+        type: 'lantern',
+        x: 0.429,
+        y: 0.428,
+        radius: 0.055,
+        color: [255, 186, 74],
+        intensity: 0.36,
+      },
+      {
+        type: 'lantern',
+        x: 0.276,
+        y: 0.492,
+        radius: 0.048,
+        color: [255, 184, 72],
+        intensity: 0.34,
+      },
+    ],
+  },
+
+  // The Jetty — swaying brass storm-lantern over the waves
+  village13: {
+    ambience: null,
+    lights: [
+      {
+        type: 'lantern',
+        x: 0.292,
+        y: 0.258,
+        radius: 0.12,
+        color: [255, 198, 92],
+        intensity: 0.44,
+      },
+    ],
+  },
+
   // Gate of Sorcerers — glowing arcane gate runes, archway torches & Warm Haven windows
   blizzard68: {
     ambience: null,

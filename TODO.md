@@ -24,7 +24,7 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 
 ## Room Artwork & Weather Mask Progress
 
-### Completed Rooms (27 / 742) — Temple-to-Village Route, Warm Haven, Stream Bank, The Old Seadog & Valley Forest!
+### Completed Rooms (32 / 742) — Temple-to-Village Route, Warm Haven, Stream Bank, Village Shore & Jetty!
 
 | Room Key | Title | Flags | Weather Setup | Status |
 | :--- | :--- | :--- | :--- | :--- |
@@ -34,8 +34,13 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 | `village1` | The Village Green | `Outdoors` | Full-frame outdoors | [x] Done |
 | `village2` | Village Track | `Outdoors` | Full-frame outdoors | [x] Done |
 | `village3` | Village Road | `Outdoors` | Full-frame outdoors | [x] Done |
+| `village4` | Yard | `Outdoors` | Full-frame outdoors | [x] Done |
+| `village5` | Narrow Alley | `Outdoors` | Full-frame outdoors | [x] Done |
+| `village6` | Village Road | `Outdoors` | Full-frame outdoors | [x] Done |
 | `village7` | Inn Yard | `Outdoors` | Full-frame outdoors | [x] Done |
 | `village8` | The Old Seadog | *(none)* | Masked (`masks/village8.png` — 2 left panes, ajar west door, back sea window) | [x] Done |
+| `village12` | Village Shore | `Outdoors` | Full-frame outdoors | [x] Done |
+| `village13` | The Jetty | `Outdoors` | Full-frame outdoors | [x] Done |
 | `valley19` | South End Of Bridge | `Outdoors` | Full-frame outdoors | [x] Done |
 | `valley24` | Forest Track | `Outdoors` | Full-frame outdoors | [x] Done |
 | `valley25` | Pool | `Outdoors` | Full-frame outdoors | [x] Done |
@@ -88,12 +93,13 @@ Each scheduled run takes the **first unchecked batch (max 6 images)**, generates
 - [x] Mob `the_hermit` (`the_hermit_{peaceful,aggressive,injured,dead}.png`) — **The Hermit** (*The Hermit's Hut*, `blizzard113`, HP 60) — all 4 combat states
 - [x] Mob `the_cricket` (`the_cricket_{peaceful,dead}.png`) — **The Cricket** (*Limestone Grotto*, `blizzard22`, HP 2) — peaceful + dead states
 
-#### Batch 5 — Village Streets, Shore, Jetty & Hospital (6 room paintings)
-- [ ] Room `village4` — **Yard** (`Outdoors`) — full-frame outdoors
-- [ ] Room `village5` — **Narrow Alley** (`Outdoors`) — full-frame outdoors
-- [ ] Room `village6` — **Village Road** (`Outdoors`) — full-frame outdoors
-- [ ] Room `village12` — **Village Shore** (`Outdoors`) — full-frame outdoors
-- [ ] Room `village13` — **The Jetty** (`Outdoors`) — full-frame outdoors
+#### Batch 5 — Village Streets, Shore, Jetty & The Rat (5 rooms + 1 mob done; Hospital next)
+- [x] Mob `the_rat` (`the_rat_{peaceful,aggressive,injured,dead}.png`) — **The Rat** (*Kitchens' Store Room*, `castle15`, HP 20) — all 4 combat states
+- [x] Room `village4` — **Yard** (`Outdoors`) — full-frame outdoors
+- [x] Room `village5` — **Narrow Alley** (`Outdoors`) — full-frame outdoors
+- [x] Room `village6` — **Village Road** (`Outdoors`) — full-frame outdoors
+- [x] Room `village12` — **Village Shore** (`Outdoors`) — full-frame outdoors
+- [x] Room `village13` — **The Jetty** (`Outdoors`) — full-frame outdoors
 - [ ] Room `village25` — **The Village Hospital** (`Peaceful`, *indoor*) — + indoor weather mask (`masks/village25.png`)
 
 #### Batch 6 — Village Inn Backrooms, Well & Sea Cave (6 room paintings)
@@ -143,7 +149,7 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 - [ ] `mannie` — **Mannie** (*Clean Room*, `home20` — `Peaceful`)
 
 ### Combat-Capable Mobs (4 Sprites Each: `peaceful`, `aggressive`, `injured`, `dead`)
-*101 total combat mobiles across all zones (11 completed, 90 remaining — ALL 13 mobs across START/HAVEN/VILLAGE/VALLEY/BLIZZARD complete!):*
+*101 total combat mobiles across all zones (12 completed, 89 remaining — ALL 13 mobs across START/HAVEN/VILLAGE/VALLEY/BLIZZARD + The Rat complete!):*
 - [x] `the_yeti` — **The Yeti** (*The Pass*, `blizzard74`, HP 80) — all 4 states generated & cut out (`web/public/mobs/the_yeti_{peaceful,aggressive,injured,dead}.png`)
 - [x] `seamas` — **Seamas** (*Stream Bank*, `blizzard93`, HP 70) — all 4 states generated & cut out (`web/public/mobs/seamas_{peaceful,aggressive,injured,dead}.png`)
 - [x] `the_piper` — **The Piper** (*Forests Edge*, `valley31`, HP 50) — all 4 states generated & cut out (`web/public/mobs/the_piper_{peaceful,aggressive,injured,dead}.png`)
@@ -155,6 +161,7 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 - [x] `riatha` — **Riatha** (*The Temple*, `blizzard66`, HP 50) — all 4 states generated & cut out
 - [x] `the_hermit` — **The Hermit** (*The Hermit's Hut*, `blizzard113`, HP 60) — all 4 states generated & cut out
 - [x] `the_cricket` — **The Cricket** (*Limestone Grotto*, `blizzard22`, HP 2) — `peaceful`, `dead` generated & cut out
+- [x] `the_rat` — **The Rat** (*Kitchens' Store Room*, `castle15`, HP 20) — all 4 states generated & cut out
 - [ ] `the_fuzzball` — **The Fuzzball** (*Forest*, `forest26`, 2 hops from illustrated Valley) — 4 states
 - [ ] `the_haggis` — **The Haggis** (*The Lair Of The Haggis*, `cave42`, HP 50) — 4 states
 - [ ] `rotty` — **Rotty** (*Tainted Trees*, `eforest11`) — 4 states
