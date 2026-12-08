@@ -1677,16 +1677,13 @@ function connect() {
   state.ansiBold = false;
   state.lineTail = '';
   setInGameMode(false);
-  setConnStatus('connecting', 'Connecting…');
+  setConnStatus(false, 'Connecting to game server…');
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const ws = new WebSocket(`${proto}//${location.host}/ws`);
   state.ws = ws;
 
-  ws.addEventListener('open', () => {
-    setConnStatus('online', 'Connected');
-  });
-
   ws.addEventListener('message', (ev) => {
+    if (state.ws !== ws) return;
     try {
       const msg = JSON.parse(ev.data);
       if (msg.type === 'output') {
@@ -1706,13 +1703,13 @@ function connect() {
         }
       } else if (msg.type === 'status') {
         if (msg.connected) {
-          setConnStatus('online', `Live ${msg.host}:${msg.port}`);
+          setConnStatus(true, `Game server UP (${msg.host}:${msg.port})`);
         } else {
-          setConnStatus('offline', 'Disconnected');
+          setConnStatus(false, 'Connection closed by AberMUD IV server');
           appendSystem('\n[Connection closed by AberMUD IV server.]\n');
         }
       } else if (msg.type === 'error') {
-        setConnStatus('offline', 'Server Offline');
+        setConnStatus(false, msg.message || 'Game server unreachable');
         appendSystem(`\n[Bridge Error] ${msg.message}\n`, true);
       }
     } catch {
@@ -1721,15 +1718,17 @@ function connect() {
   });
 
   ws.addEventListener('close', () => {
-    setConnStatus('offline', 'Disconnected');
+    if (state.ws !== ws) return;
+    setConnStatus(false, 'Disconnected from game server');
     setInGameMode(false);
   });
 }
 
-function setConnStatus(mode, label) {
-  state.connected = mode === 'online';
-  el.connBadge.className = `conn-badge ${mode}`;
-  el.connText.textContent = label;
+function setConnStatus(isUp, detail = '') {
+  state.connected = Boolean(isUp);
+  el.connBadge.className = `conn-badge ${state.connected ? 'online' : 'offline'}`;
+  el.connText.textContent = state.connected ? 'UP' : 'DOWN';
+  if (detail) el.connBadge.title = detail;
 }
 
 function sendCommand(text, { recordHistory = true } = {}) {

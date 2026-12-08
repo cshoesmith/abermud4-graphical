@@ -111,18 +111,35 @@ html, body {
   gap: 7px;
   font-family: system-ui, -apple-system, Segoe UI, sans-serif;
   font-size: 12px;
-  padding: 5px 11px;
+  padding: 5px 12px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid var(--border-subtle);
   color: var(--text-muted);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.conn-label {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.conn-state {
+  font-size: 11px;
+  letter-spacing: 0.8px;
+  font-weight: 800;
 }
 
 .conn-badge .dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #c59b38;
+  background: var(--crimson);
+}
+
+.conn-badge.online {
+  border-color: rgba(72, 199, 142, 0.45);
+  background: rgba(24, 64, 46, 0.28);
 }
 
 .conn-badge.online .dot {
@@ -130,8 +147,22 @@ html, body {
   box-shadow: 0 0 8px var(--emerald);
 }
 
+.conn-badge.online .conn-state {
+  color: var(--emerald);
+}
+
+.conn-badge.offline {
+  border-color: rgba(224, 93, 93, 0.45);
+  background: rgba(72, 20, 20, 0.28);
+}
+
 .conn-badge.offline .dot {
   background: var(--crimson);
+  box-shadow: 0 0 8px rgba(224, 93, 93, 0.75);
+}
+
+.conn-badge.offline .conn-state {
+  color: #ff8080;
 }
 
 /* Buttons */
