@@ -78,35 +78,25 @@ Each scheduled run takes the **first unchecked batch (max 6 images)**, generates
 - [x] Room `valley25` — **Pool** (`Outdoors`) — full-frame outdoors
 - [x] Room `valley31` — **Forests Edge** (`Outdoors`) — full-frame outdoors
 
-#### Batch 4 — Illustrated-Region Critters & Chicken Combat Completion (6 images)
-- [ ] Mob `chicken` (`chicken_{aggressive,injured,dead}.png`) — **Chicken Licken** (*South End Of Bridge*, `valley19`, HP 50 — completes combat states; `peaceful` already done) — 3 images
-- [ ] Mob `the_butterfly` (`the_butterfly_{peaceful,aggressive,dead}.png`) — **The Butterfly** (*In The Woods*, `blizzard86`, HP 1 — 1 hop from illustrated rooms; HP 1 cannot trigger `injured`) — 3 images
+#### Batch 4 — Illustrated-Region Mobs Complete! (28 sprites via Gemini Nano Banana 2.1) — COMPLETE
+- [x] Mob `chicken` (`chicken_{peaceful,aggressive,injured,dead}.png`) — **Chicken Licken** (*South End Of Bridge*, `valley19`, HP 50) — all 4 combat states
+- [x] Mob `the_butterfly` (`the_butterfly_{peaceful,aggressive,dead}.png`) — **The Butterfly** (*In The Woods*, `blizzard86`, HP 1) — all reachable states
+- [x] Mob `the_ghoul` (`the_ghoul_{peaceful,aggressive,injured,dead}.png`) — **The Ghoul** (*The Crypt*, `blizzard30`, HP 40) — all 4 combat states
+- [x] Mob `the_figure` (`the_figure_{peaceful,aggressive,injured,dead}.png`) — **The Figure** (*Library Entrance*, `blizzard31`, HP 90) — all 4 combat states
+- [x] Mob `the_ogre` (`the_ogre_{peaceful,aggressive,injured,dead}.png`) — **The Ogre** (*Guard Room*, `blizzard45`, HP 40) — all 4 combat states
+- [x] Mob `riatha` (`riatha_{peaceful,aggressive,injured,dead}.png`) — **Riatha** (*The Temple*, `blizzard66`, HP 50) — all 4 combat states
+- [x] Mob `the_hermit` (`the_hermit_{peaceful,aggressive,injured,dead}.png`) — **The Hermit** (*The Hermit's Hut*, `blizzard113`, HP 60) — all 4 combat states
+- [x] Mob `the_cricket` (`the_cricket_{peaceful,dead}.png`) — **The Cricket** (*Limestone Grotto*, `blizzard22`, HP 2) — peaceful + dead states
 
-#### Batch 5 — The Ghoul (BLIZZARD) + Village Yard & Alley (6 images)
-- [ ] Mob `the_ghoul` (`the_ghoul_{peaceful,aggressive,injured,dead}.png`) — **The Ghoul** (*The Crypt*, `blizzard30`, HP 40) — 4 combat states
+#### Batch 5 — Village Streets, Shore, Jetty & Hospital (6 room paintings)
 - [ ] Room `village4` — **Yard** (`Outdoors`) — full-frame outdoors
 - [ ] Room `village5` — **Narrow Alley** (`Outdoors`) — full-frame outdoors
-
-#### Batch 6 — The Figure (BLIZZARD) + Village Road & Shore (6 images)
-- [ ] Mob `the_figure` (`the_figure_{peaceful,aggressive,injured,dead}.png`) — **The Figure** (*Library Entrance*, `blizzard31`, HP 90) — 4 combat states
 - [ ] Room `village6` — **Village Road** (`Outdoors`) — full-frame outdoors
 - [ ] Room `village12` — **Village Shore** (`Outdoors`) — full-frame outdoors
-
-#### Batch 7 — The Ogre (BLIZZARD) + The Jetty & Village Hospital (6 images)
-- [ ] Mob `the_ogre` (`the_ogre_{peaceful,aggressive,injured,dead}.png`) — **The Ogre** (*Guard Room*, `blizzard45`, HP 40) — 4 combat states
 - [ ] Room `village13` — **The Jetty** (`Outdoors`) — full-frame outdoors
 - [ ] Room `village25` — **The Village Hospital** (`Peaceful`, *indoor*) — + indoor weather mask (`masks/village25.png`)
 
-#### Batch 8 — Riatha the Acolyte (BLIZZARD) + Woods & Forest Edge (6 images)
-- [ ] Mob `riatha` (`riatha_{peaceful,aggressive,injured,dead}.png`) — **Riatha** (*The Temple*, `blizzard66`, HP 50) — 4 combat states
-- [ ] Room `blizzard86` — **In The Woods** (`Outdoors`) — full-frame outdoors
-- [ ] Room `valley26` — **Forests Edge** (`Outdoors`) — full-frame outdoors
-
-#### Batch 9 — The Hermit & The Cricket (Completes ALL 13 Mobs in Illustrated Regions!) (6 images)
-- [ ] Mob `the_hermit` (`the_hermit_{peaceful,aggressive,injured,dead}.png`) — **The Hermit** (*The Hermit's Hut*, `blizzard113`, HP 60) — 4 combat states
-- [ ] Mob `the_cricket` (`the_cricket_{peaceful,dead}.png`) — **The Cricket** (*Limestone Grotto*, `blizzard22`, HP 2 — peaceful cave cricket + dead state) — 2 images
-
-#### Batch 10 — Village Inn Backrooms, Well & Sea Cave (6 images)
+#### Batch 6 — Village Inn Backrooms, Well & Sea Cave (6 room paintings)
 - [ ] Room `village9` — **Behind The Bar** *(indoor)* — review mask / sheltered
 - [ ] Room `village10` — **Barman's Room** *(indoor)* — + window weather mask
 - [ ] Room `village11` — **Cellar Steps** *(indoor/underground)* — sheltered
@@ -114,8 +104,13 @@ Each scheduled run takes the **first unchecked batch (max 6 images)**, generates
 - [ ] Room `village23` — **Sea Cave** *(cave)* — review cave-mouth mask / sheltered
 - [ ] Room `village24` — **Secret Cove** (`NoMobiles`) — review opening mask / outdoors
 
-#### Batch 11+ — Haggis, Dwarves, Cave & Tower Zones
-- [ ] Mob `the_haggis` (*The Lair Of The Haggis*, `cave42`, HP 50 — 4 states) + `cave42` + Dwarves (`bomber`, `owin`, `glowin`, `smythe`, `dio` — 4 states each) + Classic Bosses (`the_wraith`, `shazareth`, `the_dragon`, `the_golem`, `the_zombie`)
+#### Batch 7 — Woods, Forest Edge & The Haggis (6 images)
+- [ ] Room `blizzard86` — **In The Woods** (`Outdoors`) — full-frame outdoors
+- [ ] Room `valley26` — **Forests Edge** (`Outdoors`) — full-frame outdoors
+- [ ] Mob `the_haggis` (`the_haggis_{peaceful,aggressive,injured,dead}.png`) — **The Haggis** (*The Lair Of The Haggis*, `cave42`, HP 50) — 4 combat states
+
+#### Batch 8+ — Blizzard Dungeon Rooms, Dwarves, Cave & Tower Zones
+- [ ] Blizzard interior/mob rooms (`blizzard22`, `blizzard30`, `blizzard31`, `blizzard45`, `blizzard66`, `blizzard113`) + `cave42` (*The Lair Of The Haggis*) + Dwarves (`bomber`, `owin`, `glowin`, `smythe`, `dio` — 4 states each) + Classic Bosses (`the_wraith`, `shazareth`, `the_dragon`, `the_golem`, `the_zombie`)
 
 ---
 
@@ -148,18 +143,18 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 - [ ] `mannie` — **Mannie** (*Clean Room*, `home20` — `Peaceful`)
 
 ### Combat-Capable Mobs (4 Sprites Each: `peaceful`, `aggressive`, `injured`, `dead`)
-*101 total combat mobiles across all zones (3 completed, 98 remaining):*
+*101 total combat mobiles across all zones (11 completed, 90 remaining — ALL 13 mobs across START/HAVEN/VILLAGE/VALLEY/BLIZZARD complete!):*
 - [x] `the_yeti` — **The Yeti** (*The Pass*, `blizzard74`, HP 80) — all 4 states generated & cut out (`web/public/mobs/the_yeti_{peaceful,aggressive,injured,dead}.png`)
 - [x] `seamas` — **Seamas** (*Stream Bank*, `blizzard93`, HP 70) — all 4 states generated & cut out (`web/public/mobs/seamas_{peaceful,aggressive,injured,dead}.png`)
 - [x] `the_piper` — **The Piper** (*Forests Edge*, `valley31`, HP 50) — all 4 states generated & cut out (`web/public/mobs/the_piper_{peaceful,aggressive,injured,dead}.png`)
-- [ ] `chicken` — **Chicken Licken** (*South End Of Bridge*, `valley19`, HP 50) — `peaceful` done; 3 combat states (`aggressive`, `injured`, `dead`) queued in Batch 4
-- [ ] `the_butterfly` — **The Butterfly** (*In The Woods*, `blizzard86`, HP 1) — queued in Batch 4
-- [ ] `the_ghoul` — **The Ghoul** (*The Crypt*, `blizzard30`, HP 40) — 4 states (Batch 5)
-- [ ] `the_figure` — **The Figure** (*Library Entrance*, `blizzard31`, HP 90) — 4 states (Batch 6)
-- [ ] `the_ogre` — **The Ogre** (*Guard Room*, `blizzard45`, HP 40) — 4 states (Batch 7)
-- [ ] `riatha` — **Riatha** (*The Temple*, `blizzard66`, HP 50) — 4 states (Batch 8)
-- [ ] `the_hermit` — **The Hermit** (*The Hermit's Hut*, `blizzard113`, HP 60) — 4 states (Batch 9)
-- [ ] `the_cricket` — **The Cricket** (*Limestone Grotto*, `blizzard22`, HP 2) — queued in Batch 9
+- [x] `chicken` — **Chicken Licken** (*South End Of Bridge*, `valley19`, HP 50) — all 4 states generated & cut out (`web/public/mobs/chicken_{peaceful,aggressive,injured,dead}.png`)
+- [x] `the_butterfly` — **The Butterfly** (*In The Woods*, `blizzard86`, HP 1) — `peaceful`, `aggressive`, `dead` generated & cut out
+- [x] `the_ghoul` — **The Ghoul** (*The Crypt*, `blizzard30`, HP 40) — all 4 states generated & cut out
+- [x] `the_figure` — **The Figure** (*Library Entrance*, `blizzard31`, HP 90) — all 4 states generated & cut out
+- [x] `the_ogre` — **The Ogre** (*Guard Room*, `blizzard45`, HP 40) — all 4 states generated & cut out
+- [x] `riatha` — **Riatha** (*The Temple*, `blizzard66`, HP 50) — all 4 states generated & cut out
+- [x] `the_hermit` — **The Hermit** (*The Hermit's Hut*, `blizzard113`, HP 60) — all 4 states generated & cut out
+- [x] `the_cricket` — **The Cricket** (*Limestone Grotto*, `blizzard22`, HP 2) — `peaceful`, `dead` generated & cut out
 - [ ] `the_fuzzball` — **The Fuzzball** (*Forest*, `forest26`, 2 hops from illustrated Valley) — 4 states
 - [ ] `the_haggis` — **The Haggis** (*The Lair Of The Haggis*, `cave42`, HP 50) — 4 states
 - [ ] `rotty` — **Rotty** (*Tainted Trees*, `eforest11`) — 4 states

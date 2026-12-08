@@ -1,6 +1,8 @@
 # Node / Web
 node_modules/
 web/dist/
+.env
+.env.*
 
 # Compiled AberMUD IV C binaries & generated build artifacts
 mud/*.o

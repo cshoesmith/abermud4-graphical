@@ -11,5 +11,8 @@
     "dev:web": "npm --prefix web run dev",
     "build": "node scripts/extract-world.mjs && npm --prefix web run build",
     "start": "node scripts/extract-world.mjs && node bridge/server.mjs"
+  },
+  "dependencies": {
+    "@google/genai": "^3.8.0"
   }
 }
