@@ -65,7 +65,7 @@ export const ROOM_LIGHT_PROFILES = {
 
   // Warm Haven — roaring stone hearth, brass overhead lantern & wall sconces
   haven1: {
-    ambience: 'hearth',
+    ambience: ['hearth', 'tavern'],
     lights: [
       {
         type: 'fire',
@@ -107,7 +107,7 @@ export const ROOM_LIGHT_PROFILES = {
 
   // The Old Seadog — swaying ship lanterns along the oak bar
   village8: {
-    ambience: 'tavern',
+    ambience: ['tavern', 'seaside_muffled'],
     lights: [
       {
         type: 'lantern',
@@ -138,7 +138,7 @@ export const ROOM_LIGHT_PROFILES = {
 
   // Village Shore — glowing Elizabethan theatre sconces overlooking the beach
   village12: {
-    ambience: null,
+    ambience: ['seaside'],
     lights: [
       {
         type: 'lantern',
@@ -169,7 +169,7 @@ export const ROOM_LIGHT_PROFILES = {
 
   // The Jetty — swaying brass storm-lantern over the waves
   village13: {
-    ambience: null,
+    ambience: ['seaside'],
     lights: [
       {
         type: 'lantern',
@@ -184,7 +184,7 @@ export const ROOM_LIGHT_PROFILES = {
 
   // Behind The Bar — hanging pub lanterns
   village9: {
-    ambience: 'tavern',
+    ambience: ['tavern', 'seaside_muffled'],
     lights: [
       { type: 'lantern', x: 0.916, y: 0.232, radius: 0.135, color: [255, 188, 78], intensity: 0.46 },
       { type: 'lantern', x: 0.704, y: 0.345, radius: 0.09, color: [255, 182, 74], intensity: 0.38 },
@@ -194,7 +194,7 @@ export const ROOM_LIGHT_PROFILES = {
 
   // Barman's Room — cozy sea-cabin oil lanterns
   village10: {
-    ambience: 'tavern',
+    ambience: ['tavern', 'seaside_muffled'],
     lights: [
       { type: 'lantern', x: 0.629, y: 0.235, radius: 0.13, color: [255, 196, 86], intensity: 0.46 },
       { type: 'lantern', x: 0.682, y: 0.578, radius: 0.10, color: [255, 190, 82], intensity: 0.42 },
@@ -297,7 +297,7 @@ export const ROOM_LIGHT_PROFILES = {
 
   // Sea of Holes — whimsical violet hookah shimmer
   sea11: {
-    ambience: null,
+    ambience: ['seaside'],
     lights: [
       { type: 'arcane', x: 0.618, y: 0.35, radius: 0.14, color: [214, 134, 255], intensity: 0.34 },
     ],
@@ -305,7 +305,7 @@ export const ROOM_LIGHT_PROFILES = {
 
   // Underwater Treasure Room — glittering sunken gold and emerald shafts
   sea12: {
-    ambience: 'cave',
+    ambience: ['underwater'],
     lights: [
       { type: 'shimmer', x: 0.50, y: 0.14, radius: 0.34, color: [110, 224, 232], intensity: 0.24 },
       {
@@ -416,23 +416,62 @@ export const ROOM_LIGHT_PROFILES = {
 };
 
 export function getRoomAmbience(room) {
-  if (!room) return null;
+  if (!room) return [];
   const key = String(room.key || '').toLowerCase();
-  const profile = ROOM_LIGHT_PROFILES[key];
-  if (profile && profile.ambience !== undefined) return profile.ambience;
-
-  // Smart fallback for other rooms without explicit profiles yet
+  const zone = String(room.zone || '').toUpperCase();
+  const flags = new Set(room.lflags || []);
   const text = `${room.title || ''} ${room.description || ''}`.toLowerCase();
-  if (/\b(fireplace|hearth|roaring fire|crackling fire|brazier)\b/.test(text)) {
-    return 'hearth';
+
+  const tags = new Set();
+  const profile = ROOM_LIGHT_PROFILES[key];
+  if (profile && profile.ambience) {
+    const list = Array.isArray(profile.ambience) ? profile.ambience : [profile.ambience];
+    for (const t of list) if (t) tags.add(t);
   }
-  const isOutdoors = Boolean(room.isOutdoors || (room.lflags || []).includes('Outdoors'));
-  if (!isOutdoors && !room.weatherMask) {
-    if (/\b(cave|cavern|tunnel|mine|dungeon|cellar|well|crypt|sewer|underground)\b/.test(text)) {
-      return 'cave';
+
+  // Underwater rooms (InWater flag, e.g. sea12)
+  if (flags.has('InWater')) {
+    tags.add('underwater');
+    return [...tags];
+  }
+
+  // Tavern / Bar / Haven rooms (rumble of voices + clinking glasses)
+  if (/\b(old seadog|behind the bar|barman|tavern|inn|pub|warm haven|alehouse|barroom|taproom)\b/.test(text) && !/\binn yard\b/.test(text)) {
+    tags.add('tavern');
+  }
+
+  // Crackling fireplace / hearth / brazier
+  if (/\b(fireplace|hearth|roaring fire|crackling fire|brazier)\b/.test(text)) {
+    tags.add('hearth');
+  }
+
+  // Seaside / coastal ocean waves & seagulls
+  const isSeaside =
+    zone === 'SEA' ||
+    flags.has('OnWater') ||
+    ['village4', 'village6', 'village7', 'village12', 'village13', 'village23', 'village24'].includes(key) ||
+    /\b(sea shore|seashore|jetty|secret cove|sea cave|ocean|beach|coast|waves|sea birds|gulls|harbour|harbor|pier|wharf|quay|dock)\b/.test(text);
+
+  if (isSeaside) {
+    if (tags.has('tavern')) {
+      tags.add('seaside_muffled');
+    } else {
+      tags.add('seaside');
+    }
+  } else if (/\b(stream|waterfall|brook|spring|pool|falls|river|creek|ford)\b/.test(text)) {
+    // Freshwater stream / waterfall shimmer
+    tags.add('stream');
+  }
+
+  // Underground / cave drips
+  const isOutdoors = Boolean(room.isOutdoors || flags.has('Outdoors'));
+  if (!isOutdoors && !flags.has('OnWater')) {
+    if (key === 'village23' || (!room.weatherMask && /\b(cave|cavern|tunnel|mine|dungeon|cellar|well|crypt|sewer|underground|grotto)\b/.test(text))) {
+      tags.add('cave');
     }
   }
-  return null;
+
+  return [...tags];
 }
 
 /**
