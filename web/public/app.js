@@ -286,6 +286,7 @@ function setInGameMode(active) {
     }
     updateSceneStatusAura({ peaceful: null, inCombat: false, opponent: null });
     state.liveWeatherMode = null;
+    if (el.btnMaskDebug) el.btnMaskDebug.hidden = true;
     if (state.maskDebugOpen) toggleMaskDebug(false);
     setWeatherMode(null);
     sceneLights.setRoom(null, false);
@@ -321,6 +322,9 @@ function handleGmcp(data) {
     el.vName.textContent = v.name || 'Adventurer';
     el.vLevel.textContent = `Lv ${v.level}`;
     el.vScore.textContent = Number(v.score || 0).toLocaleString();
+    const canMask = isArchWizard();
+    if (el.btnMaskDebug) el.btnMaskDebug.hidden = !canMask;
+    if (!canMask && state.maskDebugOpen) toggleMaskDebug(false);
 
     const hp = Math.max(0, Number(v.hp || 0));
     const maxHp = Math.max(1, Number(v.maxHp || 1));
@@ -761,6 +765,10 @@ function buildObjectActions(obj, source = 'room') {
 
 function isWizard() {
   return Number(state.lastGmcp?.vitals?.level || 0) >= 12;
+}
+
+function isArchWizard() {
+  return Number(state.lastGmcp?.vitals?.level || 0) >= 10000;
 }
 
 function buildObjectBadges(obj, meta, source = 'room') {
@@ -2553,10 +2561,10 @@ if (el.audioVolume) {
 }
 updateAudioUi();
 
-// Dev / Wizard Visual Weather-Mask Preview Controls & Shortcut (Ctrl+Shift+M / Alt+M)
+// Archwizard+ Visual Weather-Mask Preview Controls & Shortcut (Ctrl+Shift+M / Alt+M)
 if (el.btnMaskDebug) {
   el.btnMaskDebug.addEventListener('click', () => {
-    if (!state.inGame) return;
+    if (!state.inGame || !isArchWizard()) return;
     toggleMaskDebug();
   });
 }
@@ -2605,7 +2613,7 @@ window.addEventListener('keydown', (ev) => {
       return;
     }
   }
-  if (!state.inGame) return;
+  if (!state.inGame || !isArchWizard()) return;
   const isCtrlShiftM = (ev.ctrlKey || ev.metaKey) && ev.shiftKey && ev.key.toLowerCase() === 'm';
   const isAltM = ev.altKey && !ev.ctrlKey && !ev.metaKey && ev.key.toLowerCase() === 'm';
   if (isCtrlShiftM || isAltM) {
