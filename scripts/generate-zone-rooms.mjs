@@ -87,6 +87,12 @@ const ZONE_ART_DIRECTION = {
     'Swashbuckling 1980s Nautical Adventure Fantasy oil painting (N.C. Wyeth, Howard Pyle, Keith Parkinson): towering weathered wooden pirate galleon floating in a glittering tropical turquoise bay — sunlit timber decks, lofty crow\'s nest, cannon-lined foredeck, plank over shark-stalked waters, smoky porthole-lit mess hall, cramped copper-pot galley, carved crew bunks, powder barrels, and an opulent stern-windowed Captain\'s Quarters.',
   WASTE:
     'Epic 1980s Elemental Fire-Plane Fantasy oil painting (Michael Whelan, Keith Parkinson, Rodney Matthews): windswept obsidian-black volcanic dust plains beneath swirling fiery crimson skies, colossal blood-gold flaming gates flanked by rivers of molten magma, sulfur-crusted fiery halls, crystalline rainbow-refracting lava chambers, gleaming golden staircases, and the crystal-domed Fiery King\'s Hall.',
+  HOME:
+    'Warm eclectic 1980s Fantasy Wizard Sanctum oil painting (Alan Lee, Keith Parkinson, classic Michael Whelan pulp cover art): cozy firelit arch-mage studies, round-doored Tolkien hobbit holes, knight\'s sparring workrooms, serene alpine mountain clearings, shimmering golden desert oases, retro brushed-silver sci-fi scoutship cabins, and pristine sunlit marble halls.',
+  HEAVEN:
+    'Luminous 1980s Mythic Fantasy & Norse Mythology oil painting (Michael Whelan, Alan Lee, John Howe, Rodney Matthews): glowing pearly gates upon radiant white cloud banks, lush Edenic gardens, rainbow-refracting diamond palaces, silver seas, golden-bright Norse Valhalla halls roofed with shields and spear rafters, and sweeping mythic northern tundras, maple groves, redwoods, and sun-baked plains.',
+  ZORK:
+    'Iconic 1980s Infocom Adventure Fantasy paperback cover oil painting (classic Don Maitz, Larry Elmore, Alan Lee): weathered New England colonial White House with boarded windows and red mailbox in a sunlit meadow, towering pine forests, misty rocky river canyons with rainbows, colossal stone-and-concrete Flood Control Dam #3, cozy timber house interiors, and sprawling torchlit caverns of the Great Underground Empire.',
 };
 
 function loadApiKey() {
@@ -431,6 +437,85 @@ function classifyLightingGuidance(room, neighborLines) {
       return 'RADIANT CRYSTAL FIRE PALACE HALL (SEALED): Awe-inspiring subterranean hall carved of glittering multifaceted crystals (and crowned by a massive fiery crimson glass dome in waste19) refracting molten orange, gold, and ruby light in dazzling prismatic rainbows — ZERO outdoor weather openings.';
     }
     return 'SEALED VOLCANIC FIRE-PLANE HALL / GOLDEN STAIRS: Enclosed blazing subterranean lava-lit hall, sulfur-caked volcanic tunnel, precarious iron catwalk over leaping molten fire pits (waste4), gleaming golden staircases reflecting fiery crimson radiance, or molten-fountain grand Fire Hall (waste18) — ZERO cool outdoor sky.';
+  }
+  if (room.zone === 'HOME') {
+    if (room.key === 'home5') {
+      return 'OUTDOOR SACRED ALPINE CLEARING: Full sunlit misty-mountain sky above a serene amphitheatre clearing carved into living alpine granite rock, with a simple graceful carved stone ceremonial podium at center.';
+    }
+    if (room.key === 'home6') {
+      return 'OUTDOOR SHIMMERING DESERT OASIS: Full blazing golden desert sky over a lush tranquil emerald oasis pool fringed by tall date palms and rippling golden sand dunes stretching to the shimmering horizon.';
+    }
+    if (room.key === 'home11') {
+      return 'COZY TOLKIEN HOBBIT HOLE WITH ONE ROUND SUNLIT WINDOW: Warm round-timbered Shire hobbit study with a crackling brick fireplace on the left, plush overstuffed velvet armchair facing the hearth, floor-to-ceiling wooden bookshelves on the right, and ONE clearly defined round wooden Shire window looking out onto sunlit green hills.';
+    }
+    if (room.key === 'home9') {
+      return 'RETRO-1980S SCI-FI FANTASY SCOUTSHIP CABIN (SEALED): Classic Michael Whelan / E.E. Doc Smith pulp space-opera starship cabin with brushed silver control consoles, amber glowing indicator gauges, curved viewport showing distant starry deep space — ZERO readable text or modern Earth windows.';
+    }
+    if (room.key === 'home19') {
+      return 'HALL OF THE ANCIENTS — COLOSSAL SUN-SHAFT CAVERN (SEALED): Vast awe-inspiring subterranean carved rock hall where dramatic golden sunbeams slant down through long narrow sky-slots cut high in the soaring stone ceiling.';
+    }
+    if (room.key === 'home20') {
+      return 'SPOTLESS WHITE WIZARD CLEAN ROOM (SEALED): Surreal minimalist gleaming white alabaster/ceramic wizard sanctuary chamber with soft overhead light, faint shimmering air currents descending to a finely perforated white floor, and a sleek white counter — ZERO readable text.';
+    }
+    if (room.zoneIndex >= 12 && room.zoneIndex <= 17) {
+      const emptyVars = [
+        'quiet unfurnished medieval wizard tower stone room with arched vaulted ceiling and warm dust motes',
+        'bare ancient stone chamber with sweeping curved granite walls, polished flagstone floor, and a lone unlit iron sconce',
+        'unfurnished timber-beamed sanctuary room awaiting a wizard\'s furnishings, warm atmospheric shadows',
+        'simple octagonal carved-stone chamber with geometric floor tiles and serene golden ambient light',
+      ];
+      return `SEALED UNFURNISHED WIZARD CHAMBER: ${emptyVars[room.zoneIndex % emptyVars.length]} — ZERO exterior windows.`;
+    }
+    return 'COZY ENCLOSED WIZARD SANCTUM (SEALED): Atmospheric fireside wizard parlor, oak-desk arch-mage study, grand heroic painting gallery, knight\'s training workroom, subterranean crystal heart cavern, or marble raised-dais chamber lit by warm hearth fires and candles — ZERO exterior windows, ZERO readable text.';
+  }
+  if (room.zone === 'HEAVEN') {
+    if (['heaven3', 'heaven13', 'heaven14', 'heaven17', 'heaven21', 'heaven22', 'heaven23', 'heaven25', 'heaven36'].includes(room.key)) {
+      return 'MYTHIC HEAVENLY / NORSE HALL INTERIOR (SEALED): Grand mythic interior — vast sunlit canvas Tabernacle tent (heaven3), dazzling rainbow-refracting crystalline Diamond Palace (heaven13), cozy humble Cloud 13 room (heaven14), solemn medieval hall of relics (heaven17), silver-thatched Hall of the Slain Valaskjalf (heaven21), lapping crystal-water Sokkvabekk with two golden chairs (heaven22), towering mountain hall Thrymheim (heaven23), or monumental golden Valhalla roofed with shields and spear-rafters (heaven25) — ZERO readable text.';
+    }
+    return 'SWEEPING MYTHIC OPEN-SKY PARADISE / NORSE REALM / WILDERNESS: Vast luminous open sky matching the room\'s biome — glowing golden cloud banks & Pearly Gates, lush Eden gardens, Seventh Heaven with blue moon & golden sun, silver sea, glowing Alfheim glades, sunlit snowy tundra, maple & redwood forests, golden plains, or twilight bayou swamp — ZERO readable text.';
+  }
+  if (room.zone === 'ZORK') {
+    const idx = room.zoneIndex || 0;
+    const zorkOutdoors = new Set([2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,22,31,32,54,55,56,57,64]);
+    if (zorkOutdoors.has(idx)) {
+      if (idx === 10) {
+        return 'OUTDOOR ICONIC ZORK WEST OF HOUSE: Sunlit New England meadow facing the front of a charming weathered white colonial wooden house with boarded-up windows, a rustic red mailbox standing beside the dirt path, framed by lush pine woods under a bright painterly blue sky — ZERO readable text.';
+      }
+      if (idx === 22) {
+        return 'OUTDOOR END OF RAINBOW RIVER CANYON: Narrow rocky beach along the sparkling Frigid River beneath towering sunlit white limestone cliffs, with a vivid luminous painterly rainbow arching right down to the rocky river shore under bright open sky.';
+      }
+      const forestVars = [
+        'winding pine-needle trail flanked by towering mossy hemlocks and dappled golden shafts of sunlight',
+        'dense ancient woodland clearing ringed by gnarled oaks, wild ferns, and drifting forest mist',
+        'dimly lit deep timber forest path with mossy fallen logs and thick emerald undergrowth',
+        'sun-dappled woodland track where high pine boughs arch overhead toward distant rocky ridges',
+      ];
+      const extra = /forest|clearing/i.test(room.title) ? ` (${forestVars[idx % forestVars.length]})` : '';
+      return `OUTDOOR CLASSIC ZORK OVERWORLD SCENE${extra}: Full sweeping painterly sky and natural daylight matching the White House meadow, ancient New England forest, Aragain Falls canyon, Flood Control Dam #3, or White Cliffs shoreline — ZERO readable text.`;
+    }
+    if (idx === 21) {
+      return 'WHITE HOUSE KITCHEN WITH ONE CLEAR AJAR EAST WINDOW: Cozy weathered colonial wooden kitchen with scrubbed timber prep table, dark brick chimney flue, dark wooden stairs rising up, and ONE clearly defined small wooden sash window slightly ajar on the east wall looking out into sunlit green forest trees.';
+    }
+    if (idx === 24) {
+      return 'ICONIC ZORK LIVING ROOM (SEALED): Atmospheric colonial wooden parlor with a gleaming glass-fronted trophy case on the wall, rich crimson-and-gold oriental rug centered on plank floors, a heavy nailed-shut gothic wooden door on the west wall (carved arcane emblem, NO readable text), and warm oil-lamp glow — ZERO exterior windows.';
+    }
+    if (idx === 50) {
+      return 'ZORK MIRROR ROOM (SEALED): Tall square subterranean carved-stone chamber whose entire south wall is a colossal ornate antique silvered mirror reflecting the torchlit cavern back into infinity — ZERO exterior windows.';
+    }
+    if (idx === 53) {
+      return 'ZORK ENTRANCE TO HADES (SEALED): Foreboding dark subterranean stone cavern standing before a towering iron-and-basalt underworld archway glowing with eerie sulfurous crimson haze and swirling ghostly mists beyond — ZERO readable text, ZERO outdoor sky.';
+    }
+    if (idx === 58) {
+      return 'ZORK TORCH ROOM (SEALED): Grand domed subterranean circular stone chamber with a circular wooden gallery railing 20 feet up around the dome rim and a pristine glowing white marble pedestal standing dramatically in the center — ZERO outdoor sky.';
+    }
+    const mazeVars = [
+      'low twisting hand-hewn limestone tunnel curving sharply around mossy rock outcrops',
+      'narrow rugged underground crawlway with damp stalactites and weathered torch soot on the ceiling',
+      'cramped branching cavern passage with scattered loose scree and shadowy dark alcoves',
+      'irregular subterranean stone passage lit by faint warm lantern glow vanishing around a tight bend',
+    ];
+    const extra = /maze|passage|cave|dead end/i.test(room.title) ? ` (${mazeVars[idx % mazeVars.length]})` : '';
+    return `SEALED GREAT UNDERGROUND EMPIRE INTERIOR (ZORK)${extra}: Completely enclosed subterranean cavern, attic, cellar, art gallery, 69-color paint-splattered studio, troll room, reservoir shore, Egyptian tomb, ancient temple, or dam maintenance room — ZERO outdoor sky or exterior windows, ZERO readable text.`;
   }
 
   if (room.zone === 'OPERA') {

@@ -748,6 +748,32 @@ export const ROOM_LIGHT_PROFILES = {
       { type: 'shimmer', x: 0.46, y: 0.78, radius: 0.34, color: [255, 168, 72], intensity: 0.28 },
     ],
   },
+
+  // The Chat Room — warm twinkling magical wizard fireplace
+  home1: {
+    ambience: 'hearth',
+    lights: [
+      { type: 'fire', x: 0.21, y: 0.64, radius: 0.24, color: [255, 152, 46], coreColor: [255, 234, 154], intensity: 0.54, embers: 14, emberSpread: 0.06 },
+      { type: 'arcane', x: 0.76, y: 0.56, radius: 0.14, color: [186, 156, 255], intensity: 0.28 },
+    ],
+  },
+
+  // The Hobbit Hole — cozy crackling Shire fireplace
+  home11: {
+    ambience: 'hearth',
+    lights: [
+      { type: 'fire', x: 0.20, y: 0.64, radius: 0.24, color: [255, 148, 42], coreColor: [255, 228, 140], intensity: 0.54, embers: 12, emberSpread: 0.05 },
+    ],
+  },
+
+  // Valhalla — golden sunlit shield hall & roaring river Thund
+  heaven25: {
+    ambience: 'stream',
+    lights: [
+      { type: 'shimmer', x: 0.30, y: 0.34, radius: 0.34, color: [255, 232, 156], intensity: 0.28 },
+      { type: 'shimmer', x: 0.54, y: 0.54, radius: 0.30, color: [255, 214, 124], intensity: 0.20 },
+    ],
+  },
 };
 
 export function getRoomAmbience(room) {

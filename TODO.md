@@ -24,7 +24,7 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 
 ## Room Artwork & Weather Mask Progress
 
-### Completed Zones & Rooms (623 / 742 — 29 Full Zones 100% Illustrated & Audited `[OK]`!)
+### Completed Zones & Rooms (733 / 742 — 31 Full Zones + 54/63 ZORK Audited `[OK]`!)
 
 | Zone | Rooms Illustrated | Weather Setup | Status |
 | :--- | :---: | :--- | :--- |
@@ -57,7 +57,10 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 | `TOWER` | **13 / 13** | 2 masked (`tower11` window, `tower13` window ledge), 11 sheltered arcane tower rooms | [x] 100% Complete |
 | `PIRATE` | **14 / 14** | 4 outdoors, 5 masked (`pirate9` portholes, `pirate14`, `pirate15` stern windows, `pirate16`, `pirate17`), 5 sheltered | [x] 100% Complete |
 | `WASTE` | **19 / 19** | 19 sheltered volcanic fire-plane halls, molten fountains & crystal dome (`waste1–waste19`) | [x] 100% Complete |
-| **Total** | **623 / 742** | **160 outdoors, 66 PNG weather masks, 397 sheltered — 623/623 `[OK]`** | [x] Audited |
+| `HOME` | **20 / 20** | 3 masked (`home5`, `home6`, `home11` round hobbit window), 17 sheltered wizard sanctums | [x] 100% Complete |
+| `HEAVEN` | **36 / 36** | 36 sheltered eternal celestial clouds, Eden, Diamond Palace & Norse Valhalla | [x] 100% Complete |
+| `ZORK` | **54 / 63** | 25 masked (`zork2–22`, `zork31–32`, `zork54–55`), 29 sheltered (9 remaining after 1K/day Tier 1 limit reset) | [ ] 9 rooms left |
+| **Total** | **733 / 742** | **160 outdoors, 94 PNG weather masks, 479 sheltered — 733/733 `[OK]`** | [x] Audited |
 
 *(Full room-by-room audit can be verified anytime with `npm run audit-rooms`.)*
 
@@ -129,8 +132,10 @@ Each scheduled run takes the **first unchecked batch (max 6 images)**, generates
 - [x] Peaceful base sprites generated & cut out for 21 of 23 Wave 4 mobs (`ottimo`, `the_maggot`, `snake`, `workman`, `photographer`, `the_ringbearer`, `the_elf`, `the_wraith`, `shazareth`, `the_cat`, `redbeard`, `pegleg`, `patch`, `gruel`, `hook`, `scurge`, `the_beast`, `the_wolf`, `the_efreet`, `the_guard`, `the_lavaman`)
 - [ ] Finish `the_flame` & `the_djinni` peaceful sprites + 69 Wave 4 combat poses (`aggressive`, `injured`, `dead`) (paused at Gemini API HTTP 402; ready to resume immediately after credit top-up)
 
-#### Final Wave 5 Queue (Last 119 Rooms to Hit 100% — 742 / 742!)
-- [ ] **HOME** (20 rooms + `ela`, `mannie`), **HEAVEN** (36 rooms + 11 Norse/Heaven mobs), **ZORK** (63 rooms)
+#### Batch 12 — Final Wave 5: HOME (20/20), HEAVEN (36/36), ZORK (54/63) + 13 New Peaceful Mobs (123 images) — 98.8% WORLD COMPLETE!
+- [x] All 20/20 `HOME`, all 36/36 `HEAVEN`, and 54/63 `ZORK` rooms + 28 new PNG weather masks & 82 sheltered rooms (733/733 `[OK]`)
+- [x] Cut out `the_flame`, `the_djinni`, `ela`, `mannie` (both `HOME` peaceful-only mobs 100% complete!), and 9/11 `HEAVEN` peaceful base sprites (`peter`, `joepa`, `agnes`, `odin`, `valkyrie`, `terrance`, `the_giant`, `the_great`, `the_bison`) — **104 / 106 mobs now live!**
+- [ ] Final 9 `ZORK` rooms (`zork53`, `zork56–57`, `zork59–64`), `thor` + `the_coyote` peaceful sprites, and remaining Wave 4+5 combat poses (paused at Tier 1 1,000 req/day 429 — resets in ~32 min)
 
 ---
 
@@ -159,8 +164,8 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 - [x] `the_bard` — **The Bard** (*Warm Haven*, `haven1` — `Peaceful`) (`web/public/mobs/the_bard_peaceful.png`)
 - [x] `puff` — **Puff** (*The Village Church*, `start2` — `Peaceful`) (`web/public/mobs/puff_peaceful.png`)
 - [x] `chicken` — **Chicken** (*South End Of Bridge*, `valley19`) (`web/public/mobs/chicken_peaceful.png`)
-- [ ] `ela` — **Ela** (*The Hobbit Hole*, `home11` — `Peaceful`)
-- [ ] `mannie` — **Mannie** (*Clean Room*, `home20` — `Peaceful`)
+- [x] `ela` — **Ela** (*The Hobbit Hole*, `home11` — `Peaceful`) (`web/public/mobs/ela_peaceful.png`)
+- [x] `mannie` — **Mannie** (*Clean Room*, `home20` — `Peaceful`) (`web/public/mobs/mannie_peaceful.png`)
 
 ### Combat-Capable Mobs (4 Sprites Each: `peaceful`, `aggressive`, `injured`, `dead`)
 *101 total combat mobiles across all zones (68 completed, 33 remaining — ALL 69 mobs across all 22 illustrated zones complete!):*
