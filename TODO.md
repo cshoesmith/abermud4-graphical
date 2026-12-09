@@ -24,7 +24,7 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 
 ## Room Artwork & Weather Mask Progress
 
-### Completed Zones & Rooms (284 / 742 — 9 Full Zones 100% Illustrated & Audited `[OK]`!)
+### Completed Zones & Rooms (354 / 742 — 15 Full Zones 100% Illustrated & Audited `[OK]`!)
 
 | Zone | Rooms Illustrated | Weather Setup | Status |
 | :--- | :---: | :--- | :--- |
@@ -37,7 +37,13 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 | `FOREST` | **15 / 15** | 13 outdoors, 1 masked (`forest34` *The Troll's Cave*), 1 sheltered (`forest1`) | [x] 100% Complete |
 | `OPERA` | **29 / 29** | 29 sheltered Gothic opera house & subterranean lake/cellars (`opera8–opera36`) | [x] 100% Complete |
 | `EFOREST` | **66 / 66** | 14 outdoors, 4 masked (`eforest4`, `eforest16`, `eforest19`, `eforest38`), 48 sheltered | [x] 100% Complete |
-| **Total** | **284 / 742** | **103 outdoors, 31 PNG weather masks, 150 sheltered — 284/284 `[OK]`** | [x] Audited |
+| `PIT` | **1 / 1** | 1 sheltered (`pit1`) | [x] 100% Complete |
+| `DEAD` | **3 / 3** | 3 sheltered (`dead1–dead3`) | [x] 100% Complete |
+| `MOOR` | **11 / 11** | 11 outdoors (`moor1–moor11`) | [x] 100% Complete |
+| `ISLAND` | **12 / 12** | 11 outdoors, 1 open-air masked (`island12`) | [x] 100% Complete |
+| `OAKTREE` | **21 / 21** | 13 outdoors, 4 masked (`oaktree7`, `oaktree9`, `oaktree10`, `oaktree12`), 4 sheltered (`oaktree8`, `oaktree19–oaktree21`) | [x] 100% Complete |
+| `CHURCH` | **22 / 22** | 5 outdoors, 9 masked (`church1`, `church2`, `church5`, `church10–church12`, `church19`, `church21`, `church22`), 8 sheltered | [x] 100% Complete |
+| **Total** | **354 / 742** | **143 outdoors, 45 PNG weather masks, 166 sheltered — 354/354 `[OK]`** | [x] Audited |
 
 *(Full room-by-room audit can be verified anytime with `npm run audit-rooms`.)*
 
@@ -90,9 +96,13 @@ Each scheduled run takes the **first unchecked batch (max 6 images)**, generates
 - [x] All 66/66 `EFOREST` rooms (`eforest2–eforest67`, 4 sub-biomes) + 4 PNG weather masks (`eforest4`, `eforest16`, `eforest19`, `eforest38`), 48 sheltered + `eforest10` starlight sparkles
 - [x] All 19 `EFOREST` combat mobs (`the_bear`, `loonitherin`, `rotty`, `cerberus`, `asmadeus`, `asmodeus`, `the_succubus`, `the_captain`, `the_jailor`, `the_prisoner`, `the_gargoyle`, `guido`, `nunzio`, `the_lich`, `priest`, `keldar`, `gorden`, `commander`, `truffle` — 76 sprites)
 
-#### Next Zones Queue
-- [ ] **MOOR / CAVE / QUARRY / ISLAND** rooms + `the_haggis` + Dwarves (`bomber`, `owin`, `glowin`, `smythe`, `dio`)
-- [ ] **CASTLE / TOWER / CHURCH / CATACOMB** rooms + Classic Bosses (`the_wraith`, `shazareth`, `the_dragon`, `the_golem`, `the_zombie`)
+#### Batch 8 — Connected Surface Wave 1: PIT (1), DEAD (3), MOOR (11), ISLAND (12), OAKTREE (21), CHURCH (22) + 5 Peaceful Mobs (75 images) — ROOMS COMPLETE, COMBAT POSES QUEUED
+- [x] All 70 rooms across `PIT`, `DEAD`, `MOOR`, `ISLAND`, `OAKTREE`, and `CHURCH` + 14 new PNG weather masks (`island12`, `oaktree7`, `oaktree9`, `oaktree10`, `oaktree12`, `church1`, `church2`, `church5`, `church10–church12`, `church19`, `church21`, `church22`) & 16 sheltered rooms (354/354 `[OK]`)
+- [x] Peaceful base sprites generated & cut out for all 5 Wave 1 mobs (`the_native_peaceful.png`, `viola_peaceful.png`, `cosimo_peaceful.png`, `the_vixen_peaceful.png`, `the_zombie_peaceful.png`)
+- [ ] Remaining 15 combat poses (`aggressive`, `injured`, `dead`) for `the_native`, `viola`, `cosimo`, `the_vixen`, `the_zombie` (paused at Gemini API HTTP 402; ready to resume in ~40s once credits are topped up)
+
+#### Next Zones Queue (Remaining Directly Connected Zones)
+- [ ] **CASTLE** (18 rooms + `the_golem`), **ICECAVE** (17 rooms + `the_guardian`, `the_unicorn`, `the_gambler`), **QUARRY** (18 rooms), **CAVE** (40 rooms + `the_haggis`, `the_dragon`, Dwarves `bomber`, `owin`, `glowin`, `smythe`, `dio`), **ORCHOLD** (32 rooms + 8 orc mobs)
 
 ---
 
@@ -142,9 +152,10 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 - [x] `the_fuzzball` — **The Fuzzball** (*Forest*, `forest26`, HP 5) — all 4 states generated & cut out
 - [x] `OPERA` Mobs (`andre`, `carlotta`, `ratcatcher`, `joseph`) — all 4 states each (16 sprites) generated & cut out
 - [x] `EFOREST` Mobs (`the_bear`, `loonitherin`, `rotty`, `cerberus`, `asmadeus`, `asmodeus`, `the_succubus`, `the_captain`, `the_jailor`, `the_prisoner`, `the_gargoyle`, `guido`, `nunzio`, `the_lich`, `priest`, `keldar`, `gorden`, `commander`, `truffle`) — all 4 states each (76 sprites) generated & cut out
+- [ ] Wave 1 Connected Mobs (`the_native`, `viola`, `cosimo`, `the_vixen`, `the_zombie`) — `peaceful` sprites done & installed; 15 combat poses (`aggressive`, `injured`, `dead`) queued for next credit top-up
 - [ ] `the_haggis` — **The Haggis** (*The Lair Of The Haggis*, `cave42`, HP 50) — 4 states
 - [ ] Dwarves (`bomber`, `owin`, `glowin`, `smythe`, `dio`) — 4 states each
-- [ ] Classic Bosses (`the_wraith`, `shazareth`, `the_dragon`, `the_golem`, `the_zombie`) — 4 states each
+- [ ] Classic Bosses (`the_wraith`, `shazareth`, `the_dragon`, `the_golem`) — 4 states each
 - [ ] Remaining 53 combat mobiles in `web/public/data/world.json`
 - [x] Background-removal helper script (`scripts/cutout-mob.ps1`) to convert chroma-key mob paintings to clean transparent PNG sprites in `web/public/mobs/`
 

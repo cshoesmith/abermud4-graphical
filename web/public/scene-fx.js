@@ -413,6 +413,137 @@ export const ROOM_LIGHT_PROFILES = {
       },
     ],
   },
+
+  // The Pit — eerie swirling cosmic void abyss
+  pit1: {
+    ambience: 'cave',
+    lights: [
+      {
+        type: 'arcane',
+        x: 0.50,
+        y: 0.08,
+        radius: 0.28,
+        color: [255, 198, 134],
+        intensity: 0.24,
+      },
+      {
+        type: 'arcane',
+        x: 0.50,
+        y: 0.78,
+        radius: 0.34,
+        color: [118, 136, 232],
+        intensity: 0.22,
+      },
+    ],
+  },
+
+  // Dead — cavernous afterlife hall with arcane summoning wisps
+  dead1: {
+    ambience: 'cave',
+    lights: [
+      {
+        type: 'arcane',
+        x: 0.28,
+        y: 0.42,
+        radius: 0.26,
+        color: [132, 206, 255],
+        intensity: 0.30,
+      },
+      {
+        type: 'arcane',
+        x: 0.52,
+        y: 0.44,
+        radius: 0.22,
+        color: [255, 224, 140],
+        intensity: 0.24,
+      },
+    ],
+  },
+
+  // Mansion Landing — jewel-toned heraldic stained-glass sunlight shimmer
+  oaktree8: {
+    lights: [
+      {
+        type: 'shimmer',
+        x: 0.80,
+        y: 0.35,
+        radius: 0.28,
+        color: [255, 214, 128],
+        intensity: 0.24,
+      },
+      {
+        type: 'shimmer',
+        x: 0.46,
+        y: 0.84,
+        radius: 0.32,
+        color: [255, 196, 136],
+        intensity: 0.20,
+      },
+    ],
+  },
+
+  // Mansion Salon — glittering brass chandeliers & candlelit candelabras
+  oaktree10: {
+    lights: [
+      {
+        type: 'candle',
+        x: 0.50,
+        y: 0.14,
+        radius: 0.14,
+        color: [255, 214, 120],
+        intensity: 0.30,
+      },
+      {
+        type: 'candle',
+        x: 0.65,
+        y: 0.24,
+        radius: 0.10,
+        color: [255, 210, 114],
+        intensity: 0.26,
+      },
+      {
+        type: 'candle',
+        x: 0.96,
+        y: 0.55,
+        radius: 0.11,
+        color: [255, 198, 96],
+        intensity: 0.32,
+      },
+    ],
+  },
+
+  // Fox Den — glowing red-amber lantern perched beside the cavern sign
+  oaktree21: {
+    ambience: 'cave',
+    lights: [
+      {
+        type: 'lantern',
+        x: 0.855,
+        y: 0.385,
+        radius: 0.19,
+        color: [255, 112, 42],
+        coreColor: [255, 220, 124],
+        intensity: 0.56,
+      },
+    ],
+  },
+
+  // The Northeast Barrow — lone flickering graveyard lantern in the foreground
+  church22: {
+    lights: [
+      {
+        type: 'lantern',
+        x: 0.895,
+        y: 0.935,
+        radius: 0.22,
+        color: [255, 152, 48],
+        coreColor: [255, 228, 146],
+        intensity: 0.52,
+        embers: 5,
+        emberSpread: 0.04,
+      },
+    ],
+  },
 };
 
 export function getRoomAmbience(room) {
@@ -448,8 +579,9 @@ export function getRoomAmbience(room) {
   // Seaside / coastal ocean waves & seagulls
   const isSeaside =
     zone === 'SEA' ||
+    zone === 'ISLAND' ||
     flags.has('OnWater') ||
-    ['village4', 'village6', 'village7', 'village12', 'village13', 'village23', 'village24'].includes(key) ||
+    ['village4', 'village6', 'village7', 'village12', 'village13', 'village23', 'village24', 'oaktree9', 'oaktree12', 'oaktree17'].includes(key) ||
     /\b(sea shore|seashore|jetty|secret cove|sea cave|ocean|beach|coast|waves|sea birds|gulls|harbour|harbor|pier|wharf|quay|dock)\b/.test(text);
 
   if (isSeaside) {
@@ -466,7 +598,10 @@ export function getRoomAmbience(room) {
   // Underground / cave drips
   const isOutdoors = Boolean(room.isOutdoors || flags.has('Outdoors'));
   if (!isOutdoors && !flags.has('OnWater')) {
-    if (key === 'village23' || (!room.weatherMask && /\b(cave|cavern|tunnel|mine|dungeon|cellar|well|crypt|sewer|underground|grotto)\b/.test(text))) {
+    if (
+      ['village23', 'oaktree19', 'oaktree20', 'oaktree21', 'church17'].includes(key) ||
+      (!room.weatherMask && /\b(cave|cavern|tunnel|mine|dungeon|cellar|well|crypt|sewer|underground|grotto|burrow|barrow)\b/.test(text))
+    ) {
       tags.add('cave');
     }
   }

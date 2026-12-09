@@ -150,7 +150,23 @@
     "eforest64",
     "eforest65",
     "eforest66",
-    "eforest67"
+    "eforest67",
+    "pit1",
+    "dead1",
+    "dead2",
+    "dead3",
+    "oaktree8",
+    "oaktree19",
+    "oaktree20",
+    "oaktree21",
+    "church3",
+    "church4",
+    "church6",
+    "church7",
+    "church8",
+    "church9",
+    "church17",
+    "church20"
   ],
   "rooms": {
     "start1": {
@@ -707,6 +723,219 @@
             [4.0, 34.0],
             [10.5, 18.0]
           ]
+        }
+      ]
+    },
+    "island12": {
+      "width": 688,
+      "height": 384,
+      "feather": 0,
+      "regions": [
+        {
+          "name": "Open volcanic lava wasteland (missing Outdoors flag in world.json)",
+          "alpha": 1.0,
+          "points": [[0, 0], [100, 0], [100, 100], [0, 100]]
+        }
+      ]
+    },
+    "oaktree7": {
+      "width": 688,
+      "height": 384,
+      "feather": 3,
+      "regions": [
+        {
+          "name": "Tall sunlit garden window between white taffeta drapes",
+          "alpha": 1.0,
+          "points": [[6.0, 0.0], [29.0, 0.0], [29.0, 63.0], [6.0, 66.0]]
+        }
+      ]
+    },
+    "oaktree9": {
+      "width": 688,
+      "height": 384,
+      "feather": 0,
+      "regions": [
+        {
+          "name": "Open-air ilex tree canopy pavilion overlooking the sea",
+          "alpha": 1.0,
+          "points": [[0, 0], [100, 0], [100, 100], [0, 100]]
+        }
+      ]
+    },
+    "oaktree10": {
+      "width": 688,
+      "height": 384,
+      "feather": 3,
+      "regions": [
+        {
+          "name": "Open French terrace doorway to villa gardens",
+          "alpha": 1.0,
+          "points": [[9.0, 15.0], [20.0, 19.0], [20.0, 69.0], [9.0, 72.0]]
+        },
+        {
+          "name": "Tall arched middle parlor window",
+          "alpha": 1.0,
+          "points": [[31.0, 15.0], [34.0, 11.0], [38.0, 14.0], [40.0, 25.0], [40.0, 56.0], [31.0, 58.0]]
+        },
+        {
+          "name": "Tall arched right parlor window",
+          "alpha": 1.0,
+          "points": [[45.0, 23.0], [48.0, 18.0], [50.0, 24.0], [50.0, 51.0], [45.0, 52.0]]
+        }
+      ]
+    },
+    "oaktree12": {
+      "width": 688,
+      "height": 384,
+      "feather": 0,
+      "regions": [
+        {
+          "name": "Open-air white marble mansion porch overlooking gardens and sea",
+          "alpha": 1.0,
+          "points": [[0, 0], [100, 0], [100, 100], [0, 100]]
+        }
+      ]
+    },
+    "church1": {
+      "width": 688,
+      "height": 384,
+      "feather": 0,
+      "regions": [
+        {
+          "name": "Open-air overgrown churchyard",
+          "alpha": 1.0,
+          "points": [[0, 0], [100, 0], [100, 100], [0, 100]]
+        }
+      ]
+    },
+    "church2": {
+      "width": 688,
+      "height": 384,
+      "feather": 4,
+      "regions": [
+        {
+          "name": "Left ruined Gothic bay opening to churchyard",
+          "alpha": 1.0,
+          "points": [[13.0, 0.0], [22.0, 0.0], [26.0, 18.0], [24.0, 62.0], [10.0, 64.0], [10.0, 16.0]]
+        },
+        {
+          "name": "Central pointed Gothic doorway archway to graveyard",
+          "alpha": 1.0,
+          "points": [[43.0, 66.0], [43.0, 43.0], [46.0, 27.0], [52.0, 18.0], [58.0, 24.0], [61.0, 39.0], [61.0, 66.0]]
+        }
+      ]
+    },
+    "church5": {
+      "width": 688,
+      "height": 384,
+      "feather": 4,
+      "regions": [
+        {
+          "name": "Gaping broken timber roof opening to overcast sky",
+          "alpha": 1.0,
+          "points": [[28.0, 0.0], [55.0, 0.0], [55.0, 14.0], [47.0, 28.0], [39.0, 24.0], [34.0, 27.0], [29.0, 16.0]]
+        },
+        {
+          "name": "Right Gothic archway sky opening",
+          "alpha": 1.0,
+          "points": [[84.0, 35.0], [86.0, 26.0], [89.0, 25.0], [89.0, 60.0], [84.0, 58.0]]
+        }
+      ]
+    },
+    "church10": {
+      "width": 688,
+      "height": 384,
+      "feather": 4,
+      "regions": [
+        {
+          "name": "Gaping broken nave roof opening to grey sky",
+          "alpha": 1.0,
+          "points": [[31.0, 0.0], [56.0, 0.0], [53.0, 16.0], [45.0, 25.0], [37.0, 16.0]]
+        }
+      ]
+    },
+    "church11": {
+      "width": 688,
+      "height": 384,
+      "feather": 4,
+      "regions": [
+        {
+          "name": "Far-left tall Gothic tower lancet window",
+          "alpha": 1.0,
+          "points": [[11.0, 48.0], [11.0, 14.0], [16.0, 4.0], [22.0, 6.0], [26.0, 18.0], [26.0, 48.0]]
+        },
+        {
+          "name": "Middle Gothic tower lancet window",
+          "alpha": 1.0,
+          "points": [[43.0, 53.0], [43.0, 22.0], [48.0, 11.0], [53.0, 20.0], [53.0, 51.0]]
+        },
+        {
+          "name": "Belfry louver opening behind hanging bells",
+          "alpha": 1.0,
+          "points": [[58.0, 56.0], [60.0, 30.0], [74.0, 25.0], [75.0, 55.0]]
+        }
+      ]
+    },
+    "church12": {
+      "width": 688,
+      "height": 384,
+      "feather": 4,
+      "regions": [
+        {
+          "name": "Far-left louvered belfry window",
+          "alpha": 1.0,
+          "points": [[4.0, 65.0], [4.0, 22.0], [9.0, 12.0], [12.0, 26.0], [12.0, 64.0]]
+        },
+        {
+          "name": "Center-right belfry arch window",
+          "alpha": 1.0,
+          "points": [[50.0, 62.0], [50.0, 35.0], [55.0, 27.0], [58.0, 36.0], [58.0, 62.0]]
+        },
+        {
+          "name": "Right belfry window behind bell",
+          "alpha": 1.0,
+          "points": [[64.0, 62.0], [64.0, 34.0], [70.0, 29.0], [73.0, 38.0], [73.0, 62.0]]
+        },
+        {
+          "name": "Far-right Gothic belfry window",
+          "alpha": 1.0,
+          "points": [[84.0, 64.0], [84.0, 26.0], [90.0, 14.0], [94.0, 25.0], [94.0, 64.0]]
+        }
+      ]
+    },
+    "church19": {
+      "width": 688,
+      "height": 384,
+      "feather": 0,
+      "regions": [
+        {
+          "name": "Open-air treacherous marsh",
+          "alpha": 1.0,
+          "points": [[0, 0], [100, 0], [100, 100], [0, 100]]
+        }
+      ]
+    },
+    "church21": {
+      "width": 688,
+      "height": 384,
+      "feather": 4,
+      "regions": [
+        {
+          "name": "Gaping broken church roof opening overhead",
+          "alpha": 1.0,
+          "points": [[36.0, 0.0], [63.0, 0.0], [60.0, 32.0], [55.0, 44.0], [45.0, 42.0], [40.0, 26.0]]
+        }
+      ]
+    },
+    "church22": {
+      "width": 688,
+      "height": 384,
+      "feather": 0,
+      "regions": [
+        {
+          "name": "Open-air shadow-shrouded northeast barrow mound",
+          "alpha": 1.0,
+          "points": [[0, 0], [100, 0], [100, 100], [0, 100]]
         }
       ]
     }

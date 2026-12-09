@@ -47,6 +47,18 @@ const ZONE_ART_DIRECTION = {
     'Mythic ancient high-fantasy sanctuary with warm painterly stone and timber craftsmanship.',
   HAVEN:
     'Warm firelit alpine tavern sanctuary sheltered from snowy mountain peaks.',
+  PIT:
+    'Surreal 1980s High Fantasy cosmic abyss oil painting (Michael Whelan & Keith Parkinson): vertigo-inducing endless starless chasm and swirling mist-wreathed stone void.',
+  DEAD:
+    'Haunting mythic 1980s Dark Fantasy oil painting (Michael Whelan, Alan Lee, John Howe): cavernous obsidian afterlife halls of swirling arcane mists, leviathan nautical perils, and surreal shadowed chambers of shattered dreams.',
+  MOOR:
+    'Atmospheric 1980s British/Celtic High Fantasy oil painting (Alan Lee, John Howe, Rodney Matthews): sweeping windswept misty moorlands, tangled flowering gorse and rust-brown bracken, lichen-crusted dry-stone walls, crumbling roofless stone farmhouses, jagged ancient standing stones in silent hollows, and heavy silver-grey highland skies.',
+  ISLAND:
+    'Dramatic 1980s Adventure Fantasy oil painting (Keith Parkinson, Larry Elmore, classic N.C. Wyeth adventure): remote volcanic island with lonely golden-grey sandy coves, jagged black basalt lava flows, jungle-choked ancient classical stone amphitheatre & harbour ruins, high sea-swept crags, and a rumbling smoking volcanic crater.',
+  OAKTREE:
+    'Enchanting 18th-century Mediterranean High Fantasy oil painting inspired by Italo Calvino\'s Baron in the Trees (Alan Lee, Brian Froud, classic sunlit Italianate pastoral): vast sunlit Ligurian canopy of ancient oaks, elms, mulberries, blooming white magnolias, olive groves, and coastal cliffs overlooking a limpid azure sea; an opulent sunlit Italianate aristocratic villa with white marble porches, stained glass, and gilt salons; plus earthy root-tangled fox burrows deep beneath the great oak.',
+  CHURCH:
+    'Atmospheric 1980s Gothic Fantasy oil painting (John Howe, Alan Lee, classic Hammer Horror meets AD&D): crumbling moss-draped medieval stone abbey and rain-streaked churchyard, rotting oak pews beneath gaping broken timber roofs, damp spiral belfry stairs and tarnished bronze bells, misty hilltop ancient turf barrows, weathered uninscribed tombstones, and treacherous boggy marshes.',
 };
 
 function loadApiKey() {
@@ -139,6 +151,69 @@ function classifyLightingGuidance(room, neighborLines) {
     return isCold
       ? 'OUTDOOR COLD / ALPINE SCENE: Full open wintry sky, snow-dusted rocks/terrain, crisp icy atmosphere matching adjacent mountain passes.'
       : 'OUTDOOR SCENE: Full open painterly sky and natural daylight matching the surrounding zone terrain.';
+  }
+
+  if (room.zone === 'PIT') {
+    return 'INFINITE COSMIC VOID (SEALED): Dramatic downward plunge through swirling twilight mists and sheer disappearing abyssal stone into an endless starry-dark void — ZERO architectural walls or windows.';
+  }
+  if (room.zone === 'DEAD') {
+    if (room.key === 'dead2') {
+      return 'INSIDE AN ENORMOUS WHALE GULLET (SEALED): Surreal dark painterly fantasy view sliding down the cavernous ribbed moist throat of a colossal leviathan whale with faint glowing sea-mist far behind — ZERO windows or sky.';
+    }
+    if (room.key === 'dead3') {
+      return 'SURREAL SHADOW CHAMBER OF SHATTERED DREAMS (SEALED): Oppressive dim gothic fantasy chamber strewn with shattered gilt mirrors, wilted roses, broken crowns, and drifting violet-grey shadow mists — ZERO windows or sky.';
+    }
+    return 'BLACK CAVERNOUS AFTERLIFE HALL (SEALED): Colossal dim obsidian cavern hall of waiting spirits and swirling pale blue-gold wizardly summoning mists, ancient rune-carved monoliths, ZERO outdoor sky or windows.';
+  }
+  if (room.zone === 'ISLAND' && room.key === 'island12') {
+    return 'OUTDOOR VOLCANIC LAVA WASTELAND: Full open sweeping ocean-island sky above a vast rugged expanse of cracked black basalt lava fields dotted with hardy coastal scrub and stunted windswept bushes.';
+  }
+  if (room.zone === 'OAKTREE') {
+    if (room.key === 'oaktree9') {
+      return 'OPEN-AIR CANOPY PAVILION (IN THE ILEX TREE): High amidst dense sunlit dark-green ilex leaves with open Mediterranean sky peeking through the branches, a whimsical hanging cloth pavilion with wind-billowed linen curtains, fringed parasol, and fluttering silk ribbons.';
+    }
+    if (room.key === 'oaktree12') {
+      return 'OPEN-AIR WHITE MARBLE MANSION PORCH: Sunlit white stone portico open to the sky and fresh garden air, white balustrade and marble stairs descending west into exotic lush villa gardens, grand carved mansion double door to the east.';
+    }
+    if (room.key === 'oaktree7') {
+      return 'SUNLIT ARISTOCRATIC GIRL\'S BEDROOM WITH ONE CLEAR GARDEN WINDOW: Charming 18th-century villa bedroom with white taffeta drapes, ornate Persian rug, tiny canopied bed with pale yellow damask cushions and roses, warm arched east doorway, and ONE clearly defined tall wooden-mullioned window looking out onto sunlit magnolia leaves and blue sky.';
+    }
+    if (room.key === 'oaktree8') {
+      return 'GRAND MANSION MARBLE LANDING WITH STAINED GLASS: Sweeping curved marble staircase and polished stone landing flooded in jewel-toned colored sunlight pouring through a vast, sealed south-facing heraldic stained-glass window depicting a leaping golden leopard.';
+    }
+    if (room.key === 'oaktree10') {
+      return 'OPULENT 18TH-CENTURY MANSION SALON WITH CLEAR TALL WINDOWS: Grand aristocratic drawing room with gleaming silver, glowing dark lacquer, carved gilt chairs, swan-neck sofas resting on lion paws, spiraling golden dust motes in sunbeams streaming through TWO clearly defined tall arched parlor windows overlooking sunlit villa gardens.';
+    }
+    if (room.zoneIndex >= 19) {
+      return 'CRAMPED SUBTERRANEAN FOX BURROW (SEALED UNDERGROUND): Claustrophobic earthy dirt tunnel tangled with thick twisted oak roots descending into deep subterranean darkness (and a vast unseen black cavern mouth in the den) — ZERO outdoor sky or windows.';
+    }
+  }
+  if (room.zone === 'CHURCH') {
+    if (room.key === 'church1') {
+      return 'OUTDOOR OVERGROWN CHURCHYARD: Full overcast misty sky above a weed-choked ancient churchyard with mossy leaning gravestones (NO readable text), crumbling stone paths, and the looming decaying Gothic stone church rising to the east.';
+    }
+    if (room.key === 'church19') {
+      return 'OUTDOOR TREACHEROUS MARSH: Full gloomy misty sky over a treacherous waterlogged bog and dark reeds beside the graveyard path, bubbling murky peat water pulling downward.';
+    }
+    if (room.key === 'church22') {
+      return 'EERIE SHADOW-SHROUDED BARROW MOUND: Overgrown ancient turf burial mound and weathered leaning uninscribed tombstone engulfed in heavy supernatural twilight darkness, twisted weeds, and eerie creeping mist under a brooding near-black sky.';
+    }
+    if (room.key === 'church2') {
+      return 'DECAYING GOTHIC ARCHED CHURCH ENTRY WITH OPEN EXTERIOR ARCHWAY: Standing inside a grand carved mossy stone Gothic porch with shattered rotting oak doors on the wet flagstones and a clearly framed tall pointed stone archway opening directly out onto the misty overcast churchyard sky.';
+    }
+    if (room.key === 'church5' || room.key === 'church10' || room.key === 'church21') {
+      return 'RUINED CHURCH INTERIOR WITH CLEAR GAPING ROOF HOLES TO THE SKY: Damp, moss-draped dilapidated medieval stone church nave with rotting wooden pews/altar/pulpit, rainwater glistening on worn flagstones, and clearly defined jagged gaping holes in the broken timber roof directly showing overcast grey sky overhead.';
+    }
+    if (room.key === 'church11' || room.key === 'church12') {
+      return 'HIGH GOTHIC BELFRY TOWER CHAMBER WITH ARCHED LOUVER OPENINGS: Timber-and-stone upper church tower chamber (packed with massive tarnished bronze bells and hanging hemp ropes in the bell chamber), with clearly defined tall pointed Gothic arched stone window openings showing misty overcast sky outside.';
+    }
+    if (room.key === 'church20') {
+      return 'CRUMBLING HOLLOW STONE TOWER SHAFT (SEALED): Dizzying dramatic view inside a dark mossy hollow medieval church tower as rotten wooden and wet stone stairs splinter away into the abyss below — ZERO exterior windows.';
+    }
+    if (room.key === 'church17') {
+      return 'SEALED SUBTERRANEAN BARROW TOMB: Claustrophobic pitch-dark ancient stone burial chamber buried beneath the northern barrow, crumbling dusty relics and cobwebbed stone alcoves lit only by faint eerie gloom — ZERO windows or sky.';
+    }
+    return 'DAMP DECAYING MEDIEVAL CHURCH INTERIOR (SEALED): Cold, wet, moss-stained stone room, sagging rotten timber beams, dripping damp walls and slippery worn stone tower stairs lit by dim atmospheric gloom — ZERO exterior sky openings.';
   }
 
   if (room.zone === 'OPERA') {
