@@ -24,7 +24,7 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 
 ## Room Artwork & Weather Mask Progress
 
-### Completed Zones & Rooms (733 / 742 — 31 Full Zones + 54/63 ZORK Audited `[OK]`!)
+### Completed Zones & Rooms (742 / 742 — ALL 32 ZONES 100% ILLUSTRATED & AUDITED `[OK]`!)
 
 | Zone | Rooms Illustrated | Weather Setup | Status |
 | :--- | :---: | :--- | :--- |
@@ -59,8 +59,8 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 | `WASTE` | **19 / 19** | 19 sheltered volcanic fire-plane halls, molten fountains & crystal dome (`waste1–waste19`) | [x] 100% Complete |
 | `HOME` | **20 / 20** | 3 masked (`home5`, `home6`, `home11` round hobbit window), 17 sheltered wizard sanctums | [x] 100% Complete |
 | `HEAVEN` | **36 / 36** | 36 sheltered eternal celestial clouds, Eden, Diamond Palace & Norse Valhalla | [x] 100% Complete |
-| `ZORK` | **54 / 63** | 25 masked (`zork2–22`, `zork31–32`, `zork54–55`), 29 sheltered (9 remaining after 1K/day Tier 1 limit reset) | [ ] 9 rooms left |
-| **Total** | **733 / 742** | **160 outdoors, 94 PNG weather masks, 479 sheltered — 733/733 `[OK]`** | [x] Audited |
+| `ZORK` | **63 / 63** | 28 masked (`zork2–22`, `zork31–32`, `zork54–57`, `zork64`), 35 sheltered | [x] 100% Complete |
+| **Total** | **742 / 742** | **160 outdoors, 97 PNG weather masks, 485 sheltered — 742/742 `[OK]` (100%!)** | [x] 100% Complete |
 
 *(Full room-by-room audit can be verified anytime with `npm run audit-rooms`.)*
 
@@ -127,15 +127,13 @@ Each scheduled run takes the **first unchecked batch (max 6 images)**, generates
 - [x] All 15 Wave 3 combat mobs (`the_minotaur`, `the_watchman`, `andy`, `mandy`, `randy`, `sandy`, `brandy`, `the_usher`, `the_king`, `the_shadow`, `the_ghost`, `the_skeleton`, `the_defender`, `the_beggar`, `the_seraph`) — all 4 states each (60 transparent PNG sprites) generated, cut out, and visually verified
 - [x] Added Minotaur's Lair, Orc Throne Room, Beggar's Room, Updraft Chamber, Hall of Challenging & Final Resting Place lighting FX + cave ambience in `web/public/scene-fx.js`
 
-#### Batch 11 — Quest & Boss Realms Wave 4: LIMBO (1), TREEHOUSE (4), LEDGE (8), DUNGEON (10), TOWER (13), PIRATE (14), WASTE (19) + 21 Peaceful Mobs (90 images) — ROOMS COMPLETE, COMBAT POSES QUEUED
-- [x] All 69 rooms across `LIMBO`, `TREEHOUSE`, `LEDGE`, `DUNGEON`, `TOWER`, `PIRATE`, and `WASTE` + 11 new PNG weather masks (`treehouse1–treehouse3`, `ledge5`, `tower11`, `tower13`, `pirate9`, `pirate14–pirate17`) & 49 sheltered rooms (623/623 `[OK]`)
-- [x] Peaceful base sprites generated & cut out for 21 of 23 Wave 4 mobs (`ottimo`, `the_maggot`, `snake`, `workman`, `photographer`, `the_ringbearer`, `the_elf`, `the_wraith`, `shazareth`, `the_cat`, `redbeard`, `pegleg`, `patch`, `gruel`, `hook`, `scurge`, `the_beast`, `the_wolf`, `the_efreet`, `the_guard`, `the_lavaman`)
-- [ ] Finish `the_flame` & `the_djinni` peaceful sprites + 69 Wave 4 combat poses (`aggressive`, `injured`, `dead`) (paused at Gemini API HTTP 402; ready to resume immediately after credit top-up)
+#### Batch 11 — Quest & Boss Realms Wave 4: LIMBO (1), TREEHOUSE (4), LEDGE (8), DUNGEON (10), TOWER (13), PIRATE (14), WASTE (19) + 23 Full Combat Mobs (161 images) — COMPLETE
+- [x] All 69 rooms across `LIMBO`, `TREEHOUSE`, `LEDGE`, `DUNGEON`, `TOWER`, `PIRATE`, and `WASTE` + 11 new PNG weather masks (`treehouse1–treehouse3`, `ledge5`, `tower11`, `tower13`, `pirate9`, `pirate14–pirate17`) & 49 sheltered rooms
+- [x] All 23 Wave 4 combat mobs (`ottimo`, `the_maggot`, `snake`, `workman`, `photographer`, `the_ringbearer`, `the_elf`, `the_wraith`, `shazareth`, `the_cat`, `redbeard`, `pegleg`, `patch`, `gruel`, `hook`, `scurge`, `the_beast`, `the_wolf`, `the_flame`, `the_efreet`, `the_guard`, `the_lavaman`, `the_djinni`) — all 4 states each (92 transparent PNG sprites) generated, cut out, and verified
 
-#### Batch 12 — Final Wave 5: HOME (20/20), HEAVEN (36/36), ZORK (54/63) + 13 New Peaceful Mobs (123 images) — 98.8% WORLD COMPLETE!
-- [x] All 20/20 `HOME`, all 36/36 `HEAVEN`, and 54/63 `ZORK` rooms + 28 new PNG weather masks & 82 sheltered rooms (733/733 `[OK]`)
-- [x] Cut out `the_flame`, `the_djinni`, `ela`, `mannie` (both `HOME` peaceful-only mobs 100% complete!), and 9/11 `HEAVEN` peaceful base sprites (`peter`, `joepa`, `agnes`, `odin`, `valkyrie`, `terrance`, `the_giant`, `the_great`, `the_bison`) — **104 / 106 mobs now live!**
-- [ ] Final 9 `ZORK` rooms (`zork53`, `zork56–57`, `zork59–64`), `thor` + `the_coyote` peaceful sprites, and remaining Wave 4+5 combat poses (paused at Tier 1 1,000 req/day 429 — resets in ~32 min)
+#### Batch 12 — Final Wave 5: HOME (20/20), HEAVEN (36/36), ZORK (63/63) + 13 Mobs (165 images) — 100% WORLD COMPLETE!
+- [x] All 20/20 `HOME`, 36/36 `HEAVEN`, and 63/63 `ZORK` rooms + 31 new PNG weather masks & 88 sheltered rooms — **742 / 742 rooms `[OK]` (100%!)**
+- [x] All 13 Wave 5 mobs (`ela` & `mannie` peaceful-only + all 11 `HEAVEN` 4-state combat mobs: `peter`, `joepa`, `thor`, `agnes`, `odin`, `valkyrie`, `terrance`, `the_giant`, `the_great`, `the_bison`, `the_coyote` — 46 transparent PNG sprites) generated, cut out, and verified!
 
 ---
 
@@ -168,7 +166,7 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 - [x] `mannie` — **Mannie** (*Clean Room*, `home20` — `Peaceful`) (`web/public/mobs/mannie_peaceful.png`)
 
 ### Combat-Capable Mobs (4 Sprites Each: `peaceful`, `aggressive`, `injured`, `dead`)
-*101 total combat mobiles across all zones (68 completed, 33 remaining — ALL 69 mobs across all 22 illustrated zones complete!):*
+*ALL 101 combat mobiles + ALL 5 peaceful-only mobiles across ALL 32 zones (106 / 106 mobs — 100% COMPLETE!):*
 - [x] `the_yeti` — **The Yeti** (*The Pass*, `blizzard74`, HP 80) — all 4 states generated & cut out (`web/public/mobs/the_yeti_{peaceful,aggressive,injured,dead}.png`)
 - [x] `seamas` — **Seamas** (*Stream Bank*, `blizzard93`, HP 70) — all 4 states generated & cut out (`web/public/mobs/seamas_{peaceful,aggressive,injured,dead}.png`)
 - [x] `the_piper` — **The Piper** (*Forests Edge*, `valley31`, HP 50) — all 4 states generated & cut out (`web/public/mobs/the_piper_{peaceful,aggressive,injured,dead}.png`)
@@ -188,7 +186,8 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 - [x] Wave 1 Connected Mobs (`the_native`, `viola`, `cosimo`, `the_vixen`, `the_zombie`) — all 4 states each (20 sprites) generated & cut out
 - [x] Wave 2 Connected Dungeon Mobs (`the_golem`, `the_guardian`, `the_unicorn`, `the_gambler`, `bomber`, `owin`, `glowin`, `smythe`, `dio`, `the_dragon`, `the_haggis`) — all 4 states each (44 sprites) generated & cut out
 - [x] Wave 3 Connected Deep Dungeon Mobs (`the_minotaur`, `the_watchman`, `andy`, `mandy`, `randy`, `sandy`, `brandy`, `the_usher`, `the_king`, `the_shadow`, `the_ghost`, `the_skeleton`, `the_defender`, `the_beggar`, `the_seraph`) — all 4 states each (60 sprites) generated & cut out
-- [ ] Classic Bosses (`the_wraith`, `shazareth`) & remaining 31 combat mobiles in `web/public/data/world.json`
+- [x] Wave 4 Quest & Boss Realm Mobs (`ottimo`, `the_maggot`, `snake`, `workman`, `photographer`, `the_ringbearer`, `the_elf`, `the_wraith`, `shazareth`, `the_cat`, `redbeard`, `pegleg`, `patch`, `gruel`, `hook`, `scurge`, `the_beast`, `the_wolf`, `the_flame`, `the_efreet`, `the_guard`, `the_lavaman`, `the_djinni`) — all 4 states each (92 sprites) generated & cut out
+- [x] Wave 5 `HEAVEN` Mobs (`peter`, `joepa`, `thor`, `agnes`, `odin`, `valkyrie`, `terrance`, `the_giant`, `the_great`, `the_bison`, `the_coyote`) — all 4 states each (44 sprites) generated & cut out
 - [x] Background-removal helper script (`scripts/cutout-mob.ps1`) to convert chroma-key mob paintings to clean transparent PNG sprites in `web/public/mobs/`
 
 ---

@@ -479,7 +479,13 @@
     "zork50",
     "zork51",
     "zork52",
-    "zork58"
+    "zork53",
+    "zork58",
+    "zork59",
+    "zork60",
+    "zork61",
+    "zork62",
+    "zork63"
   ],
   "rooms": {
     "start1": {
@@ -1573,6 +1579,9 @@
     "zork31": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open-air Deep Zork Forest", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] },
     "zork32": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open-air Deep Zork Forest", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] },
     "zork54": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open-air Flood Control Dam #3", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] },
-    "zork55": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open-air Stream View", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] }
+    "zork55": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open-air Stream View", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] },
+    "zork56": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open-air White Cliffs Beach", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] },
+    "zork57": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open-air White Cliffs Beach South", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] },
+    "zork64": { "width": 688, "height": 384, "feather": 0, "regions": [{ "name": "Open-air Dam Base beside Frigid River", "alpha": 1.0, "points": [[0,0],[100,0],[100,100],[0,100]] }] }
   }
 }
