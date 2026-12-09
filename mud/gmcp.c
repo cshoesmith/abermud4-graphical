@@ -171,11 +171,14 @@ void gmcp_send_state(void)
     for (i = 0; i < numobs; i++) {
       if (otstbit(i, ofl(Destroyed)) || !ishere(i))
         continue;
+      if (state(i) > 3 || EMPTY(olongt(i, state(i))))
+        continue;
       if (!first) json_appendf(&p, end, ",");
       first = 0;
       json_appendf(&p, end, "{\"id\":%d,\"name\":", i);
       json_append_str(&p, end, oname(i));
-      json_appendf(&p, end, ",\"fixed\":%s,\"weapon\":%s,\"armour\":%s,\"wearable\":%s,\"openable\":%s,\"food\":%s,\"lightable\":%s,\"lit\":%s,\"dmg\":%d,\"ac\":%d}",
+      json_appendf(&p, end, ",\"state\":%d,\"fixed\":%s,\"weapon\":%s,\"armour\":%s,\"wearable\":%s,\"openable\":%s,\"food\":%s,\"lightable\":%s,\"lit\":%s,\"dmg\":%d,\"ac\":%d}",
+                   state(i),
                    oflannel(i) ? "true" : "false",
                    otstbit(i, ofl(Weapon)) ? "true" : "false",
                    otstbit(i, ofl(Armour)) ? "true" : "false",

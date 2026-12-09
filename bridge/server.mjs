@@ -20,6 +20,7 @@ const webPublicDir = path.join(rootDir, 'web', 'public');
 const roomsDir = path.join(webPublicDir, 'rooms');
 const masksDir = path.join(roomsDir, 'masks');
 const mobsDir = path.join(webPublicDir, 'mobs');
+const objectsDir = path.join(webPublicDir, 'objects');
 const dataDir = path.join(webPublicDir, 'data');
 const mapHistoryPath = path.join(rootDir, 'mud', 'DATA', 'player', 'map_history.json');
 
@@ -88,6 +89,31 @@ function getAvailableMobArt() {
   return map;
 }
 
+function getAvailableObjectArt() {
+  const files = {};
+  if (fs.existsSync(objectsDir)) {
+    for (const file of fs.readdirSync(objectsDir)) {
+      const ext = path.extname(file).toLowerCase();
+      if (!['.png', '.webp', '.svg'].includes(ext)) continue;
+      const slug = path.basename(file, ext).toLowerCase();
+      files[slug] = `/objects/${file}`;
+    }
+  }
+  let byId = {};
+  let byName = {};
+  const mapPath = path.join(dataDir, 'object-sprites.json');
+  if (fs.existsSync(mapPath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(mapPath, 'utf8'));
+      byId = parsed.byId || {};
+      byName = parsed.byName || {};
+    } catch {
+      // Ignore malformed manifest
+    }
+  }
+  return { files, byId, byName };
+}
+
 function serveFile(res, filePath) {
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     return false;
@@ -132,6 +158,7 @@ const server = http.createServer((req, res) => {
       }
       world.stats.illustratedRooms = count;
       world.mobArt = getAvailableMobArt();
+      world.objectArt = getAvailableObjectArt();
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(JSON.stringify(world));
       return;

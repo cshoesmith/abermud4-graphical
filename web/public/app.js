@@ -37,6 +37,8 @@ const state = {
   roomsByTitle: new Map(),
   mobsByName: new Map(),
   mobArt: {},
+  objectsById: new Map(),
+  objectArt: { files: {}, byId: {}, byName: {} },
   mobTracker: new Map(), // slot -> { slot, name, isMob, hp, maxHp, fighting, roomId }
   fallenMobs: new Map(), // slot -> { slot, name, isMob, maxHp, roomId, expiresAt, fading }
   lastRoomId: null,
@@ -200,16 +202,22 @@ async function loadWorld({ silent = false } = {}) {
   const prevImg = state.currentRoom?.image || null;
   const prevMask = state.currentRoom?.weatherMask || null;
   const prevMobArtJson = JSON.stringify(state.mobArt || {});
+  const prevObjArtCount = Object.keys(state.objectArt?.files || {}).length;
 
   state.world = world;
   state.roomsById.clear();
   state.roomsByKey.clear();
   state.roomsByTitle.clear();
   state.mobsByName.clear();
+  state.objectsById.clear();
   state.mobArt = world.mobArt || {};
+  state.objectArt = world.objectArt || { files: {}, byId: {}, byName: {} };
 
   for (const m of world.mobiles || []) {
     if (m.name) state.mobsByName.set(m.name.trim().toLowerCase(), m);
+  }
+  for (const o of world.objects || []) {
+    state.objectsById.set(o.id, o);
   }
 
   for (const r of world.rooms) {
@@ -242,6 +250,10 @@ async function loadWorld({ silent = false } = {}) {
         score: state.lastGmcp.vitals?.score ?? null,
         oppSlot: state.lastGmcp.vitals?.opponent?.slot ?? null,
       });
+    }
+    if (Object.keys(state.objectArt?.files || {}).length !== prevObjArtCount && state.lastGmcp) {
+      renderEntityOverlays(state.lastGmcp.objects || []);
+      renderInventory(state.lastGmcp.inventory || []);
     }
   }
 }
@@ -683,12 +695,50 @@ function mobTarget(name) {
   return String(name || '').replace(/^(the|a|an)\s+/i, '').trim() || name;
 }
 
+function getObjectSpriteUrl(obj) {
+  if (!obj) return null;
+  const art = state.objectArt || {};
+  const files = art.files || {};
+  if (obj.id !== undefined && obj.id !== null) {
+    const idSlug = art.byId?.[String(obj.id)];
+    if (idSlug && files[idSlug]) return files[idSlug];
+  }
+  const nameSlug = String(obj.name || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+  const mappedSlug = art.byName?.[nameSlug] || nameSlug;
+  if (mappedSlug && files[mappedSlug]) return files[mappedSlug];
+  return null;
+}
+
+function getObjectInspectMeta(obj) {
+  const def = obj?.id !== undefined ? state.objectsById.get(obj.id) : null;
+  const st = typeof obj?.state === 'number' ? obj.state : 0;
+  const roomDesc =
+    (def?.descriptions && (def.descriptions[st] || def.descriptions.find((d) => d && d.trim()))) || '';
+  const examineText = (def?.examine || '').trim();
+  return {
+    def,
+    roomDesc: roomDesc.replace(/\s+/g, ' ').trim(),
+    examineText: examineText.replace(/\s+/g, ' ').trim(),
+    value: def?.value || 0,
+  };
+}
+
 function renderEntityOverlays(objects) {
-  // Objects
+  // Objects in Room (filter out any invisible markers on client too as safety net)
   el.objBoxes.innerHTML = '';
-  if (objects.length > 0) {
+  const visible = (objects || []).filter((o) => {
+    const n = String(o.name || '').toLowerCase();
+    if (!n || n === 'weather' || n === 'nothing') return false;
+    if (typeof o.state === 'number' && o.state > 3) return false;
+    return true;
+  });
+
+  if (visible.length > 0) {
     el.objOverlayGroup.hidden = false;
-    for (const o of objects) {
+    for (const o of visible) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'entity-box obj-box';
@@ -700,7 +750,12 @@ function renderEntityOverlays(objects) {
       else if (o.food) { icon = '🍖'; badge = 'FOOD'; }
       else if (o.openable) { icon = '🚪'; }
 
-      btn.innerHTML = `<span>${icon}</span><span>${escapeXml(o.name)}</span>${badge ? `<span class="entity-badge">${badge}</span>` : ''}`;
+      const spriteUrl = getObjectSpriteUrl(o);
+      const artHtml = spriteUrl
+        ? `<img class="obj-thumb" src="${escapeXml(spriteUrl)}" alt="" loading="lazy" />`
+        : `<span class="obj-emoji">${icon}</span>`;
+
+      btn.innerHTML = `${artHtml}<span class="obj-label">${escapeXml(o.name)}</span>${badge ? `<span class="entity-badge">${badge}</span>` : ''}`;
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         const actions = [{ label: 'Examine', cmd: `examine ${o.name}` }];
@@ -714,7 +769,7 @@ function renderEntityOverlays(objects) {
         }
         if (o.lightable && !o.lit) actions.push({ label: 'Light', cmd: `light ${o.name}` });
         if (o.lit) actions.push({ label: 'Extinguish', cmd: `unlight ${o.name}` });
-        showEntityPopover(btn, o.name, actions);
+        showObjectInspectCard(btn, o, actions, 'room');
       });
       el.objBoxes.appendChild(btn);
     }
@@ -723,11 +778,90 @@ function renderEntityOverlays(objects) {
   }
 }
 
-function showEntityPopover(anchorBtn, title, actions) {
-  const frameRect = el.sceneFrame.getBoundingClientRect();
-  const btnRect = anchorBtn.getBoundingClientRect();
-  const pop = el.entityPopover;
+function positionPopoverFixed(anchorEl, pop) {
+  const btnRect = anchorEl.getBoundingClientRect();
+  pop.classList.add('is-fixed');
+  pop.hidden = false;
+  const pw = pop.offsetWidth || 260;
+  const ph = pop.offsetHeight || 220;
+  const pad = 12;
 
+  // Prefer above the anchor; if clipped at top, place to the left or below
+  let left = btnRect.left;
+  let top = btnRect.top - ph - 10;
+  if (top < pad) {
+    if (btnRect.left - pw - 12 >= pad) {
+      left = btnRect.left - pw - 10;
+      top = Math.max(pad, Math.min(window.innerHeight - ph - pad, btnRect.top - 20));
+    } else {
+      top = Math.min(window.innerHeight - ph - pad, btnRect.bottom + 8);
+    }
+  }
+  left = Math.max(pad, Math.min(window.innerWidth - pw - pad, left));
+  top = Math.max(pad, Math.min(window.innerHeight - ph - pad, top));
+  pop.style.left = `${Math.round(left)}px`;
+  pop.style.top = `${Math.round(top)}px`;
+}
+
+function showObjectInspectCard(anchorEl, obj, actions, source = 'room') {
+  const pop = el.entityPopover;
+  const spriteUrl = getObjectSpriteUrl(obj);
+  const meta = getObjectInspectMeta(obj);
+  const badges = [];
+  if (obj.weapon) badges.push(`<span class="inspect-pill">⚔ ATK ${obj.dmg}</span>`);
+  if (obj.armour) badges.push(`<span class="inspect-pill">🛡 AC ${obj.ac}</span>`);
+  if (obj.wielded) badges.push(`<span class="inspect-pill accent">Wielded</span>`);
+  if (obj.worn) badges.push(`<span class="inspect-pill accent">Worn</span>`);
+  if (obj.lit) badges.push(`<span class="inspect-pill accent">🔥 Lit</span>`);
+  if (obj.food) badges.push(`<span class="inspect-pill">🍖 Food</span>`);
+  if (obj.fixed) badges.push(`<span class="inspect-pill muted">Fixed</span>`);
+  else if (source === 'room') badges.push(`<span class="inspect-pill">Carryable</span>`);
+  if (meta.value > 0) badges.push(`<span class="inspect-pill gold">✦ ${meta.value} pts</span>`);
+
+  const descText = meta.examineText || meta.roomDesc || 'Click Examine to inspect closely in the chronicle.';
+
+  pop.classList.add('inspect-card');
+  pop.innerHTML = `
+    <div class="inspect-header">
+      <div class="popover-title">${escapeXml(obj.name)}</div>
+      <button type="button" class="inspect-close" aria-label="Close">✕</button>
+    </div>
+    ${spriteUrl ? `<div class="inspect-art-stage"><img class="inspect-art-img" src="${escapeXml(spriteUrl)}" alt="${escapeXml(obj.name)}" /></div>` : ''}
+    ${badges.length ? `<div class="inspect-pills">${badges.join('')}</div>` : ''}
+    <div class="inspect-desc">${escapeXml(descText)}</div>
+    <div class="popover-actions"></div>
+  `;
+
+  pop.querySelector('.inspect-close')?.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    hidePopover();
+  });
+
+  const row = pop.querySelector('.popover-actions');
+  for (const act of actions) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn btn-mini' + (act.danger ? ' btn-danger' : ' btn-gold');
+    b.textContent = act.label;
+    b.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      hidePopover();
+      if (act.prefill) {
+        el.cmdInput.value = act.prefill;
+        el.cmdInput.focus();
+      } else {
+        sendCommand(act.cmd);
+      }
+    });
+    row.appendChild(b);
+  }
+
+  positionPopoverFixed(anchorEl, pop);
+}
+
+function showEntityPopover(anchorBtn, title, actions) {
+  const pop = el.entityPopover;
+  pop.classList.remove('inspect-card');
   pop.innerHTML = `<div class="popover-title">${escapeXml(title)}</div><div class="popover-actions"></div>`;
   const row = pop.querySelector('.popover-actions');
   for (const act of actions) {
@@ -747,15 +881,12 @@ function showEntityPopover(anchorBtn, title, actions) {
     row.appendChild(b);
   }
 
-  pop.hidden = false;
-  const left = Math.max(10, Math.min(frameRect.width - 210, btnRect.left - frameRect.left));
-  const top = Math.max(10, btnRect.top - frameRect.top - pop.offsetHeight - 8);
-  pop.style.left = `${left}px`;
-  pop.style.top = `${top}px`;
+  positionPopoverFixed(anchorBtn, pop);
 }
 
 function hidePopover() {
   el.entityPopover.hidden = true;
+  el.entityPopover.classList.remove('inspect-card', 'is-fixed');
 }
 
 function renderInventory(items) {
@@ -768,20 +899,31 @@ function renderInventory(items) {
   for (const item of items) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'exit-pill';
+    btn.className = 'exit-pill inv-item-pill';
     let tag = '';
     if (item.wielded) tag = ` ⚔${item.dmg}`;
     else if (item.worn) tag = item.armour ? ` 🛡${item.ac}` : ' (worn)';
     else if (item.weapon) tag = ` [ATK ${item.dmg}]`;
     else if (item.armour) tag = ` [AC ${item.ac}]`;
 
-    btn.innerHTML = `<strong>${escapeXml(item.name)}</strong>${escapeXml(tag)}`;
-    btn.title = 'Click to wield/wear/eat or drop';
-    btn.addEventListener('click', () => {
-      if (item.weapon && !item.wielded) sendCommand(`wield ${item.name}`);
-      else if ((item.armour || item.wearable) && !item.worn) sendCommand(`wear ${item.name}`);
-      else if (item.food) sendCommand(`eat ${item.name}`);
-      else sendCommand(`examine ${item.name}`);
+    const spriteUrl = getObjectSpriteUrl(item);
+    const artHtml = spriteUrl
+      ? `<img class="inv-thumb" src="${escapeXml(spriteUrl)}" alt="" loading="lazy" />`
+      : '';
+
+    btn.innerHTML = `${artHtml}<strong>${escapeXml(item.name)}</strong>${escapeXml(tag)}`;
+    btn.title = 'Click to inspect, equip, use, or drop';
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const actions = [{ label: 'Examine', cmd: `examine ${item.name}` }];
+      if (item.weapon && !item.wielded) actions.push({ label: 'Wield', cmd: `wield ${item.name}` });
+      if ((item.armour || item.wearable) && !item.worn) actions.push({ label: 'Wear', cmd: `wear ${item.name}` });
+      if (item.worn) actions.push({ label: 'Remove', cmd: `remove ${item.name}` });
+      if (item.food) actions.push({ label: 'Eat', cmd: `eat ${item.name}` });
+      if (item.lightable && !item.lit) actions.push({ label: 'Light', cmd: `light ${item.name}` });
+      if (item.lit) actions.push({ label: 'Extinguish', cmd: `unlight ${item.name}` });
+      actions.push({ label: 'Drop', cmd: `drop ${item.name}`, danger: true });
+      showObjectInspectCard(btn, item, actions, 'inventory');
     });
     el.invList.appendChild(btn);
   }
