@@ -766,6 +766,8 @@ function isWizard() {
 function buildObjectBadges(obj, meta, source = 'room') {
   const badges = [];
   if (isWizard()) {
+    if (obj.destroyed) badges.push(`<span class="inspect-pill wiz-invis">👻 Destroyed (Invis)</span>`);
+    else if (obj.invisible) badges.push(`<span class="inspect-pill wiz-invis">👁 Invisible (State ${obj.state ?? '?'})</span>`);
     if (obj.weapon) badges.push(`<span class="inspect-pill">⚔ ATK ${obj.dmg}</span>`);
     if (obj.armour) badges.push(`<span class="inspect-pill">🛡 AC ${obj.ac}</span>`);
   }
@@ -920,22 +922,24 @@ function maybeTriggerExaminePopup(commandText) {
 }
 
 function renderEntityOverlays(objects) {
-  // Objects in Room (filter out any invisible markers on client too as safety net)
+  // Objects in Room (mortals only see visible items; Wizards+ also see invisible/destroyed objects)
   el.objBoxes.innerHTML = '';
+  const wiz = isWizard();
   const visible = (objects || []).filter((o) => {
     const n = String(o.name || '').toLowerCase();
     if (!n || n === 'weather' || n === 'nothing') return false;
-    if (typeof o.state === 'number' && o.state > 3) return false;
+    if (!wiz && (o.invisible || o.destroyed || (typeof o.state === 'number' && o.state > 3))) return false;
     return true;
   });
 
   if (visible.length > 0) {
     el.objOverlayGroup.hidden = false;
     for (const o of visible) {
+      const isInvis = Boolean(o.invisible || o.destroyed);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.dataset.objId = String(o.id);
-      btn.className = 'entity-box obj-box';
+      btn.className = 'entity-box obj-box' + (isInvis ? ' is-invisible' : '');
       let icon = '📦';
       let badge = '';
       if (o.weapon) { icon = '⚔'; }
@@ -944,12 +948,21 @@ function renderEntityOverlays(objects) {
       else if (o.food) { icon = '🍖'; }
       else if (o.openable) { icon = '🚪'; }
 
+      if (wiz && isInvis) {
+        badge = o.destroyed ? 'INVIS · --' : 'INVIS';
+      }
+
       const spriteUrl = getObjectSpriteUrl(o);
       const artHtml = spriteUrl
         ? `<img class="obj-thumb" src="${escapeXml(spriteUrl)}" alt="" loading="lazy" />`
         : `<span class="obj-emoji">${icon}</span>`;
 
       btn.innerHTML = `${artHtml}<span class="obj-label">${escapeXml(o.name)}</span>${badge ? `<span class="entity-badge">${badge}</span>` : ''}`;
+      if (wiz && isInvis) {
+        btn.title = o.destroyed
+          ? `${o.name} (Wizard sight: destroyed/hidden from mortals)`
+          : `${o.name} (Wizard sight: invisible/marker state ${o.state ?? '?'})`;
+      }
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         showObjectInspectCard(btn, o, buildObjectActions(o, 'room'), 'room');

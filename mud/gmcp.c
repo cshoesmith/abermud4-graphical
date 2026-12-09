@@ -167,18 +167,24 @@ void gmcp_send_state(void)
   /* Room Objects */
   json_appendf(&p, end, ",\"objects\":[");
   if (!dark && !blind) {
+    int is_wiz = (plev(mynum) >= LVL_WIZARD) ? 1 : 0;
     first = 1;
     for (i = 0; i < numobs; i++) {
-      if (otstbit(i, ofl(Destroyed)) || !ishere(i))
+      int destroyed = otstbit(i, ofl(Destroyed)) ? 1 : 0;
+      int hidden_desc = (state(i) > 3 || EMPTY(olongt(i, state(i)))) ? 1 : 0;
+      int invisible = (destroyed || hidden_desc) ? 1 : 0;
+      if (i == OBJ_WEATHER || !ishere(i))
         continue;
-      if (state(i) > 3 || EMPTY(olongt(i, state(i))))
+      if (!is_wiz && invisible)
         continue;
       if (!first) json_appendf(&p, end, ",");
       first = 0;
       json_appendf(&p, end, "{\"id\":%d,\"name\":", i);
       json_append_str(&p, end, oname(i));
-      json_appendf(&p, end, ",\"state\":%d,\"fixed\":%s,\"weapon\":%s,\"armour\":%s,\"wearable\":%s,\"openable\":%s,\"food\":%s,\"lightable\":%s,\"lit\":%s,\"dmg\":%d,\"ac\":%d}",
+      json_appendf(&p, end, ",\"state\":%d,\"invisible\":%s,\"destroyed\":%s,\"fixed\":%s,\"weapon\":%s,\"armour\":%s,\"wearable\":%s,\"openable\":%s,\"food\":%s,\"lightable\":%s,\"lit\":%s,\"dmg\":%d,\"ac\":%d}",
                    state(i),
+                   invisible ? "true" : "false",
+                   destroyed ? "true" : "false",
                    oflannel(i) ? "true" : "false",
                    otstbit(i, ofl(Weapon)) ? "true" : "false",
                    otstbit(i, ofl(Armour)) ? "true" : "false",

@@ -739,6 +739,29 @@ html, body {
   border-color: var(--gold-bright);
 }
 
+.entity-box.obj-box.is-invisible {
+  background: rgba(24, 18, 36, 0.72);
+  border: 1px dashed rgba(176, 138, 255, 0.72);
+  color: #dcd0ff;
+  opacity: 0.86;
+}
+
+.entity-box.obj-box.is-invisible:hover {
+  background: rgba(38, 28, 56, 0.92);
+  border-color: #d2b4ff;
+  opacity: 1;
+}
+
+.entity-box.obj-box.is-invisible .obj-thumb {
+  opacity: 0.72;
+  filter: drop-shadow(0 0 6px rgba(176, 138, 255, 0.55));
+}
+
+.entity-box.obj-box.is-invisible .entity-badge {
+  color: #d7beff;
+  background: rgba(110, 74, 190, 0.35);
+}
+
 .obj-thumb {
   width: 32px;
   height: 32px;
@@ -898,6 +921,12 @@ html, body {
 
 .inspect-pill.muted {
   color: #9e9078;
+}
+
+.inspect-pill.wiz-invis {
+  background: rgba(132, 92, 224, 0.22);
+  border-color: rgba(182, 146, 255, 0.65);
+  color: #e0ccff;
 }
 
 .inspect-desc {
