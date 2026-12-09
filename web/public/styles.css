@@ -909,6 +909,75 @@ html, body {
   overflow-y: auto;
 }
 
+/* Visual Item / Mob Examine Popup Modal */
+.examine-modal-panel {
+  width: min(440px, 92vw);
+  max-height: 86vh;
+  padding: 16px 18px 18px;
+  border-color: rgba(240, 200, 110, 0.85);
+  background: linear-gradient(180deg, rgba(28, 22, 15, 0.99), rgba(14, 11, 8, 0.99));
+}
+
+.examine-modal-panel h2 {
+  text-transform: capitalize;
+  font-size: 19px;
+}
+
+.examine-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.examine-modal-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 224px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 54%, rgba(228, 184, 94, 0.22), rgba(10, 8, 6, 0.78) 72%);
+  border: 1px solid rgba(228, 184, 94, 0.32);
+  padding: 12px;
+}
+
+.examine-modal-stage[hidden] {
+  display: none;
+}
+
+.examine-modal-img {
+  max-width: 200px;
+  max-height: 200px;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.88));
+}
+
+.examine-modal-pills {
+  margin-bottom: 0;
+  gap: 6px;
+}
+
+.examine-modal-desc {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #e6dac2;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(228, 184, 94, 0.18);
+  border-radius: 8px;
+  padding: 10px 12px;
+  max-height: 170px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+.examine-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  justify-content: flex-end;
+  padding-top: 2px;
+}
+
 .entity-popover[hidden] {
   display: none;
 }

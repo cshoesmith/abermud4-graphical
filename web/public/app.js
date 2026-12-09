@@ -39,6 +39,7 @@ const state = {
   mobArt: {},
   objectsById: new Map(),
   objectArt: { files: {}, byId: {}, byName: {} },
+  examineCapture: null, // { active, buffer, startedAt, baseDesc }
   mobTracker: new Map(), // slot -> { slot, name, isMob, hp, maxHp, fighting, roomId }
   fallenMobs: new Map(), // slot -> { slot, name, isMob, maxHp, roomId, expiresAt, fading }
   lastRoomId: null,
@@ -161,6 +162,16 @@ const el = {
   btnMapCenter: document.getElementById('btnMapCenter'),
   zoneMapViewport: document.getElementById('zoneMapViewport'),
   zoneMapSvg: document.getElementById('zoneMapSvg'),
+  // Visual Examine Popup Modal
+  examineModal: document.getElementById('examineModal'),
+  btnCloseExamineModal: document.getElementById('btnCloseExamineModal'),
+  examineModalTitle: document.getElementById('examineModalTitle'),
+  examineModalSubtitle: document.getElementById('examineModalSubtitle'),
+  examineModalStage: document.getElementById('examineModalStage'),
+  examineModalImg: document.getElementById('examineModalImg'),
+  examineModalPills: document.getElementById('examineModalPills'),
+  examineModalDesc: document.getElementById('examineModalDesc'),
+  examineModalActions: document.getElementById('examineModalActions'),
 };
 
 const ambientAudio = createAmbientAudio();
@@ -274,6 +285,7 @@ function setInGameMode(active) {
     state.lastScore = null;
     state.lastOppSlot = null;
     hidePopover();
+    closeExamineModal();
     el.vitalsBar.classList.remove('in-combat');
     el.combatBanner.hidden = true;
     if (el.btnFlee) el.btnFlee.hidden = true;
@@ -651,7 +663,13 @@ function renderMobStage(mobs, { roomId, score, oppSlot }) {
     actor.addEventListener('click', (ev) => {
       ev.stopPropagation();
       showEntityPopover(actor, m.name, [
-        { label: 'Examine', cmd: `examine ${target}` },
+        {
+          label: 'Examine',
+          onClick: () => {
+            openExamineModalForMob(m);
+            sendCommand(`examine ${target}`, { skipExaminePopup: true });
+          },
+        },
         { label: '⚔ Attack', cmd: `kill ${target}`, danger: true },
         ...(m.isMob ? [] : [{ label: 'Tell', prefill: `tell ${target} ` }]),
       ]);
@@ -726,6 +744,209 @@ function getObjectInspectMeta(obj) {
   };
 }
 
+function buildObjectActions(obj, source = 'room', { includeExamine = true } = {}) {
+  const actions = [];
+  if (includeExamine) actions.push({ label: 'Examine', cmd: `examine ${obj.name}` });
+  if (source === 'room') {
+    if (!obj.fixed) actions.push({ label: 'Get', cmd: `get ${obj.name}` });
+    if (obj.weapon) actions.push({ label: 'Wield', cmd: `wield ${obj.name}` });
+    if (obj.armour || obj.wearable) actions.push({ label: 'Wear', cmd: `wear ${obj.name}` });
+    if (obj.food) actions.push({ label: 'Eat', cmd: `eat ${obj.name}` });
+    if (obj.openable) {
+      actions.push({ label: 'Open', cmd: `open ${obj.name}` });
+      actions.push({ label: 'Close', cmd: `close ${obj.name}` });
+    }
+    if (obj.lightable && !obj.lit) actions.push({ label: 'Light', cmd: `light ${obj.name}` });
+    if (obj.lit) actions.push({ label: 'Extinguish', cmd: `unlight ${obj.name}` });
+  } else {
+    if (obj.weapon && !obj.wielded) actions.push({ label: 'Wield', cmd: `wield ${obj.name}` });
+    if ((obj.armour || obj.wearable) && !obj.worn) actions.push({ label: 'Wear', cmd: `wear ${obj.name}` });
+    if (obj.worn) actions.push({ label: 'Remove', cmd: `remove ${obj.name}` });
+    if (obj.food) actions.push({ label: 'Eat', cmd: `eat ${obj.name}` });
+    if (obj.lightable && !obj.lit) actions.push({ label: 'Light', cmd: `light ${obj.name}` });
+    if (obj.lit) actions.push({ label: 'Extinguish', cmd: `unlight ${obj.name}` });
+    actions.push({ label: 'Drop', cmd: `drop ${obj.name}`, danger: true });
+  }
+  return actions;
+}
+
+function buildObjectBadges(obj, meta, source = 'room') {
+  const badges = [];
+  if (obj.weapon) badges.push(`<span class="inspect-pill">⚔ ATK ${obj.dmg}</span>`);
+  if (obj.armour) badges.push(`<span class="inspect-pill">🛡 AC ${obj.ac}</span>`);
+  if (obj.wielded) badges.push(`<span class="inspect-pill accent">Wielded</span>`);
+  if (obj.worn) badges.push(`<span class="inspect-pill accent">Worn</span>`);
+  if (obj.lit) badges.push(`<span class="inspect-pill accent">🔥 Lit</span>`);
+  if (obj.food) badges.push(`<span class="inspect-pill">🍖 Food</span>`);
+  if (obj.fixed) badges.push(`<span class="inspect-pill muted">Fixed</span>`);
+  else if (source === 'room') badges.push(`<span class="inspect-pill">Carryable</span>`);
+  if (meta.value > 0) badges.push(`<span class="inspect-pill gold">✦ ${meta.value} pts</span>`);
+  return badges;
+}
+
+function closeExamineModal() {
+  if (!el.examineModal) return;
+  el.examineModal.hidden = true;
+  state.examineCapture = null;
+}
+
+function openExamineModalForObject(obj, source = 'room') {
+  if (!el.examineModal || !obj) return;
+  hidePopover();
+  const spriteUrl = getObjectSpriteUrl(obj);
+  const meta = getObjectInspectMeta(obj);
+  const badges = buildObjectBadges(obj, meta, source);
+  const baseDesc = meta.examineText || meta.roomDesc || 'You inspect it closely…';
+  const locLabel = source === 'inventory'
+    ? (obj.wielded ? 'In Your Inventory • Wielded' : obj.worn ? 'In Your Inventory • Worn' : 'In Your Inventory')
+    : (obj.fixed ? 'In This Room • Fixed Scenery' : 'In This Room • On the Ground');
+
+  el.examineModalTitle.textContent = obj.name;
+  el.examineModalSubtitle.textContent = locLabel;
+
+  if (spriteUrl) {
+    el.examineModalImg.src = spriteUrl;
+    el.examineModalImg.alt = obj.name;
+    el.examineModalStage.hidden = false;
+  } else {
+    el.examineModalStage.hidden = true;
+  }
+
+  el.examineModalPills.innerHTML = badges.join('');
+  el.examineModalDesc.textContent = baseDesc;
+  el.examineModalActions.innerHTML = '';
+
+  const actions = buildObjectActions(obj, source, { includeExamine: false });
+  for (const act of actions) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn btn-mini' + (act.danger ? ' btn-danger' : ' btn-gold');
+    b.textContent = act.label;
+    b.addEventListener('click', () => {
+      closeExamineModal();
+      sendCommand(act.cmd);
+    });
+    el.examineModalActions.appendChild(b);
+  }
+
+  state.examineCapture = {
+    active: true,
+    buffer: '',
+    startedAt: Date.now(),
+    baseDesc,
+  };
+
+  el.examineModal.hidden = false;
+}
+
+function openExamineModalForMob(mob) {
+  if (!el.examineModal || !mob) return;
+  hidePopover();
+  const def = state.mobsByName.get(String(mob.name || '').trim().toLowerCase());
+  const tracked = state.mobTracker.get(mob.slot);
+  const maxHp = tracked?.maxHp || def?.strength || mob.hp || 1;
+  const pose = mob.fighting
+    ? (mob.hp / Math.max(1, maxHp) <= 0.4 ? 'injured' : 'aggressive')
+    : 'peaceful';
+  const spriteUrl = resolveMobImageUrl(mob.name, pose);
+  const baseDesc = (def?.examine || def?.description || `${mob.name} stands here.`).replace(/\s+/g, ' ').trim();
+
+  el.examineModalTitle.textContent = mob.name;
+  el.examineModalSubtitle.textContent = mob.isMob ? 'Creature in This Room' : 'Adventurer in This Room';
+
+  if (spriteUrl) {
+    el.examineModalImg.src = spriteUrl;
+    el.examineModalImg.alt = mob.name;
+    el.examineModalStage.hidden = false;
+  } else {
+    el.examineModalStage.hidden = true;
+  }
+
+  const pills = [];
+  if (typeof mob.hp === 'number') pills.push(`<span class="inspect-pill">♥ HP ${mob.hp} / ${maxHp}</span>`);
+  if (mob.fighting) pills.push(`<span class="inspect-pill accent">⚔ Fighting</span>`);
+  else pills.push(`<span class="inspect-pill">Peaceful</span>`);
+  el.examineModalPills.innerHTML = pills.join('');
+  el.examineModalDesc.textContent = baseDesc;
+  el.examineModalActions.innerHTML = '';
+
+  const target = mobTarget(mob.name);
+  const bAtk = document.createElement('button');
+  bAtk.type = 'button';
+  bAtk.className = 'btn btn-mini btn-danger';
+  bAtk.textContent = 'Attack';
+  bAtk.addEventListener('click', () => {
+    closeExamineModal();
+    sendCommand(`kill ${target}`);
+  });
+  el.examineModalActions.appendChild(bAtk);
+
+  state.examineCapture = {
+    active: true,
+    buffer: '',
+    startedAt: Date.now(),
+    baseDesc,
+  };
+
+  el.examineModal.hidden = false;
+}
+
+function matchExamineTarget(rawTarget) {
+  const query = String(rawTarget || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^(the|a|an)\s+/i, '')
+    .trim();
+  if (!query) return null;
+
+  const inv = state.lastGmcp?.inventory || [];
+  const objs = (state.lastGmcp?.objects || []).filter((o) => {
+    const n = String(o.name || '').toLowerCase();
+    return n && n !== 'weather' && n !== 'nothing';
+  });
+  const mobs = state.lastGmcp?.mobs || [];
+
+  const matchesObj = (o, mode) => {
+    const def = o.id !== undefined ? state.objectsById.get(o.id) : null;
+    const names = [o.name, def?.altName].filter(Boolean).map((s) => String(s).toLowerCase().trim());
+    if (mode === 'exact') return names.includes(query);
+    return names.some((n) => n.startsWith(query));
+  };
+
+  const matchesMob = (m, mode) => {
+    const full = String(m.name || '').toLowerCase().trim();
+    const shortName = mobTarget(m.name).toLowerCase().trim();
+    const parts = full.split(/\s+/);
+    if (mode === 'exact') return full === query || shortName === query || parts.includes(query);
+    return full.startsWith(query) || shortName.startsWith(query) || parts.some((p) => p.startsWith(query));
+  };
+
+  // Exact match priority: inventory -> room objects -> room mobs
+  for (const mode of ['exact', 'prefix']) {
+    const hitInv = inv.find((o) => matchesObj(o, mode));
+    if (hitInv) return { kind: 'object', item: hitInv, source: 'inventory' };
+    const hitRoom = objs.find((o) => matchesObj(o, mode));
+    if (hitRoom) return { kind: 'object', item: hitRoom, source: 'room' };
+    const hitMob = mobs.find((m) => matchesMob(m, mode));
+    if (hitMob) return { kind: 'mob', item: hitMob, source: 'room' };
+  }
+  return null;
+}
+
+function maybeTriggerExaminePopup(commandText) {
+  if (!state.inGame || !commandText) return;
+  const trimmed = commandText.trim();
+  const m = trimmed.match(/^(?:ex(?:a(?:m(?:i(?:n(?:e)?)?)?)?)?|look\s+at|l\s+at)\s+(.+)$/i);
+  if (!m) return;
+  const hit = matchExamineTarget(m[1]);
+  if (!hit) return;
+  if (hit.kind === 'object') {
+    openExamineModalForObject(hit.item, hit.source);
+  } else if (hit.kind === 'mob') {
+    openExamineModalForMob(hit.item);
+  }
+}
+
 function renderEntityOverlays(objects) {
   // Objects in Room (filter out any invisible markers on client too as safety net)
   el.objBoxes.innerHTML = '';
@@ -758,18 +979,7 @@ function renderEntityOverlays(objects) {
       btn.innerHTML = `${artHtml}<span class="obj-label">${escapeXml(o.name)}</span>${badge ? `<span class="entity-badge">${badge}</span>` : ''}`;
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        const actions = [{ label: 'Examine', cmd: `examine ${o.name}` }];
-        if (!o.fixed) actions.push({ label: 'Get', cmd: `get ${o.name}` });
-        if (o.weapon) actions.push({ label: 'Wield', cmd: `wield ${o.name}` });
-        if (o.armour || o.wearable) actions.push({ label: 'Wear', cmd: `wear ${o.name}` });
-        if (o.food) actions.push({ label: 'Eat', cmd: `eat ${o.name}` });
-        if (o.openable) {
-          actions.push({ label: 'Open', cmd: `open ${o.name}` });
-          actions.push({ label: 'Close', cmd: `close ${o.name}` });
-        }
-        if (o.lightable && !o.lit) actions.push({ label: 'Light', cmd: `light ${o.name}` });
-        if (o.lit) actions.push({ label: 'Extinguish', cmd: `unlight ${o.name}` });
-        showObjectInspectCard(btn, o, actions, 'room');
+        showObjectInspectCard(btn, o, buildObjectActions(o, 'room'), 'room');
       });
       el.objBoxes.appendChild(btn);
     }
@@ -807,16 +1017,7 @@ function showObjectInspectCard(anchorEl, obj, actions, source = 'room') {
   const pop = el.entityPopover;
   const spriteUrl = getObjectSpriteUrl(obj);
   const meta = getObjectInspectMeta(obj);
-  const badges = [];
-  if (obj.weapon) badges.push(`<span class="inspect-pill">⚔ ATK ${obj.dmg}</span>`);
-  if (obj.armour) badges.push(`<span class="inspect-pill">🛡 AC ${obj.ac}</span>`);
-  if (obj.wielded) badges.push(`<span class="inspect-pill accent">Wielded</span>`);
-  if (obj.worn) badges.push(`<span class="inspect-pill accent">Worn</span>`);
-  if (obj.lit) badges.push(`<span class="inspect-pill accent">🔥 Lit</span>`);
-  if (obj.food) badges.push(`<span class="inspect-pill">🍖 Food</span>`);
-  if (obj.fixed) badges.push(`<span class="inspect-pill muted">Fixed</span>`);
-  else if (source === 'room') badges.push(`<span class="inspect-pill">Carryable</span>`);
-  if (meta.value > 0) badges.push(`<span class="inspect-pill gold">✦ ${meta.value} pts</span>`);
+  const badges = buildObjectBadges(obj, meta, source);
 
   const descText = meta.examineText || meta.roomDesc || 'Click Examine to inspect closely in the chronicle.';
 
@@ -846,9 +1047,14 @@ function showObjectInspectCard(anchorEl, obj, actions, source = 'room') {
     b.addEventListener('click', (ev) => {
       ev.stopPropagation();
       hidePopover();
-      if (act.prefill) {
+      if (act.onClick) {
+        act.onClick();
+      } else if (act.prefill) {
         el.cmdInput.value = act.prefill;
         el.cmdInput.focus();
+      } else if (act.label === 'Examine') {
+        openExamineModalForObject(obj, source);
+        sendCommand(act.cmd, { skipExaminePopup: true });
       } else {
         sendCommand(act.cmd);
       }
@@ -871,7 +1077,9 @@ function showEntityPopover(anchorBtn, title, actions) {
     b.textContent = act.label;
     b.addEventListener('click', () => {
       hidePopover();
-      if (act.prefill) {
+      if (act.onClick) {
+        act.onClick();
+      } else if (act.prefill) {
         el.cmdInput.value = act.prefill;
         el.cmdInput.focus();
       } else {
@@ -915,15 +1123,7 @@ function renderInventory(items) {
     btn.title = 'Click to inspect, equip, use, or drop';
     btn.addEventListener('click', (ev) => {
       ev.stopPropagation();
-      const actions = [{ label: 'Examine', cmd: `examine ${item.name}` }];
-      if (item.weapon && !item.wielded) actions.push({ label: 'Wield', cmd: `wield ${item.name}` });
-      if ((item.armour || item.wearable) && !item.worn) actions.push({ label: 'Wear', cmd: `wear ${item.name}` });
-      if (item.worn) actions.push({ label: 'Remove', cmd: `remove ${item.name}` });
-      if (item.food) actions.push({ label: 'Eat', cmd: `eat ${item.name}` });
-      if (item.lightable && !item.lit) actions.push({ label: 'Light', cmd: `light ${item.name}` });
-      if (item.lit) actions.push({ label: 'Extinguish', cmd: `unlight ${item.name}` });
-      actions.push({ label: 'Drop', cmd: `drop ${item.name}`, danger: true });
-      showObjectInspectCard(btn, item, actions, 'inventory');
+      showObjectInspectCard(btn, item, buildObjectActions(item, 'inventory'), 'inventory');
     });
     el.invList.appendChild(btn);
   }
@@ -1749,6 +1949,34 @@ function appendAnsi(text) {
     stream = stream.slice(0, -partialEsc[0].length);
   }
 
+  // Feed live MUD examine output into the open Examine Popup Modal
+  if (state.examineCapture?.active && el.examineModal && !el.examineModal.hidden) {
+    if (Date.now() - state.examineCapture.startedAt > 1200) {
+      state.examineCapture.active = false;
+    } else {
+      const plain = stream
+        .replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
+        .replace(/\x08 \x08/g, '')
+        .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '');
+      state.examineCapture.buffer += plain;
+      const cleanedLines = state.examineCapture.buffer
+        .split('\n')
+        .map((l) => l.trimEnd())
+        .filter((l) => {
+          const t = l.trim();
+          if (!t) return false;
+          if (/^[-=*_]{3,}$/.test(t)) return false;
+          if (/^[<>:\s]*$/.test(t)) return false;
+          if (/^[\[\(]?[\w\s/-]*[>:]$/.test(t) && t.length <= 16) return false;
+          return true;
+        });
+      const liveText = cleanedLines.join('\n').trim();
+      if (liveText && !/^you see nothing special/i.test(liveText) && !/^there is no /i.test(liveText) && !/^i see no /i.test(liveText)) {
+        el.examineModalDesc.textContent = liveText;
+      }
+    }
+  }
+
   let frag = document.createDocumentFragment();
   const regex = /\x1b\[([0-9;?]*)([A-Za-z])|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]|\f/g;
   let lastIndex = 0;
@@ -1891,7 +2119,7 @@ function setConnStatus(isUp, detail = '') {
   if (detail) el.connBadge.title = detail;
 }
 
-function sendCommand(text, { recordHistory = true } = {}) {
+function sendCommand(text, { recordHistory = true, skipExaminePopup = false } = {}) {
   if (!state.ws || state.ws.readyState !== WebSocket.OPEN) {
     appendSystem('[Not connected — click Reconnect.]\n', true);
     return;
@@ -1899,6 +2127,7 @@ function sendCommand(text, { recordHistory = true } = {}) {
   const trimmed = text.trim();
   const moveDir = DIR_ALIASES[trimmed.toLowerCase()];
   if (moveDir) state.lastMoveDir = moveDir;
+  if (!skipExaminePopup) state.examineCapture = null;
 
   if (recordHistory && !state.passwordMode && trimmed) {
     if (state.history[state.history.length - 1] !== trimmed) {
@@ -1911,6 +2140,7 @@ function sendCommand(text, { recordHistory = true } = {}) {
 
   state.ws.send(JSON.stringify({ type: 'command', text }));
   if (state.passwordMode) setPasswordMode(false);
+  if (!skipExaminePopup) maybeTriggerExaminePopup(trimmed);
   el.cmdInput.focus();
 }
 
@@ -2356,6 +2586,22 @@ if (el.sceneFrame) {
   });
 }
 window.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') {
+    if (el.examineModal && !el.examineModal.hidden) {
+      closeExamineModal();
+      el.cmdInput.focus();
+      return;
+    }
+    if (!el.zoneMapModal.hidden) {
+      el.zoneMapModal.hidden = true;
+      el.cmdInput.focus();
+      return;
+    }
+    if (!el.entityPopover.hidden) {
+      hidePopover();
+      return;
+    }
+  }
   if (!state.inGame) return;
   const isCtrlShiftM = (ev.ctrlKey || ev.metaKey) && ev.shiftKey && ev.key.toLowerCase() === 'm';
   const isAltM = ev.altKey && !ev.ctrlKey && !ev.metaKey && ev.key.toLowerCase() === 'm';
@@ -2364,6 +2610,21 @@ window.addEventListener('keydown', (ev) => {
     toggleMaskDebug();
   }
 });
+
+if (el.btnCloseExamineModal) {
+  el.btnCloseExamineModal.addEventListener('click', () => {
+    closeExamineModal();
+    el.cmdInput.focus();
+  });
+}
+if (el.examineModal) {
+  el.examineModal.addEventListener('click', (ev) => {
+    if (ev.target === el.examineModal) {
+      closeExamineModal();
+      el.cmdInput.focus();
+    }
+  });
+}
 
 document.addEventListener('click', () => hidePopover());
 
