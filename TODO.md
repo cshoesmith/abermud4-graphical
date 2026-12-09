@@ -24,7 +24,7 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 
 ## Room Artwork & Weather Mask Progress
 
-### Completed Zones & Rooms (554 / 742 — 22 Full Zones 100% Illustrated & Audited `[OK]`!)
+### Completed Zones & Rooms (623 / 742 — 29 Full Zones 100% Illustrated & Audited `[OK]`!)
 
 | Zone | Rooms Illustrated | Weather Setup | Status |
 | :--- | :---: | :--- | :--- |
@@ -50,7 +50,14 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 | `LABYRINTH` | **28 / 28** | 28 sheltered subterranean pillared maze & Minotaur's Lair (`labyrinth1–labyrinth28`) | [x] 100% Complete |
 | `ORCHOLD` | **32 / 32** | 5 outdoors, 1 escape-tunnel mouth masked (`orchold29`), 26 sheltered orc tunnels & Throne Room | [x] 100% Complete |
 | `CATACOMB` | **47 / 47** | 47 sheltered ancient crypts, abyss ledges, Hall of Challenging & Final Resting Place | [x] 100% Complete |
-| **Total** | **554 / 742** | **151 outdoors, 55 PNG weather masks, 348 sheltered — 554/554 `[OK]`** | [x] Audited |
+| `LIMBO` | **1 / 1** | 1 sheltered (`limbo1`) | [x] 100% Complete |
+| `TREEHOUSE` | **4 / 4** | 3 canopy-open masked (`treehouse1–treehouse3`), 1 sheltered (`treehouse4`) | [x] 100% Complete |
+| `LEDGE` | **8 / 8** | 5 outdoors, 1 cavemouth masked (`ledge5`), 2 sheltered (`ledge6`, `ledge7`) | [x] 100% Complete |
+| `DUNGEON` | **10 / 10** | 10 sheltered castle dungeon corridors, cells & guardroom (`dungeon1–dungeon10`) | [x] 100% Complete |
+| `TOWER` | **13 / 13** | 2 masked (`tower11` window, `tower13` window ledge), 11 sheltered arcane tower rooms | [x] 100% Complete |
+| `PIRATE` | **14 / 14** | 4 outdoors, 5 masked (`pirate9` portholes, `pirate14`, `pirate15` stern windows, `pirate16`, `pirate17`), 5 sheltered | [x] 100% Complete |
+| `WASTE` | **19 / 19** | 19 sheltered volcanic fire-plane halls, molten fountains & crystal dome (`waste1–waste19`) | [x] 100% Complete |
+| **Total** | **623 / 742** | **160 outdoors, 66 PNG weather masks, 397 sheltered — 623/623 `[OK]`** | [x] Audited |
 
 *(Full room-by-room audit can be verified anytime with `npm run audit-rooms`.)*
 
@@ -117,8 +124,13 @@ Each scheduled run takes the **first unchecked batch (max 6 images)**, generates
 - [x] All 15 Wave 3 combat mobs (`the_minotaur`, `the_watchman`, `andy`, `mandy`, `randy`, `sandy`, `brandy`, `the_usher`, `the_king`, `the_shadow`, `the_ghost`, `the_skeleton`, `the_defender`, `the_beggar`, `the_seraph`) — all 4 states each (60 transparent PNG sprites) generated, cut out, and visually verified
 - [x] Added Minotaur's Lair, Orc Throne Room, Beggar's Room, Updraft Chamber, Hall of Challenging & Final Resting Place lighting FX + cave ambience in `web/public/scene-fx.js`
 
-#### Next Zones Queue
-- [ ] Remaining 188 rooms (magic-portal / special-entry zones: `TOWER`, `ANCIENT`, `DESERT`, `HOME`, `WASTE`, `LIMBO`, etc.) & remaining 33 combat mobs
+#### Batch 11 — Quest & Boss Realms Wave 4: LIMBO (1), TREEHOUSE (4), LEDGE (8), DUNGEON (10), TOWER (13), PIRATE (14), WASTE (19) + 21 Peaceful Mobs (90 images) — ROOMS COMPLETE, COMBAT POSES QUEUED
+- [x] All 69 rooms across `LIMBO`, `TREEHOUSE`, `LEDGE`, `DUNGEON`, `TOWER`, `PIRATE`, and `WASTE` + 11 new PNG weather masks (`treehouse1–treehouse3`, `ledge5`, `tower11`, `tower13`, `pirate9`, `pirate14–pirate17`) & 49 sheltered rooms (623/623 `[OK]`)
+- [x] Peaceful base sprites generated & cut out for 21 of 23 Wave 4 mobs (`ottimo`, `the_maggot`, `snake`, `workman`, `photographer`, `the_ringbearer`, `the_elf`, `the_wraith`, `shazareth`, `the_cat`, `redbeard`, `pegleg`, `patch`, `gruel`, `hook`, `scurge`, `the_beast`, `the_wolf`, `the_efreet`, `the_guard`, `the_lavaman`)
+- [ ] Finish `the_flame` & `the_djinni` peaceful sprites + 69 Wave 4 combat poses (`aggressive`, `injured`, `dead`) (paused at Gemini API HTTP 402; ready to resume immediately after credit top-up)
+
+#### Final Wave 5 Queue (Last 119 Rooms to Hit 100% — 742 / 742!)
+- [ ] **HOME** (20 rooms + `ela`, `mannie`), **HEAVEN** (36 rooms + 11 Norse/Heaven mobs), **ZORK** (63 rooms)
 
 ---
 

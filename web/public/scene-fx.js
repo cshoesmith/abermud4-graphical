@@ -703,6 +703,51 @@ export const ROOM_LIGHT_PROFILES = {
       { type: 'shimmer', x: 0.50, y: 0.74, radius: 0.34, color: [255, 232, 164], intensity: 0.24 },
     ],
   },
+
+  // Limbo — ethereal swirling astral void shimmer
+  limbo1: {
+    lights: [
+      { type: 'arcane', x: 0.50, y: 0.48, radius: 0.40, color: [168, 198, 255], coreColor: [255, 240, 200], intensity: 0.30 },
+    ],
+  },
+
+  // Candle Room — hundreds of flickering wax candles
+  tower3: {
+    ambience: 'hearth',
+    lights: [
+      { type: 'candle', x: 0.41, y: 0.44, radius: 0.22, color: [255, 186, 72], intensity: 0.44 },
+      { type: 'candle', x: 0.64, y: 0.45, radius: 0.20, color: [255, 182, 68], intensity: 0.40 },
+      { type: 'candle', x: 0.73, y: 0.52, radius: 0.18, color: [255, 174, 62], intensity: 0.38 },
+    ],
+  },
+
+  // Shazareth's Sorcerer's Room — roaring permanent fire fountain & dancing violet wall flames
+  tower11: {
+    ambience: 'hearth',
+    lights: [
+      { type: 'fire', x: 0.505, y: 0.58, radius: 0.30, color: [255, 146, 36], coreColor: [255, 238, 152], intensity: 0.60, embers: 18, emberSpread: 0.065 },
+      { type: 'arcane', x: 0.13, y: 0.27, radius: 0.18, color: [192, 116, 255], intensity: 0.36 },
+      { type: 'arcane', x: 0.69, y: 0.36, radius: 0.18, color: [188, 118, 255], intensity: 0.34 },
+    ],
+  },
+
+  // The Fire Hall — leaping fountains of molten rock
+  waste18: {
+    ambience: ['hearth', 'cave'],
+    lights: [
+      { type: 'fire', x: 0.355, y: 0.62, radius: 0.30, color: [255, 126, 28], coreColor: [255, 232, 140], intensity: 0.58, embers: 16, emberSpread: 0.07 },
+      { type: 'fire', x: 0.56, y: 0.65, radius: 0.22, color: [255, 134, 34], coreColor: [255, 224, 132], intensity: 0.46, embers: 8, emberSpread: 0.05 },
+    ],
+  },
+
+  // The Fiery King's Hall — crimson crystal dome refracting fiery rainbows
+  waste19: {
+    ambience: 'hearth',
+    lights: [
+      { type: 'arcane', x: 0.50, y: 0.24, radius: 0.42, color: [255, 112, 52], coreColor: [255, 212, 128], intensity: 0.42 },
+      { type: 'shimmer', x: 0.46, y: 0.78, radius: 0.34, color: [255, 168, 72], intensity: 0.28 },
+    ],
+  },
 };
 
 export function getRoomAmbience(room) {
@@ -731,7 +776,7 @@ export function getRoomAmbience(room) {
   }
 
   // Crackling fireplace / hearth / brazier
-  if (/\b(fireplace|hearth|roaring fire|crackling fire|brazier)\b/.test(text)) {
+  if (zone === 'WASTE' || /\b(fireplace|hearth|roaring fire|crackling fire|brazier|molten|lava|fire fountain)\b/.test(text)) {
     tags.add('hearth');
   }
 
@@ -739,12 +784,14 @@ export function getRoomAmbience(room) {
   const isSeaside =
     zone === 'SEA' ||
     zone === 'ISLAND' ||
+    zone === 'PIRATE' ||
     flags.has('OnWater') ||
     ['village4', 'village6', 'village7', 'village12', 'village13', 'village23', 'village24', 'oaktree9', 'oaktree12', 'oaktree17'].includes(key) ||
     /\b(sea shore|seashore|jetty|secret cove|sea cave|ocean|beach|coast|waves|sea birds|gulls|harbour|harbor|pier|wharf|quay|dock)\b/.test(text);
 
   if (isSeaside) {
-    if (tags.has('tavern')) {
+    const belowDeck = zone === 'PIRATE' && !room.isOutdoors && !flags.has('Outdoors') && !['pirate14', 'pirate16', 'pirate17'].includes(key);
+    if (tags.has('tavern') || belowDeck) {
       tags.add('seaside_muffled');
     } else {
       tags.add('seaside');
@@ -762,6 +809,7 @@ export function getRoomAmbience(room) {
       zone === 'ICECAVE' ||
       zone === 'LABYRINTH' ||
       zone === 'CATACOMB' ||
+      zone === 'DUNGEON' ||
       (zone === 'ORCHOLD' && !room.weatherMask) ||
       (zone === 'QUARRY' && !room.weatherMask) ||
       (zone === 'CAVE' && !room.weatherMask) ||

@@ -73,6 +73,20 @@ const ZONE_ART_DIRECTION = {
     'Gritty 1980s Dark Fantasy & Comic Fantasy stronghold oil painting (Larry Elmore, Keith Parkinson, Terry Pratchett satirical contrast): steep trampled alpine mountain paths leading into crooked, damp, crude orc-carved rock tunnels lit by smoky iron wall sconces, dripping stalactites, cluttered filthy guardrooms, mold-fringed velvet waiting halls, and a hilariously gaudy gold-plated Orc Throne Room.',
   CATACOMB:
     'Atmospheric 1980s Gothic & Mythic High Fantasy oil painting (John Howe, Alan Lee, Michael Whelan): ancient subterranean burial catacombs lined with recessed stone tombs and flickering tallow candles, echoing vaulted ossuary corridors, bottomless underground chasms crossed by mystical unseen forces, a tapestry-draped oval dueling arena, and a radiant twelve-pillared marble celestial sanctuary.',
+  LIMBO:
+    'Surreal 1980s Cosmic Fantasy oil painting (Michael Whelan, Rodney Matthews): ethereal shadowless astral void of swirling iridescent violet, gold, and cyan stardust mist fading seamlessly into infinite darkness.',
+  TREEHOUSE:
+    'Enchanting 1980s Tolkien Elven Woodland Fantasy oil painting (Alan Lee, Brian Froud): organic carved living-oak treehouse platforms woven gracefully into towering forest boughs, arched wooden doorways, sunlit emerald canopy vistas, and cozy woodland quilt alcoves.',
+  LEDGE:
+    'Dramatic 1980s High Fantasy cliffside adventure oil painting (John Howe, Keith Parkinson): vertiginous narrow grey granite cliff ledges high above endless pine forests, shadowed cliff cavemouths, unstable crumbling rubble tunnels, ancient silent subterranean shrines, and sheer open rock pits.',
+  DUNGEON:
+    'Grim 1980s Sword-and-Sorcery castle dungeon oil painting (Larry Elmore, Keith Parkinson): ancient damp torchlit royal dungeon stone corridors, heavy rusted iron cell bars, damp straw-strewn prison cells, and a crude lantern-lit dungeon guardroom.',
+  TOWER:
+    'Dramatic 1980s Dark Sorcery Fantasy oil painting (Michael Whelan, Keith Parkinson, Larry Elmore): soaring obsidian-black wizard\'s tower crackling with violet-gold arcane energy — cluttered alchemical apothecaries, candle-choked chambers, scorched fireball rooms, spectral crypts, roaring permanent fire fountains, glittering forbidden treasuries, and dizzying high storm-swept window ledges.',
+  PIRATE:
+    'Swashbuckling 1980s Nautical Adventure Fantasy oil painting (N.C. Wyeth, Howard Pyle, Keith Parkinson): towering weathered wooden pirate galleon floating in a glittering tropical turquoise bay — sunlit timber decks, lofty crow\'s nest, cannon-lined foredeck, plank over shark-stalked waters, smoky porthole-lit mess hall, cramped copper-pot galley, carved crew bunks, powder barrels, and an opulent stern-windowed Captain\'s Quarters.',
+  WASTE:
+    'Epic 1980s Elemental Fire-Plane Fantasy oil painting (Michael Whelan, Keith Parkinson, Rodney Matthews): windswept obsidian-black volcanic dust plains beneath swirling fiery crimson skies, colossal blood-gold flaming gates flanked by rivers of molten magma, sulfur-crusted fiery halls, crystalline rainbow-refracting lava chambers, gleaming golden staircases, and the crystal-domed Fiery King\'s Hall.',
 };
 
 function loadApiKey() {
@@ -347,6 +361,76 @@ function classifyLightingGuidance(room, neighborLines) {
     ];
     const variant = cataVariants[idx % cataVariants.length];
     return `SEALED SUBTERRANEAN ANCIENT CATACOMBS: Completely enclosed underground burial labyrinth (${variant}) — ZERO outdoor sky or exterior windows.`;
+  }
+  if (room.zone === 'LIMBO') {
+    return 'FORMLESS ASTRAL VOID (SEALED): Shadowless infinite expanse of swirling luminous opal, cyan, violet, and golden stardust light dissolving gently into deep velvet darkness — ZERO floors, ZERO walls, ZERO text.';
+  }
+  if (room.zone === 'TREEHOUSE') {
+    if (room.key === 'treehouse1' || room.key === 'treehouse3') {
+      return 'OPEN-AIR ELVEN TREEHOUSE PORCH / BALCONY: High amidst sunlit emerald forest treetops on a gracefully carved living-wood elven treehouse deck completely open to the golden-blue forest sky and sweeping woodland vista.';
+    }
+    if (room.key === 'treehouse2') {
+      return 'ELVEN TREEHOUSE INTERIOR WITH CLEAR ARCHED CANOPY OPENINGS: Warm organically carved hollow-oak elven treehouse central hall with curved living timber walls and clearly defined arched branch doorways opening out onto bright sunlit green forest canopy.';
+    }
+    return 'COZY ENCLOSED ELVEN TREEHOUSE SLEEPING ALCOVE (SEALED): Warm curved carved-wood hollow tree sleeping chamber filled with thick layered woodland quilts, soft furs, and warm amber lantern glow — ZERO outdoor windows.';
+  }
+  if (room.zone === 'LEDGE') {
+    if (room.key === 'ledge5') {
+      return 'NARROW CLIFF CAVE WITH CLEAR SOUTH CAVEMOUTH: Long narrow rocky cliff cave with pale daylight streaming in through a clearly framed rugged cavemouth opening on the south wall showing bright misty sky and distant treetops.';
+    }
+    return 'SEALED DEEP UNDERGROUND TUNNEL / FORGOTTEN SANCTUM: Completely enclosed dark rocky subterranean tunnel with loose crumbling scree (ledge6) or placid ancient carved cavern radiating quiet primordial mystery (ledge7) — ZERO outdoor sky or windows.';
+  }
+  if (room.zone === 'DUNGEON') {
+    const idx = room.zoneIndex || 0;
+    if (room.key === 'dungeon10') {
+      return 'ROYAL DUNGEON GUARDS ROOM (SEALED): Enclosed damp stone guardroom beneath the castle with a rumpled wooden cot against the south wall, rough timber table with three crude chairs, iron key rack, and a warm hanging oil lantern — ZERO exterior windows.';
+    }
+    if (/cell/i.test(room.title)) {
+      const cellDetails = [
+        'damp moldy straw pallet in the corner, rusted iron wall manacles, and heavy iron-barred cell door',
+        'cracked stone flagstones, an overturned wooden bucket, faint tally scratches on the damp wall, and heavy iron cell bars',
+        'narrow crumbling stone bench, a tin bowl, dripping moss on dark vaulted walls, and iron-barred prison door',
+        'dark grim stone prison cell with tangled chains anchored to the floor, scattered straw, and dim corridor torchlight filtering through iron bars',
+      ];
+      return `SEALED MEDIEVAL CASTLE DUNGEON CELL: Claustrophobic windowless stone prison cell with ${cellDetails[idx % cellDetails.length]} — ZERO exterior windows or sky.`;
+    }
+    return 'SEALED TORCHLIT ROYAL DUNGEON CORRIDOR: Damp weathered medieval castle dungeon hallway lined with heavy iron-barred cell doors on both sides, flickering wall torches, and warm light seeping beneath a wooden guardroom door ahead — ZERO outdoor windows.';
+  }
+  if (room.zone === 'TOWER') {
+    if (room.key === 'tower13') {
+      return 'OUTDOOR PRECARIOUS BLACK TOWER WINDOW LEDGE: Dizzying open-air stone ledge high on the sheer crackling obsidian-black exterior wall of the Sorcerer\'s Tower, looking dramatically down into the tiny torchlit castle courtyard far below under brooding storm clouds.';
+    }
+    if (room.key === 'tower3') {
+      return 'CANDLE-CHOKED SORCERER CHAMBER (SEALED): Surreal gothic stone tower room overflowing with hundreds of flickering wax candles of every shape, size, and color dripping cascades of wax across stone ledges and tables — ZERO exterior windows.';
+    }
+    if (room.key === 'tower9') {
+      return 'PITCH-BLACK LEVITATION CHAMBER (SEALED): Eerie seamless matte-obsidian void room inside the black tower where even faint light barely clings to smooth curved black walls, with a single dimly glowing circular opening high overhead in the ceiling — ZERO windows.';
+    }
+    if (room.key === 'tower11') {
+      return 'SHAZARETH\'S GRAND SORCERER\'S ROOM (SEALED): Vast vaulted obsidian-and-gold arcane sanctum crackling with sorcery — shimmering magical flames dancing along the carved walls and a magnificent permanent fountain of blazing golden-orange fire erupting from the center stone basin — ZERO exterior windows.';
+    }
+    return 'SEALED BLACK TOWER ARCANE CHAMBER: Enclosed dark obsidian-stone wizard tower room glowing with crackling violet-gold sorcery, spell shelves, scroll racks, scorched fireball walls, shadowy crypt mists, or guarded arcane treasure — ZERO outdoor sky or exterior windows.';
+  }
+  if (room.zone === 'PIRATE') {
+    if (room.key === 'pirate14' || room.key === 'pirate16' || room.key === 'pirate17') {
+      return 'OUTDOOR SUNLIT PIRATE NAUTICAL SCENE: Sweeping sunlit turquoise tropical sea and bright sky — viewed from the weathered timber aft deck with cabin stairs (pirate14), the raised quarterdeck helm with giant spoked wooden ship\'s wheel (pirate16), or a glittering white sandy tropical beach with the anchored wooden pirate galleon floating peacefully in the bay (pirate17).';
+    }
+    if (room.key === 'pirate9') {
+      return 'PIRATE SHIP\'S MESS WITH CLEAR ROUND PORTHOLES: Dim timber-planked below-deck ship mess hall with long scarred wooden tables, sawdust-strewn floor, hanging lanterns, and THREE clearly defined round brass ship portholes along the hull wall showing bright sunlit ocean sky outside.';
+    }
+    if (room.key === 'pirate15') {
+      return 'OPULENT PIRATE CAPTAIN\'S QUARTERS WITH CLEAR STERN WINDOWS: Rich wood-paneled galleon captain\'s cabin with red velvet drapes, brass astrolabes, a large polished oak table covered with an unrolled hand-drawn ocean map (NO readable text), and a wide clearly defined row of ornate wooden-mullioned stern gallery windows looking straight out over the sunlit sparkling sea and sky.';
+    }
+    return 'SEALED BELOW-DECK WOODEN PIRATE SHIP INTERIOR: Cramped atmospheric timber-planked pirate ship hold, copper-pot galley with iron stove, narrow creaking deck hallway, knife-carved crew bunkroom, or barrel-packed gunpowder magazine lit by swaying brass ship lanterns — ZERO exterior windows.';
+  }
+  if (room.zone === 'WASTE') {
+    if (['waste1', 'waste2', 'waste6', 'waste7', 'waste8', 'waste9', 'waste11', 'waste12'].includes(room.key)) {
+      return 'ELEMENTAL VOLCANIC WASTE OPEN-AIR FIRE SKY: Sweeping dramatic fiery crimson-and-amber volcanic sky arching over vast black volcanic ash plains, blood-gold flaming gates flanked by molten lava rivers (waste2), boiling magma cracks (waste9), rolled-gold open gardens reflecting molten pools (waste11), or a high golden crater ledge over erupting flames (waste12).';
+    }
+    if (room.key === 'waste5' || room.key === 'waste19') {
+      return 'RADIANT CRYSTAL FIRE PALACE HALL (SEALED): Awe-inspiring subterranean hall carved of glittering multifaceted crystals (and crowned by a massive fiery crimson glass dome in waste19) refracting molten orange, gold, and ruby light in dazzling prismatic rainbows — ZERO outdoor weather openings.';
+    }
+    return 'SEALED VOLCANIC FIRE-PLANE HALL / GOLDEN STAIRS: Enclosed blazing subterranean lava-lit hall, sulfur-caked volcanic tunnel, precarious iron catwalk over leaping molten fire pits (waste4), gleaming golden staircases reflecting fiery crimson radiance, or molten-fountain grand Fire Hall (waste18) — ZERO cool outdoor sky.';
   }
 
   if (room.zone === 'OPERA') {
