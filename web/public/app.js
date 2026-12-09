@@ -1237,15 +1237,15 @@ function renderCompass(room) {
 
 function renderMiniMap(room) {
   const svg = el.miniMap;
-  const cx = 140;
+  const cx = 180;
   const cy = 74;
   const offsets = {
     north: [0, -48],
     south: [0, 48],
-    east: [92, 0],
-    west: [-92, 0],
-    up: [78, -42],
-    down: [78, 42],
+    east: [120, 0],
+    west: [-120, 0],
+    up: [116, -44],
+    down: [116, 44],
   };
 
   let markup = '';
@@ -1267,7 +1267,8 @@ function renderMiniMap(room) {
     const dest = target < 0 ? state.roomsById.get(target) : null;
     const dirLetter = dir[0].toUpperCase();
     const visited = Boolean(dest && state.visitedKeys.has(dest.key.toLowerCase()));
-    const shortName = visited ? dest.title.slice(0, 12) : 'Unexplored';
+    const rawName = visited ? dest.title : 'Unexplored';
+    const shortName = rawName.length > 13 ? rawName.slice(0, 12) + '…' : rawName;
     const fullTitle = visited
       ? `${dir.toUpperCase()} → ${dest.title} (${dest.key.toUpperCase()})`
       : `${dir.toUpperCase()} → Unexplored`;
@@ -1278,17 +1279,18 @@ function renderMiniMap(room) {
     markup += `
       <g class="map-node" data-dir="${dir}" style="cursor:pointer">
         <title>${escapeXml(fullTitle)}</title>
-        <rect x="${nx - 42}" y="${ny - 13}" width="84" height="26" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="${visited ? 1.4 : 1}" />
-        <text x="${nx}" y="${ny + 3}" text-anchor="middle" fill="${textFill}" font-size="8.6" font-family="system-ui,sans-serif"><tspan fill="#f8d88a" font-weight="700">${dirLetter}:</tspan> ${escapeXml(shortName)}</text>
+        <rect x="${nx - 55}" y="${ny - 15}" width="110" height="30" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${visited ? 1.4 : 1}" />
+        <text x="${nx}" y="${ny + 3.5}" text-anchor="middle" fill="${textFill}" font-size="10.2" font-family="system-ui,sans-serif"><tspan fill="#f8d88a" font-weight="700">${dirLetter}:</tspan> ${escapeXml(shortName)}</text>
       </g>
     `;
   }
 
+  const centerTitle = room.title.length > 16 ? room.title.slice(0, 15) + '…' : room.title;
   markup += `
     <g>
-      <rect x="${cx - 48}" y="${cy - 16}" width="96" height="32" rx="6" fill="#3a2a12" stroke="#f8d88a" stroke-width="2" />
-      <text x="${cx}" y="${cy - 2}" text-anchor="middle" fill="#f8d88a" font-size="9.5" font-weight="700" font-family="system-ui,sans-serif">${escapeXml(room.title.slice(0, 15))}</text>
-      <text x="${cx}" y="${cy + 10}" text-anchor="middle" fill="#c7b593" font-size="8" font-family="system-ui,sans-serif">${escapeXml(room.key.toUpperCase())}</text>
+      <rect x="${cx - 57}" y="${cy - 18}" width="114" height="36" rx="6" fill="#3a2a12" stroke="#f8d88a" stroke-width="2" />
+      <text x="${cx}" y="${cy - 2}" text-anchor="middle" fill="#f8d88a" font-size="11.2" font-weight="700" font-family="system-ui,sans-serif">${escapeXml(centerTitle)}</text>
+      <text x="${cx}" y="${cy + 12}" text-anchor="middle" fill="#c7b593" font-size="9.5" font-family="system-ui,sans-serif">${escapeXml(room.key.toUpperCase())}</text>
     </g>
   `;
 
@@ -2305,12 +2307,12 @@ function renderZoneMap(zoneName, { center = false } = {}) {
     if (p.y > maxGy) maxGy = p.y;
   }
 
-  const cellW = 220;
-  const cellH = 114;
-  const boxW = 158;
-  const boxH = 54;
-  const padX = 150;
-  const padY = 110;
+  const cellW = 236;
+  const cellH = 120;
+  const boxW = 172;
+  const boxH = 58;
+  const padX = 156;
+  const padY = 114;
 
   const baseW = Math.max(760, (maxGx - minGx + 1) * cellW + padX * 2);
   const baseH = Math.max(460, (maxGy - minGy + 1) * cellH + padY * 2);
@@ -2379,8 +2381,8 @@ function renderZoneMap(zoneName, { center = false } = {}) {
         edgesMarkup += `
           <path d="${pathD}" fill="none" stroke="${stroke}" stroke-width="${isVert ? 1.8 : 2}" ${dash} />
           <g transform="translate(${lx}, ${ly})">
-            <rect x="-15" y="-9" width="30" height="17" rx="4" fill="#13100c" stroke="${stroke}" stroke-width="0.9" />
-            <text x="0" y="3" text-anchor="middle" fill="${isVert ? '#9befff' : '#f8d88a'}" font-size="8.5" font-weight="700" font-family="system-ui,sans-serif">${labelText}</text>
+            <rect x="-17" y="-10" width="34" height="19" rx="4" fill="#13100c" stroke="${stroke}" stroke-width="0.9" />
+            <text x="0" y="3.5" text-anchor="middle" fill="${isVert ? '#9befff' : '#f8d88a'}" font-size="9.5" font-weight="700" font-family="system-ui,sans-serif">${labelText}</text>
           </g>
         `;
       } else {
@@ -2395,8 +2397,8 @@ function renderZoneMap(zoneName, { center = false } = {}) {
             <line x1="${c1.x}" y1="${c1.y}" x2="${jx}" y2="${jy}" stroke="rgba(110,212,229,0.55)" stroke-width="1.5" stroke-dasharray="3 3" />
             <g class="zmap-jump-pill" data-jump-zone="${escapeXml(destOther.zone)}" transform="translate(${jx}, ${jy})">
               <title>Jump to explored zone ${escapeXml(destOther.zone)} (${escapeXml(destOther.title)})</title>
-              <rect x="-46" y="-12" width="92" height="24" rx="12" fill="#182026" stroke="#6ed4e5" stroke-width="1.2" />
-              <text x="0" y="3.5" text-anchor="middle" fill="#a8e8f5" font-size="9" font-weight="700" font-family="system-ui,sans-serif">${dirLetter} → ${escapeXml(destOther.zone)}</text>
+              <rect x="-50" y="-13" width="100" height="26" rx="13" fill="#182026" stroke="#6ed4e5" stroke-width="1.2" />
+              <text x="0" y="4" text-anchor="middle" fill="#a8e8f5" font-size="10" font-weight="700" font-family="system-ui,sans-serif">${dirLetter} → ${escapeXml(destOther.zone)}</text>
             </g>
           `;
         }
@@ -2425,8 +2427,8 @@ function renderZoneMap(zoneName, { center = false } = {}) {
         <title>${escapeXml(r.title)} (${escapeXml(r.key.toUpperCase())})${exitsSummary ? ` • Exits: ${exitsSummary}` : ''}</title>
         ${isCurrent ? `<rect x="-4" y="-4" width="${boxW + 8}" height="${boxH + 8}" rx="10" fill="none" stroke="rgba(248,216,138,0.42)" stroke-width="3" />` : ''}
         <rect x="0" y="0" width="${boxW}" height="${boxH}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />
-        <text x="${boxW / 2}" y="22" text-anchor="middle" fill="${isCurrent ? '#ffe7a6' : '#efe3cb'}" font-size="11.5" font-weight="700" font-family="Georgia,serif">${escapeXml(titleShort)}</text>
-        <text x="${boxW / 2}" y="39" text-anchor="middle" fill="${isCurrent ? '#e4b85e' : '#9f927d'}" font-size="9" font-family="system-ui,sans-serif">${escapeXml(r.key.toUpperCase())}${exitsSummary ? `  •  ${exitsSummary}` : ''}</text>
+        <text x="${boxW / 2}" y="24" text-anchor="middle" fill="${isCurrent ? '#ffe7a6' : '#efe3cb'}" font-size="13" font-weight="700" font-family="Georgia,serif">${escapeXml(titleShort)}</text>
+        <text x="${boxW / 2}" y="42" text-anchor="middle" fill="${isCurrent ? '#e4b85e' : '#9f927d'}" font-size="10.5" font-family="system-ui,sans-serif">${escapeXml(r.key.toUpperCase())}${exitsSummary ? `  •  ${exitsSummary}` : ''}</text>
       </g>
     `;
   }
