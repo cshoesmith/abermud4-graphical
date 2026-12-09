@@ -88,6 +88,8 @@ const el = {
   vWeapon: document.getElementById('vWeapon'),
   vArmour: document.getElementById('vArmour'),
   vHitChance: document.getElementById('vHitChance'),
+  vPostureStatus: document.getElementById('vPostureStatus'),
+  vPostureStatusVal: document.getElementById('vPostureStatusVal'),
   vPostureBtn: document.getElementById('vPostureBtn'),
   vPosture: document.getElementById('vPosture'),
   combatBanner: document.getElementById('combatBanner'),
@@ -262,6 +264,7 @@ function setInGameMode(active) {
     hidePopover();
     el.vitalsBar.classList.remove('in-combat');
     el.combatBanner.hidden = true;
+    if (el.btnFlee) el.btnFlee.hidden = true;
     el.zoneMapModal.hidden = true;
     state.visitedKeys.clear();
     if (el.sceneMobStage) {
@@ -319,28 +322,37 @@ function handleGmcp(data) {
     el.vHitChance.textContent = `Hit ${Math.min(100, v.hitChance)}%`;
 
     const sitting = Boolean(v.sitting);
+    if (el.vPostureStatus) {
+      el.vPostureStatus.classList.toggle('is-sitting', sitting);
+      el.vPostureStatus.classList.toggle('in-combat-danger', sitting && Boolean(v.inCombat));
+    }
+    if (el.vPostureStatusVal) {
+      el.vPostureStatusVal.textContent = sitting ? 'Sitting' : 'Standing';
+    }
     if (el.vPostureBtn) {
       el.vPostureBtn.classList.toggle('is-sitting', sitting);
       el.vPostureBtn.classList.toggle('in-combat-danger', sitting && Boolean(v.inCombat));
       el.vPostureBtn.setAttribute('aria-pressed', sitting ? 'true' : 'false');
       el.vPostureBtn.title = sitting
-        ? (v.inCombat ? 'You are sitting in combat — click to stand up!' : 'Sitting — click to stand up')
-        : 'Standing — click to sit down';
+        ? (v.inCombat ? 'You are sitting in combat — click to stand up!' : 'Currently sitting — click to stand up')
+        : 'Currently standing — click to sit down';
     }
     if (el.vPosture) {
       el.vPosture.textContent = sitting
-        ? (v.inCombat ? 'Sitting (Stand!)' : 'Sitting')
-        : 'Standing';
+        ? (v.inCombat ? 'Stand!' : 'Stand')
+        : 'Sit';
     }
 
     if (v.inCombat && v.opponent) {
       el.vitalsBar.classList.add('in-combat');
       el.combatBanner.hidden = false;
+      if (el.btnFlee) el.btnFlee.hidden = false;
       el.combatOppName.textContent = v.opponent.name;
       el.combatOppHp.textContent = `HP ${v.opponent.hp} • Dmg ${v.opponent.damage}`;
     } else {
       el.vitalsBar.classList.remove('in-combat');
       el.combatBanner.hidden = true;
+      if (el.btnFlee) el.btnFlee.hidden = true;
     }
   }
 

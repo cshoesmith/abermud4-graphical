@@ -329,39 +329,22 @@ html, body {
   color: var(--gold);
 }
 
-.vital-posture {
-  cursor: pointer;
-  font-family: inherit;
-  color: inherit;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
-}
-
-.vital-posture:hover {
-  background: rgba(255, 240, 210, 0.09);
-  border-color: var(--border-gold);
-}
-
-.vital-posture:active {
-  transform: translateY(1px);
-}
-
-.vital-posture.is-sitting {
+.vital-posture-status.is-sitting {
   background: rgba(228, 174, 62, 0.16);
   border-color: rgba(242, 194, 88, 0.65);
 }
 
-.vital-posture.is-sitting .vital-val {
+.vital-posture-status.is-sitting .vital-val {
   color: var(--gold-bright);
 }
 
-.vital-posture.is-sitting.in-combat-danger {
+.vital-posture-status.is-sitting.in-combat-danger {
   background: rgba(214, 52, 46, 0.28);
   border-color: rgba(255, 110, 110, 0.85);
   animation: combatGlow 0.9s ease-in-out infinite alternate;
 }
 
-.vital-posture.is-sitting.in-combat-danger .vital-val,
-.vital-posture.is-sitting.in-combat-danger .vital-sub {
+.vital-posture-status.is-sitting.in-combat-danger .vital-val {
   color: #ffd0d0;
 }
 
@@ -1390,11 +1373,18 @@ body.login-mode .terminal-content {
   flex: 1;
 }
 
-.posture-toggle-btn {
+.movement-actions {
   margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.posture-toggle-btn {
+  flex: 1;
   padding: 4px 8px;
   height: 27px;
-  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1409,6 +1399,16 @@ body.login-mode .terminal-content {
   font-weight: 700;
   letter-spacing: 0.4px;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.movement-flee-btn {
+  height: 27px;
+  padding: 0 8px;
+  flex-shrink: 0;
+}
+
+.movement-flee-btn[hidden] {
+  display: none;
 }
 
 .posture-toggle-btn:hover {

@@ -72,14 +72,18 @@
         <span class="vital-sub" id="vHitChance">Hit —%</span>
       </div>
 
-      <!-- Active Combat Alert Pill (visible when fighting) -->
+      <div class="vital-stat vital-posture-status" id="vPostureStatus" title="Current stance (controlled from Movement panel)">
+        <span class="vital-label">STANCE</span>
+        <strong class="vital-val" id="vPostureStatusVal">Standing</strong>
+      </div>
+
+      <!-- Active Combat Status Pill (read-only status; Flee control lives in Movement) -->
       <div class="combat-banner" id="combatBanner" hidden>
         <div class="combat-info">
           <span class="combat-tag">⚔ IN COMBAT</span>
           <strong id="combatOppName">Opponent</strong>
           <span class="combat-opp-hp" id="combatOppHp">HP —</span>
         </div>
-        <button class="btn btn-danger btn-mini" id="btnFlee">Flee!</button>
       </div>
     </section>
 
@@ -212,10 +216,13 @@
               <button class="dir-btn dir-s" data-dir="south" title="South">S</button>
               <span class="dir-spacer"></span>
             </div>
-            <button type="button" class="posture-toggle-btn" id="vPostureBtn" aria-pressed="false" title="Click to sit down (you must stand to move or flee)">
-              <span class="posture-dot" aria-hidden="true"></span>
-              <span id="vPosture">Standing</span>
-            </button>
+            <div class="movement-actions">
+              <button type="button" class="posture-toggle-btn" id="vPostureBtn" aria-pressed="false" title="Click to sit down (you must stand to move or flee)">
+                <span class="posture-dot" aria-hidden="true"></span>
+                <span id="vPosture">Sit</span>
+              </button>
+              <button type="button" class="btn btn-danger btn-mini movement-flee-btn" id="btnFlee" title="Stand (if sitting) and flee combat" hidden>Flee!</button>
+            </div>
           </div>
 
           <div class="minimap-card">
