@@ -770,10 +770,16 @@ function buildObjectActions(obj, source = 'room', { includeExamine = true } = {}
   return actions;
 }
 
+function isWizard() {
+  return Number(state.lastGmcp?.vitals?.level || 0) >= 12;
+}
+
 function buildObjectBadges(obj, meta, source = 'room') {
   const badges = [];
-  if (obj.weapon) badges.push(`<span class="inspect-pill">⚔ ATK ${obj.dmg}</span>`);
-  if (obj.armour) badges.push(`<span class="inspect-pill">🛡 AC ${obj.ac}</span>`);
+  if (isWizard()) {
+    if (obj.weapon) badges.push(`<span class="inspect-pill">⚔ ATK ${obj.dmg}</span>`);
+    if (obj.armour) badges.push(`<span class="inspect-pill">🛡 AC ${obj.ac}</span>`);
+  }
   if (obj.wielded) badges.push(`<span class="inspect-pill accent">Wielded</span>`);
   if (obj.worn) badges.push(`<span class="inspect-pill accent">Worn</span>`);
   if (obj.lit) badges.push(`<span class="inspect-pill accent">🔥 Lit</span>`);
@@ -965,10 +971,10 @@ function renderEntityOverlays(objects) {
       btn.className = 'entity-box obj-box';
       let icon = '📦';
       let badge = '';
-      if (o.weapon) { icon = '⚔'; badge = `ATK ${o.dmg}`; }
-      else if (o.armour) { icon = '🛡'; badge = `AC ${o.ac}`; }
+      if (o.weapon) { icon = '⚔'; }
+      else if (o.armour) { icon = '🛡'; }
       else if (o.lit) { icon = '🔥'; badge = 'LIT'; }
-      else if (o.food) { icon = '🍖'; badge = 'FOOD'; }
+      else if (o.food) { icon = '🍖'; }
       else if (o.openable) { icon = '🚪'; }
 
       const spriteUrl = getObjectSpriteUrl(o);
@@ -1109,10 +1115,11 @@ function renderInventory(items) {
     btn.type = 'button';
     btn.className = 'exit-pill inv-item-pill';
     let tag = '';
-    if (item.wielded) tag = ` ⚔${item.dmg}`;
-    else if (item.worn) tag = item.armour ? ` 🛡${item.ac}` : ' (worn)';
-    else if (item.weapon) tag = ` [ATK ${item.dmg}]`;
-    else if (item.armour) tag = ` [AC ${item.ac}]`;
+    const wiz = isWizard();
+    if (item.wielded) tag = wiz ? ` ⚔${item.dmg}` : ' (wielded)';
+    else if (item.worn) tag = (wiz && item.armour) ? ` 🛡${item.ac}` : ' (worn)';
+    else if (wiz && item.weapon) tag = ` [ATK ${item.dmg}]`;
+    else if (wiz && item.armour) tag = ` [AC ${item.ac}]`;
 
     const spriteUrl = getObjectSpriteUrl(item);
     const artHtml = spriteUrl
