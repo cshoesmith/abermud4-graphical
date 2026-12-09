@@ -544,6 +544,106 @@ export const ROOM_LIGHT_PROFILES = {
       },
     ],
   },
+
+  // Castle Central Courtyard — flickering high battlement wall torches
+  castle5: {
+    lights: [
+      { type: 'fire', x: 0.045, y: 0.34, radius: 0.14, color: [255, 146, 44], coreColor: [255, 224, 136], intensity: 0.48, embers: 5, emberSpread: 0.03 },
+      { type: 'fire', x: 0.955, y: 0.36, radius: 0.14, color: [255, 146, 44], coreColor: [255, 224, 136], intensity: 0.48, embers: 5, emberSpread: 0.03 },
+      { type: 'candle', x: 0.245, y: 0.48, radius: 0.09, color: [255, 162, 56], intensity: 0.40 },
+      { type: 'candle', x: 0.755, y: 0.48, radius: 0.09, color: [255, 162, 56], intensity: 0.40 },
+    ],
+  },
+
+  // Castle Side Hall — arcane glowing runes pulsing across the stone walls
+  castle7: {
+    ambience: 'cave',
+    lights: [
+      { type: 'arcane', x: 0.23, y: 0.35, radius: 0.22, color: [110, 226, 212], intensity: 0.30 },
+      { type: 'arcane', x: 0.74, y: 0.28, radius: 0.24, color: [164, 132, 255], intensity: 0.32 },
+      { type: 'candle', x: 0.525, y: 0.36, radius: 0.09, color: [255, 174, 68], intensity: 0.38 },
+    ],
+  },
+
+  // Castle King's Chamber — warm great hall hearth and torches
+  castle10: {
+    ambience: 'hearth',
+    lights: [
+      { type: 'fire', x: 0.735, y: 0.44, radius: 0.18, color: [255, 152, 46], coreColor: [255, 226, 140], intensity: 0.50, embers: 8, emberSpread: 0.04 },
+      { type: 'candle', x: 0.22, y: 0.36, radius: 0.09, color: [255, 182, 78], intensity: 0.36 },
+    ],
+  },
+
+  // Castle Kitchens — roaring kitchen hearth fire
+  castle14: {
+    ambience: 'hearth',
+    lights: [
+      { type: 'fire', x: 0.165, y: 0.52, radius: 0.24, color: [255, 142, 38], coreColor: [255, 224, 136], intensity: 0.56, embers: 12, emberSpread: 0.05 },
+      { type: 'candle', x: 0.58, y: 0.45, radius: 0.11, color: [255, 176, 68], intensity: 0.34 },
+    ],
+  },
+
+  // Castle Torture Chamber — glowing coal brazier
+  castle16: {
+    ambience: ['hearth', 'cave'],
+    lights: [
+      { type: 'fire', x: 0.695, y: 0.58, radius: 0.20, color: [255, 132, 34], coreColor: [255, 218, 122], intensity: 0.54, embers: 10, emberSpread: 0.045 },
+      { type: 'candle', x: 0.31, y: 0.42, radius: 0.10, color: [255, 168, 58], intensity: 0.36 },
+    ],
+  },
+
+  // Home of the Iceman — cozy glowing brass desk lantern
+  icecave9: {
+    ambience: 'cave',
+    lights: [
+      { type: 'lantern', x: 0.74, y: 0.56, radius: 0.20, color: [255, 192, 86], coreColor: [255, 236, 168], intensity: 0.48 },
+    ],
+  },
+
+  // Crystal Pool — magical silvery-cyan reflections across the crystal cavern
+  icecave12: {
+    ambience: ['cave', 'stream'],
+    lights: [
+      { type: 'arcane', x: 0.49, y: 0.68, radius: 0.36, color: [132, 232, 255], intensity: 0.30 },
+      { type: 'shimmer', x: 0.49, y: 0.38, radius: 0.30, color: [190, 240, 255], intensity: 0.22 },
+    ],
+  },
+
+  // Dwarven Smithy — blazing twin coal forges and flying sparks
+  cave21: {
+    ambience: ['hearth', 'cave'],
+    lights: [
+      { type: 'fire', x: 0.365, y: 0.64, radius: 0.24, color: [255, 136, 32], coreColor: [255, 232, 146], intensity: 0.58, embers: 16, emberSpread: 0.06 },
+      { type: 'fire', x: 0.905, y: 0.64, radius: 0.20, color: [255, 138, 36], coreColor: [255, 230, 140], intensity: 0.54, embers: 12, emberSpread: 0.05 },
+    ],
+  },
+
+  // Top Of East Tower — glowing dwarven coal brazier and wall torch
+  cave26: {
+    ambience: 'hearth',
+    lights: [
+      { type: 'fire', x: 0.855, y: 0.64, radius: 0.20, color: [255, 144, 38], coreColor: [255, 228, 140], intensity: 0.52, embers: 10, emberSpread: 0.045 },
+      { type: 'candle', x: 0.445, y: 0.41, radius: 0.09, color: [255, 184, 78], intensity: 0.36 },
+    ],
+  },
+
+  // The Treasury — flickering golden braziers and shimmering hoard glints
+  cave27: {
+    ambience: ['hearth', 'cave'],
+    lights: [
+      { type: 'fire', x: 0.435, y: 0.64, radius: 0.20, color: [255, 154, 42], coreColor: [255, 234, 148], intensity: 0.52, embers: 9, emberSpread: 0.045 },
+      {
+        type: 'sparkles',
+        points: [
+          { x: 0.35, y: 0.86, c: [255, 224, 112] },
+          { x: 0.48, y: 0.88, c: [255, 236, 148] },
+          { x: 0.56, y: 0.78, c: [255, 212, 92] },
+          { x: 0.66, y: 0.84, c: [255, 234, 138] },
+          { x: 0.77, y: 0.88, c: [255, 218, 102] },
+        ],
+      },
+    ],
+  },
 };
 
 export function getRoomAmbience(room) {
@@ -600,6 +700,9 @@ export function getRoomAmbience(room) {
   if (!isOutdoors && !flags.has('OnWater')) {
     if (
       ['village23', 'oaktree19', 'oaktree20', 'oaktree21', 'church17'].includes(key) ||
+      zone === 'ICECAVE' ||
+      (zone === 'QUARRY' && !room.weatherMask) ||
+      (zone === 'CAVE' && !room.weatherMask) ||
       (!room.weatherMask && /\b(cave|cavern|tunnel|mine|dungeon|cellar|well|crypt|sewer|underground|grotto|burrow|barrow)\b/.test(text))
     ) {
       tags.add('cave');

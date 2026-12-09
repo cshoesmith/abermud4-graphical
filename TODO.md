@@ -24,7 +24,7 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 
 ## Room Artwork & Weather Mask Progress
 
-### Completed Zones & Rooms (354 / 742 — 15 Full Zones 100% Illustrated & Audited `[OK]`!)
+### Completed Zones & Rooms (447 / 742 — 19 Full Zones 100% Illustrated & Audited `[OK]`!)
 
 | Zone | Rooms Illustrated | Weather Setup | Status |
 | :--- | :---: | :--- | :--- |
@@ -43,7 +43,11 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 | `ISLAND` | **12 / 12** | 11 outdoors, 1 open-air masked (`island12`) | [x] 100% Complete |
 | `OAKTREE` | **21 / 21** | 13 outdoors, 4 masked (`oaktree7`, `oaktree9`, `oaktree10`, `oaktree12`), 4 sheltered (`oaktree8`, `oaktree19–oaktree21`) | [x] 100% Complete |
 | `CHURCH` | **22 / 22** | 5 outdoors, 9 masked (`church1`, `church2`, `church5`, `church10–church12`, `church19`, `church21`, `church22`), 8 sheltered | [x] 100% Complete |
-| **Total** | **354 / 742** | **143 outdoors, 45 PNG weather masks, 166 sheltered — 354/354 `[OK]`** | [x] Audited |
+| `CASTLE` | **18 / 18** | 3 outdoors, 4 masked (`castle2`, `castle5`, `castle11`, `castle12`), 11 sheltered | [x] 100% Complete |
+| `ICECAVE` | **17 / 17** | 1 cave-mouth masked (`icecave1`), 16 sheltered | [x] 100% Complete |
+| `QUARRY` | **18 / 18** | 3 open-air quarry masked (`quarry1–quarry3`), 15 sheltered underground shafts/tunnels | [x] 100% Complete |
+| `CAVE` | **40 / 40** | 1 panoramic tower lookout masked (`cave31`), 39 sheltered dwarven fortress & caverns | [x] 100% Complete |
+| **Total** | **447 / 742** | **146 outdoors, 54 PNG weather masks, 247 sheltered — 447/447 `[OK]`** | [x] Audited |
 
 *(Full room-by-room audit can be verified anytime with `npm run audit-rooms`.)*
 
@@ -96,13 +100,17 @@ Each scheduled run takes the **first unchecked batch (max 6 images)**, generates
 - [x] All 66/66 `EFOREST` rooms (`eforest2–eforest67`, 4 sub-biomes) + 4 PNG weather masks (`eforest4`, `eforest16`, `eforest19`, `eforest38`), 48 sheltered + `eforest10` starlight sparkles
 - [x] All 19 `EFOREST` combat mobs (`the_bear`, `loonitherin`, `rotty`, `cerberus`, `asmadeus`, `asmodeus`, `the_succubus`, `the_captain`, `the_jailor`, `the_prisoner`, `the_gargoyle`, `guido`, `nunzio`, `the_lich`, `priest`, `keldar`, `gorden`, `commander`, `truffle` — 76 sprites)
 
-#### Batch 8 — Connected Surface Wave 1: PIT (1), DEAD (3), MOOR (11), ISLAND (12), OAKTREE (21), CHURCH (22) + 5 Peaceful Mobs (75 images) — ROOMS COMPLETE, COMBAT POSES QUEUED
-- [x] All 70 rooms across `PIT`, `DEAD`, `MOOR`, `ISLAND`, `OAKTREE`, and `CHURCH` + 14 new PNG weather masks (`island12`, `oaktree7`, `oaktree9`, `oaktree10`, `oaktree12`, `church1`, `church2`, `church5`, `church10–church12`, `church19`, `church21`, `church22`) & 16 sheltered rooms (354/354 `[OK]`)
-- [x] Peaceful base sprites generated & cut out for all 5 Wave 1 mobs (`the_native_peaceful.png`, `viola_peaceful.png`, `cosimo_peaceful.png`, `the_vixen_peaceful.png`, `the_zombie_peaceful.png`)
-- [ ] Remaining 15 combat poses (`aggressive`, `injured`, `dead`) for `the_native`, `viola`, `cosimo`, `the_vixen`, `the_zombie` (paused at Gemini API HTTP 402; ready to resume in ~40s once credits are topped up)
+#### Batch 8 — Connected Surface Wave 1: PIT (1), DEAD (3), MOOR (11), ISLAND (12), OAKTREE (21), CHURCH (22) + 5 Full Combat Mobs (90 images) — COMPLETE
+- [x] All 70 rooms across `PIT`, `DEAD`, `MOOR`, `ISLAND`, `OAKTREE`, and `CHURCH` + 14 new PNG weather masks (`island12`, `oaktree7`, `oaktree9`, `oaktree10`, `oaktree12`, `church1`, `church2`, `church5`, `church10–church12`, `church19`, `church21`, `church22`) & 16 sheltered rooms
+- [x] All 5 Wave 1 combat mobs (`the_native`, `viola`, `cosimo`, `the_vixen`, `the_zombie`) — all 4 states each (20 transparent PNG sprites) generated, cut out, and visually verified
 
-#### Next Zones Queue (Remaining Directly Connected Zones)
-- [ ] **CASTLE** (18 rooms + `the_golem`), **ICECAVE** (17 rooms + `the_guardian`, `the_unicorn`, `the_gambler`), **QUARRY** (18 rooms), **CAVE** (40 rooms + `the_haggis`, `the_dragon`, Dwarves `bomber`, `owin`, `glowin`, `smythe`, `dio`), **ORCHOLD** (32 rooms + 8 orc mobs)
+#### Batch 9 — Connected Classic Dungeons Wave 2: CASTLE (18), ICECAVE (17), QUARRY (18), CAVE (40) + 11 Full Combat Mobs (137 images) — COMPLETE
+- [x] All 93 rooms across `CASTLE`, `ICECAVE`, `QUARRY`, and `CAVE` + 9 new PNG weather masks (`castle2`, `castle5`, `castle11`, `castle12`, `icecave1`, `quarry1–quarry3`, `cave31`) & 81 sheltered subterranean chambers (447/447 `[OK]`)
+- [x] All 11 Wave 2 combat mobs (`the_golem`, `the_guardian`, `the_unicorn`, `the_gambler`, `bomber`, `owin`, `glowin`, `smythe`, `dio`, `the_dragon`, `the_haggis`) — all 4 states each (44 transparent PNG sprites) generated, cut out, and visually verified
+- [x] Added dungeon forge/torch/brazier/arcane/crystal-pool lighting FX & cave ambience in `web/public/scene-fx.js`
+
+#### Next Zones Queue
+- [ ] **ORCHOLD** (32 rooms + 8 orc mobs) and newly unlocked connected zones (`TOWER`, `CATACOMB`, `LABYRINTH`, `ANCIENT`, etc.)
 
 ---
 
@@ -135,7 +143,7 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 - [ ] `mannie` — **Mannie** (*Clean Room*, `home20` — `Peaceful`)
 
 ### Combat-Capable Mobs (4 Sprites Each: `peaceful`, `aggressive`, `injured`, `dead`)
-*101 total combat mobiles across all zones (37 completed, 64 remaining — ALL 38 mobs across all 9 illustrated zones + The Rat complete!):*
+*101 total combat mobiles across all zones (53 completed, 48 remaining — ALL 54 mobs across all 19 illustrated zones complete!):*
 - [x] `the_yeti` — **The Yeti** (*The Pass*, `blizzard74`, HP 80) — all 4 states generated & cut out (`web/public/mobs/the_yeti_{peaceful,aggressive,injured,dead}.png`)
 - [x] `seamas` — **Seamas** (*Stream Bank*, `blizzard93`, HP 70) — all 4 states generated & cut out (`web/public/mobs/seamas_{peaceful,aggressive,injured,dead}.png`)
 - [x] `the_piper` — **The Piper** (*Forests Edge*, `valley31`, HP 50) — all 4 states generated & cut out (`web/public/mobs/the_piper_{peaceful,aggressive,injured,dead}.png`)
@@ -152,11 +160,9 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 - [x] `the_fuzzball` — **The Fuzzball** (*Forest*, `forest26`, HP 5) — all 4 states generated & cut out
 - [x] `OPERA` Mobs (`andre`, `carlotta`, `ratcatcher`, `joseph`) — all 4 states each (16 sprites) generated & cut out
 - [x] `EFOREST` Mobs (`the_bear`, `loonitherin`, `rotty`, `cerberus`, `asmadeus`, `asmodeus`, `the_succubus`, `the_captain`, `the_jailor`, `the_prisoner`, `the_gargoyle`, `guido`, `nunzio`, `the_lich`, `priest`, `keldar`, `gorden`, `commander`, `truffle`) — all 4 states each (76 sprites) generated & cut out
-- [ ] Wave 1 Connected Mobs (`the_native`, `viola`, `cosimo`, `the_vixen`, `the_zombie`) — `peaceful` sprites done & installed; 15 combat poses (`aggressive`, `injured`, `dead`) queued for next credit top-up
-- [ ] `the_haggis` — **The Haggis** (*The Lair Of The Haggis*, `cave42`, HP 50) — 4 states
-- [ ] Dwarves (`bomber`, `owin`, `glowin`, `smythe`, `dio`) — 4 states each
-- [ ] Classic Bosses (`the_wraith`, `shazareth`, `the_dragon`, `the_golem`) — 4 states each
-- [ ] Remaining 53 combat mobiles in `web/public/data/world.json`
+- [x] Wave 1 Connected Mobs (`the_native`, `viola`, `cosimo`, `the_vixen`, `the_zombie`) — all 4 states each (20 sprites) generated & cut out
+- [x] Wave 2 Connected Dungeon Mobs (`the_golem`, `the_guardian`, `the_unicorn`, `the_gambler`, `bomber`, `owin`, `glowin`, `smythe`, `dio`, `the_dragon`, `the_haggis`) — all 4 states each (44 sprites) generated & cut out
+- [ ] Classic Bosses (`the_wraith`, `shazareth`) & remaining 46 combat mobiles in `web/public/data/world.json`
 - [x] Background-removal helper script (`scripts/cutout-mob.ps1`) to convert chroma-key mob paintings to clean transparent PNG sprites in `web/public/mobs/`
 
 ---

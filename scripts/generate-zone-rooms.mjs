@@ -59,6 +59,14 @@ const ZONE_ART_DIRECTION = {
     'Enchanting 18th-century Mediterranean High Fantasy oil painting inspired by Italo Calvino\'s Baron in the Trees (Alan Lee, Brian Froud, classic sunlit Italianate pastoral): vast sunlit Ligurian canopy of ancient oaks, elms, mulberries, blooming white magnolias, olive groves, and coastal cliffs overlooking a limpid azure sea; an opulent sunlit Italianate aristocratic villa with white marble porches, stained glass, and gilt salons; plus earthy root-tangled fox burrows deep beneath the great oak.',
   CHURCH:
     'Atmospheric 1980s Gothic Fantasy oil painting (John Howe, Alan Lee, classic Hammer Horror meets AD&D): crumbling moss-draped medieval stone abbey and rain-streaked churchyard, rotting oak pews beneath gaping broken timber roofs, damp spiral belfry stairs and tarnished bronze bells, misty hilltop ancient turf barrows, weathered uninscribed tombstones, and treacherous boggy marshes.',
+  CASTLE:
+    'Dramatic 1980s Sword-and-Sorcery & High Fantasy fortress oil painting (Keith Parkinson, Larry Elmore, John Howe): looming storm-weathered medieval grey stone castle crowned by a crackling black arcane tower, torchlit stone courtyards and portcullis archways, shredded royal tapestries, ransacked banquet halls and guardrooms, timber stables, smoky medieval kitchens, and grim dungeon torture chambers.',
+  ICECAVE:
+    'Luminous 1980s High Fantasy glacial oil painting (Alan Lee, Keith Parkinson, Rodney Matthews): glittering subterranean ice caverns and vaulted translucent blue-cyan ice palace halls dripping with prismatic icicles, Norse mythological ice reliefs, mirror-still magical crystal pools with gentle glowing waters, a cozy warm hidden study, and a quirky grimy smoky tavern-like gambling den tucked inside the ice.',
+  QUARRY:
+    'Gritty 1980s Dark Fantasy highland mining oil painting (John Howe, Larry Elmore, classic British adventure gamebook art): terraced rain-washed grey-slate open-air mountain quarry cliffs, weathered stone workmen\'s huts, and claustrophobic timber-shored mine tunnels with slippery wet vertical wooden ladders plunging deep into cold flooded shafts.',
+  CAVE:
+    'Monumental 1980s Tolkien High Fantasy dwarven stronghold oil painting (Alan Lee & John Howe Moria/Khazad-dûm grandeur with hints of Terry Pratchett whimsy): massive fan-vaulted subterranean dwarven stone halls, rune-carved pillars, roaring forge smithies, domed banquet halls with stone gargoyles, gleaming precious-metal inlaid throne rooms, vast iron gatehalls, narrow earthy lair caves, and mist-shrouded descending spiral staircases.',
 };
 
 function loadApiKey() {
@@ -214,6 +222,63 @@ function classifyLightingGuidance(room, neighborLines) {
       return 'SEALED SUBTERRANEAN BARROW TOMB: Claustrophobic pitch-dark ancient stone burial chamber buried beneath the northern barrow, crumbling dusty relics and cobwebbed stone alcoves lit only by faint eerie gloom — ZERO windows or sky.';
     }
     return 'DAMP DECAYING MEDIEVAL CHURCH INTERIOR (SEALED): Cold, wet, moss-stained stone room, sagging rotten timber beams, dripping damp walls and slippery worn stone tower stairs lit by dim atmospheric gloom — ZERO exterior sky openings.';
+  }
+  if (room.zone === 'CASTLE') {
+    if (room.key === 'castle2') {
+      return 'OPEN-AIR RUINED STONE WATCHTOWER: Burnt-out roofless medieval watchtower rim with soot-blackened mossy battlements completely open to the dramatic outdoor sky, winding stone steps descending east.';
+    }
+    if (room.key === 'castle5') {
+      return 'OPEN-AIR CASTLE CENTRAL COURTYARD: Vast cobbled medieval fortress courtyard completely open to the dramatic sky above, flickering iron wall torches casting warm reddish glow across ancient stone battlements and a massive carved north archway, with the dark arcane tower looming high overhead.';
+    }
+    if (room.key === 'castle11') {
+      return 'CASTLE PORTCULLIS GATEHOUSE ARCHWAY WITH OPEN EXTERIOR VIEW: Standing beneath a massive medieval stone gatehouse vault with raised heavy iron portcullis spikes and overhead wooden pulley gears, looking straight through the wide pointed archway out onto the open sunlit/windy mountain path and sky.';
+    }
+    if (room.key === 'castle12') {
+      return 'CASTLE STABLES WITH CLEAR OPEN WEST DOORWAY: Timber-and-stone medieval horse stables with fresh straw, wooden stalls, and tack, with a clearly defined wide open wooden doorway on the west wall looking directly out into the open stone castle courtyard and sky.';
+    }
+    if (room.key === 'castle18') {
+      return 'INSIDE THE IRON MAIDEN (SEALED): Claustrophobic first-person view looking out from inside a dark riveted medieval iron coffin lined with forged iron spikes, with only thin vertical dark metal slits — ZERO outdoor sky.';
+    }
+    return 'TORCHLIT MEDIEVAL CASTLE INTERIOR (SEALED): Atmospheric heavy-stone fortress hall, ransacked royal chamber, kitchen, storeroom, secret passage, or dungeon lit dramatically by high iron wall torches, hearth embers, or faint magical stone wall radiance — ZERO exterior windows or sky.';
+  }
+  if (room.zone === 'ICECAVE') {
+    if (room.key === 'icecave1') {
+      return 'GLITTERING SNOW CAVE WITH CLEAR EAST CAVE MOUTH: Subterranean ice-and-snow cavern with deep untracked snow floor and glistening crystalline walls, featuring a clearly framed rugged snowy cave mouth opening on the east wall straight out into bright wintry alpine sky and snow peaks.';
+    }
+    if (room.key === 'icecave9') {
+      return 'COZY WARM HIDDEN ICE STUDY (SEALED): Surprisingly warm, snug personal sanctuary carved inside the ice caverns — glowing brass desk lamp, wooden bookshelves, hanging wizardly robes and ornate weapons on the wall, warm rugs contrasting with frosted translucent blue ice arches — ZERO outdoor windows.';
+    }
+    if (room.key === 'icecave12') {
+      return 'SUBTERRANEAN MAGICAL CRYSTAL POOL CAVERN (SEALED): Vast awe-inspiring ice-and-crystal cavern dominated by a mirror-still luminous silvery-azure pool reflecting glowing crystalline walls and gentle whimsical fantasy manatees gliding peacefully beneath the clear surface — ZERO outdoor sky.';
+    }
+    if (room.key === 'icecave13') {
+      return 'SMOKY GRIMY FANTASY GAMBLING DEN (SEALED): Tacky, dimly lit subterranean gambling chamber contrasting sharply with the ice caves — smoky haze, cheap faded wall hangings, battered wooden mechanical gaming cabinets/tables, scattered playing cards, dice, and broken tankards — ZERO readable text, ZERO outdoor windows.';
+    }
+    return 'SUBTERRANEAN GLACIAL ICE CAVERN / PALACE (SEALED): Completely enclosed underground translucent blue-cyan ice hall, dripping icicle corridor, carved Norse saga hall, or cobwebbed shrine lit by luminous refracted glacial light and magical crystalline glow — ZERO outdoor sky or exterior windows.';
+  }
+  if (room.zone === 'QUARRY') {
+    if (room.key === 'quarry1' || room.key === 'quarry2' || room.key === 'quarry3') {
+      return 'OUTDOOR OPEN-AIR MOUNTAIN STONE QUARRY: Full sweeping dramatic sky above a rugged terraced grey-stone mountain quarry with stepped excavated cliff walls, loose scree, weathered timber mining gear, and (in quarry2) a small battered stone workmen\'s hut to the east.';
+    }
+    if (room.key === 'quarry8') {
+      return 'FLOODED DARK MINESHAFT PLUNGE (SEALED): Dramatic vertigo-inducing view plunging downward inside a sheer wet black rock mine shaft past splintered broken wooden ladder rungs toward freezing black subterranean water far below — ZERO outdoor sky.';
+    }
+    return 'SEALED UNDERGROUND MINE TUNNEL / VERTICAL LADDER SHAFT: Completely enclosed claustrophobic rough-hewn dark rock mine passage, damp wooden-shored drift, or dripping vertical rock shaft with slippery rotting wooden ladder rungs lit only by faint lantern/torch glow — ZERO outdoor sky or windows.';
+  }
+  if (room.zone === 'CAVE') {
+    if (room.key === 'cave31') {
+      return 'TOP OF DWARVEN WEST TOWER WITH WIDE PANORAMIC ARCHED WINDOW: Small vaulted carved-stone lookout chamber high atop the dwarven west tower, featuring a clearly defined wide arched stone lookout window framing a sweeping sunlit fantasy panorama of the lush valley, distant golden desert, and the crackling black castle tower on the horizon.';
+    }
+    if (room.key === 'cave21') {
+      return 'ROARING DWARVEN SMITHY FORGE (SEALED): Grand subterranean stone dwarven forge lit brilliantly by blazing orange-gold coal furnaces, glowing white-hot iron on massive steel anvils, tongs, bellows, and racks of masterwork hammers — ZERO outdoor windows.';
+    }
+    if (room.key === 'cave27') {
+      return 'OPULENT DWARVEN TREASURY VAULT (SEALED): Vast vaulted subterranean dwarven stone treasury piled high with glinting gold coins, jeweled goblets, ornate ironbound chests, and a dramatic soot-blackened scorch silhouette burned onto the stone wall — ZERO outdoor windows.';
+    }
+    if (room.key === 'cave107' || room.key === 'cave108' || room.key === 'cave109') {
+      return 'MIST-SHROUDED SUBTERRANEAN SPIRAL STAIRCASE (SEALED): Atmospheric carved stone spiral staircase descending into dense luminous silver-grey subterranean mist and (at cave109) opening toward an endless dimly lit underground labyrinth of colossal stone columns — ZERO outdoor sky.';
+    }
+    return 'SEALED SUBTERRANEAN DWARVEN FORTRESS / CAVERN: Completely enclosed underground carved dwarven stone hall, fan-vaulted chamber, low-ceilinged guardroom, pantry, kitchen, cellars, or narrow earthy cave lair lit by warm flickering wall sconces, iron braziers, or dim underground gloom — ZERO outdoor sky or exterior windows.';
   }
 
   if (room.zone === 'OPERA') {

@@ -166,7 +166,88 @@
     "church8",
     "church9",
     "church17",
-    "church20"
+    "church20",
+    "castle6",
+    "castle7",
+    "castle8",
+    "castle9",
+    "castle10",
+    "castle13",
+    "castle14",
+    "castle15",
+    "castle16",
+    "castle17",
+    "castle18",
+    "icecave2",
+    "icecave3",
+    "icecave4",
+    "icecave5",
+    "icecave6",
+    "icecave7",
+    "icecave8",
+    "icecave9",
+    "icecave10",
+    "icecave11",
+    "icecave12",
+    "icecave13",
+    "icecave14",
+    "icecave15",
+    "icecave16",
+    "icecave17",
+    "quarry4",
+    "quarry5",
+    "quarry6",
+    "quarry7",
+    "quarry8",
+    "quarry9",
+    "quarry10",
+    "quarry11",
+    "quarry12",
+    "quarry13",
+    "quarry14",
+    "quarry15",
+    "quarry16",
+    "quarry17",
+    "quarry18",
+    "cave1",
+    "cave2",
+    "cave3",
+    "cave4",
+    "cave6",
+    "cave7",
+    "cave8",
+    "cave9",
+    "cave10",
+    "cave11",
+    "cave12",
+    "cave13",
+    "cave14",
+    "cave15",
+    "cave16",
+    "cave17",
+    "cave18",
+    "cave19",
+    "cave20",
+    "cave21",
+    "cave22",
+    "cave23",
+    "cave24",
+    "cave25",
+    "cave26",
+    "cave27",
+    "cave28",
+    "cave29",
+    "cave30",
+    "cave32",
+    "cave33",
+    "cave41",
+    "cave42",
+    "cave43",
+    "cave105",
+    "cave106",
+    "cave107",
+    "cave108",
+    "cave109"
   ],
   "rooms": {
     "start1": {
@@ -936,6 +1017,114 @@
           "name": "Open-air shadow-shrouded northeast barrow mound",
           "alpha": 1.0,
           "points": [[0, 0], [100, 0], [100, 100], [0, 100]]
+        }
+      ]
+    },
+    "castle2": {
+      "width": 688,
+      "height": 384,
+      "feather": 0,
+      "regions": [
+        {
+          "name": "Open-air burnt-out ruined stone watchtower",
+          "alpha": 1.0,
+          "points": [[0, 0], [100, 0], [100, 100], [0, 100]]
+        }
+      ]
+    },
+    "castle5": {
+      "width": 688,
+      "height": 384,
+      "feather": 0,
+      "regions": [
+        {
+          "name": "Open-air central castle courtyard under stormy sky",
+          "alpha": 1.0,
+          "points": [[0, 0], [100, 0], [100, 100], [0, 100]]
+        }
+      ]
+    },
+    "castle11": {
+      "width": 688,
+      "height": 384,
+      "feather": 4,
+      "regions": [
+        {
+          "name": "Wide pointed castle portcullis gatehouse archway to mountain path",
+          "alpha": 1.0,
+          "points": [[28.5, 96.0], [28.5, 46.0], [34.0, 29.0], [44.5, 19.0], [56.0, 28.0], [62.0, 46.0], [62.0, 96.0]]
+        }
+      ]
+    },
+    "castle12": {
+      "width": 688,
+      "height": 384,
+      "feather": 3,
+      "regions": [
+        {
+          "name": "Open west timber stable doorway to castle courtyard",
+          "alpha": 1.0,
+          "points": [[26.5, 21.0], [45.0, 22.5], [45.0, 83.0], [26.5, 83.0]]
+        }
+      ]
+    },
+    "icecave1": {
+      "width": 688,
+      "height": 384,
+      "feather": 4,
+      "regions": [
+        {
+          "name": "Rugged eastern ice-cave mouth opening to snowy alpine peaks",
+          "alpha": 1.0,
+          "points": [[62.5, 58.0], [65.5, 38.0], [72.5, 27.0], [80.5, 23.0], [86.5, 31.0], [90.5, 48.0], [90.0, 68.0], [84.5, 79.0], [69.5, 74.0]]
+        }
+      ]
+    },
+    "quarry1": {
+      "width": 688,
+      "height": 384,
+      "feather": 0,
+      "regions": [
+        {
+          "name": "Open-air steep descent into mountain stone quarry",
+          "alpha": 1.0,
+          "points": [[0, 0], [100, 0], [100, 100], [0, 100]]
+        }
+      ]
+    },
+    "quarry2": {
+      "width": 688,
+      "height": 384,
+      "feather": 0,
+      "regions": [
+        {
+          "name": "Open-air northern mountain quarry basin",
+          "alpha": 1.0,
+          "points": [[0, 0], [100, 0], [100, 100], [0, 100]]
+        }
+      ]
+    },
+    "quarry3": {
+      "width": 688,
+      "height": 384,
+      "feather": 0,
+      "regions": [
+        {
+          "name": "Open-air southern mountain quarry basin",
+          "alpha": 1.0,
+          "points": [[0, 0], [100, 0], [100, 100], [0, 100]]
+        }
+      ]
+    },
+    "cave31": {
+      "width": 688,
+      "height": 384,
+      "feather": 3,
+      "regions": [
+        {
+          "name": "Wide arched dwarven west tower panoramic lookout window",
+          "alpha": 1.0,
+          "points": [[37.5, 64.0], [37.5, 34.0], [40.5, 22.0], [48.5, 15.5], [57.5, 20.0], [62.0, 32.0], [62.5, 64.0]]
         }
       ]
     }
