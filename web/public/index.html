@@ -72,12 +72,6 @@
         <span class="vital-sub" id="vHitChance">Hit —%</span>
       </div>
 
-      <button type="button" class="vital-stat vital-posture" id="vPostureBtn" title="Click to toggle sit / stand (you must stand to move or flee)">
-        <span class="vital-label">STANCE</span>
-        <strong class="vital-val" id="vPosture">Standing</strong>
-        <span class="vital-sub" id="vPostureSub">Click to sit</span>
-      </button>
-
       <!-- Active Combat Alert Pill (visible when fighting) -->
       <div class="combat-banner" id="combatBanner" hidden>
         <div class="combat-info">
@@ -171,43 +165,42 @@
             <span class="fighting-target" id="sceneFightingTarget"></span>
           </div>
 
-          <!-- Overlaid Room Header & Atmospheric Badges -->
+          <!-- Overlaid Room Header: Zone (left), Room Title (top-center), Flags (right) -->
           <div class="scene-hud-top">
             <div class="zone-chip" id="hudZone">HALLWAY</div>
+            <div class="room-title-wrap">
+              <h2 class="room-title" id="hudTitle">The Hallway</h2>
+              <div class="room-meta" id="hudMeta" hidden></div>
+            </div>
             <div class="lflag-row" id="hudFlags"></div>
           </div>
 
           <!-- In-Scene NPC & Player Sprite Stage (4 states: peaceful, aggressive, injured, dead) -->
           <div class="scene-mob-stage" id="sceneMobStage" hidden></div>
 
-          <!-- Overlaid Room Entities: Objects Boxes -->
-          <div class="scene-entities" id="sceneEntities">
-            <div class="entity-group" id="mobOverlayGroup" hidden>
-              <div class="entity-group-title">Mobs &amp; Beings Here</div>
-              <div class="entity-boxes" id="mobBoxes"></div>
-            </div>
-            <div class="entity-group" id="objOverlayGroup" hidden>
-              <div class="entity-group-title">Objects in Room</div>
-              <div class="entity-boxes" id="objBoxes"></div>
-            </div>
-          </div>
-
           <!-- Action Popover when clicking an Object or Mob box -->
           <div class="entity-popover" id="entityPopover" hidden></div>
 
+          <!-- Bottom Bar: Objects in Room (bottom-left) + Weather Chip (bottom-right) -->
           <div class="scene-hud-bottom">
-            <div>
-              <h2 class="room-title" id="hudTitle">The Hallway</h2>
-              <div class="room-meta" id="hudMeta" hidden></div>
+            <div class="scene-entities" id="sceneEntities">
+              <div class="entity-group" id="mobOverlayGroup" hidden>
+                <div class="entity-group-title">Mobs &amp; Beings Here</div>
+                <div class="entity-boxes" id="mobBoxes"></div>
+              </div>
+              <div class="entity-group" id="objOverlayGroup" hidden>
+                <div class="entity-group-title">Objects in Room</div>
+                <div class="entity-boxes" id="objBoxes"></div>
+              </div>
             </div>
             <div class="weather-chip" id="hudWeather" hidden></div>
           </div>
         </div>
 
-        <!-- Lower Visual Bar: Compass Rose + Local Map (Exits) + Inventory & Gear -->
+        <!-- Lower Visual Bar: Movement Controls + Local Map (Exits) + Inventory & Gear -->
         <div class="nav-deck">
           <div class="compass-card">
-            <div class="card-label">Compass</div>
+            <div class="card-label">Movement</div>
             <div class="compass-grid">
               <button class="dir-btn dir-up" data-dir="up" title="Up">U</button>
               <button class="dir-btn dir-n" data-dir="north" title="North">N</button>
@@ -219,6 +212,10 @@
               <button class="dir-btn dir-s" data-dir="south" title="South">S</button>
               <span class="dir-spacer"></span>
             </div>
+            <button type="button" class="posture-toggle-btn" id="vPostureBtn" aria-pressed="false" title="Click to sit down (you must stand to move or flee)">
+              <span class="posture-dot" aria-hidden="true"></span>
+              <span id="vPosture">Standing</span>
+            </button>
           </div>
 
           <div class="minimap-card">

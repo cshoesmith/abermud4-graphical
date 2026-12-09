@@ -90,7 +90,6 @@ const el = {
   vHitChance: document.getElementById('vHitChance'),
   vPostureBtn: document.getElementById('vPostureBtn'),
   vPosture: document.getElementById('vPosture'),
-  vPostureSub: document.getElementById('vPostureSub'),
   combatBanner: document.getElementById('combatBanner'),
   combatOppName: document.getElementById('combatOppName'),
   combatOppHp: document.getElementById('combatOppHp'),
@@ -320,12 +319,19 @@ function handleGmcp(data) {
     el.vHitChance.textContent = `Hit ${Math.min(100, v.hitChance)}%`;
 
     const sitting = Boolean(v.sitting);
-    el.vPostureBtn.classList.toggle('is-sitting', sitting);
-    el.vPostureBtn.classList.toggle('in-combat-danger', sitting && Boolean(v.inCombat));
-    el.vPosture.textContent = sitting ? 'Sitting' : 'Standing';
-    el.vPostureSub.textContent = sitting
-      ? (v.inCombat ? 'Stand to flee!' : 'Click to stand')
-      : 'Click to sit';
+    if (el.vPostureBtn) {
+      el.vPostureBtn.classList.toggle('is-sitting', sitting);
+      el.vPostureBtn.classList.toggle('in-combat-danger', sitting && Boolean(v.inCombat));
+      el.vPostureBtn.setAttribute('aria-pressed', sitting ? 'true' : 'false');
+      el.vPostureBtn.title = sitting
+        ? (v.inCombat ? 'You are sitting in combat — click to stand up!' : 'Sitting — click to stand up')
+        : 'Standing — click to sit down';
+    }
+    if (el.vPosture) {
+      el.vPosture.textContent = sitting
+        ? (v.inCombat ? 'Sitting (Stand!)' : 'Sitting')
+        : 'Standing';
+    }
 
     if (v.inCombat && v.opponent) {
       el.vitalsBar.classList.add('in-combat');
