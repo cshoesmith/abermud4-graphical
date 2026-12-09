@@ -24,7 +24,7 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 
 ## Room Artwork & Weather Mask Progress
 
-### Completed Zones & Rooms (447 / 742 — 19 Full Zones 100% Illustrated & Audited `[OK]`!)
+### Completed Zones & Rooms (554 / 742 — 22 Full Zones 100% Illustrated & Audited `[OK]`!)
 
 | Zone | Rooms Illustrated | Weather Setup | Status |
 | :--- | :---: | :--- | :--- |
@@ -47,7 +47,10 @@ Whenever a new 1980s fantasy room painting is added to `web/public/rooms/<roomKe
 | `ICECAVE` | **17 / 17** | 1 cave-mouth masked (`icecave1`), 16 sheltered | [x] 100% Complete |
 | `QUARRY` | **18 / 18** | 3 open-air quarry masked (`quarry1–quarry3`), 15 sheltered underground shafts/tunnels | [x] 100% Complete |
 | `CAVE` | **40 / 40** | 1 panoramic tower lookout masked (`cave31`), 39 sheltered dwarven fortress & caverns | [x] 100% Complete |
-| **Total** | **447 / 742** | **146 outdoors, 54 PNG weather masks, 247 sheltered — 447/447 `[OK]`** | [x] Audited |
+| `LABYRINTH` | **28 / 28** | 28 sheltered subterranean pillared maze & Minotaur's Lair (`labyrinth1–labyrinth28`) | [x] 100% Complete |
+| `ORCHOLD` | **32 / 32** | 5 outdoors, 1 escape-tunnel mouth masked (`orchold29`), 26 sheltered orc tunnels & Throne Room | [x] 100% Complete |
+| `CATACOMB` | **47 / 47** | 47 sheltered ancient crypts, abyss ledges, Hall of Challenging & Final Resting Place | [x] 100% Complete |
+| **Total** | **554 / 742** | **151 outdoors, 55 PNG weather masks, 348 sheltered — 554/554 `[OK]`** | [x] Audited |
 
 *(Full room-by-room audit can be verified anytime with `npm run audit-rooms`.)*
 
@@ -109,8 +112,13 @@ Each scheduled run takes the **first unchecked batch (max 6 images)**, generates
 - [x] All 11 Wave 2 combat mobs (`the_golem`, `the_guardian`, `the_unicorn`, `the_gambler`, `bomber`, `owin`, `glowin`, `smythe`, `dio`, `the_dragon`, `the_haggis`) — all 4 states each (44 transparent PNG sprites) generated, cut out, and visually verified
 - [x] Added dungeon forge/torch/brazier/arcane/crystal-pool lighting FX & cave ambience in `web/public/scene-fx.js`
 
+#### Batch 10 — Connected Deep Dungeons Wave 3: LABYRINTH (28), ORCHOLD (32), CATACOMB (47) + 15 Full Combat Mobs (167 images) — COMPLETE
+- [x] All 107 rooms across `LABYRINTH`, `ORCHOLD`, and `CATACOMB` + escape-tunnel mouth weather mask (`orchold29`) & 101 sheltered subterranean rooms (554/554 `[OK]`)
+- [x] All 15 Wave 3 combat mobs (`the_minotaur`, `the_watchman`, `andy`, `mandy`, `randy`, `sandy`, `brandy`, `the_usher`, `the_king`, `the_shadow`, `the_ghost`, `the_skeleton`, `the_defender`, `the_beggar`, `the_seraph`) — all 4 states each (60 transparent PNG sprites) generated, cut out, and visually verified
+- [x] Added Minotaur's Lair, Orc Throne Room, Beggar's Room, Updraft Chamber, Hall of Challenging & Final Resting Place lighting FX + cave ambience in `web/public/scene-fx.js`
+
 #### Next Zones Queue
-- [ ] **ORCHOLD** (32 rooms + 8 orc mobs) and newly unlocked connected zones (`TOWER`, `CATACOMB`, `LABYRINTH`, `ANCIENT`, etc.)
+- [ ] Remaining 188 rooms (magic-portal / special-entry zones: `TOWER`, `ANCIENT`, `DESERT`, `HOME`, `WASTE`, `LIMBO`, etc.) & remaining 33 combat mobs
 
 ---
 
@@ -143,7 +151,7 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 - [ ] `mannie` — **Mannie** (*Clean Room*, `home20` — `Peaceful`)
 
 ### Combat-Capable Mobs (4 Sprites Each: `peaceful`, `aggressive`, `injured`, `dead`)
-*101 total combat mobiles across all zones (53 completed, 48 remaining — ALL 54 mobs across all 19 illustrated zones complete!):*
+*101 total combat mobiles across all zones (68 completed, 33 remaining — ALL 69 mobs across all 22 illustrated zones complete!):*
 - [x] `the_yeti` — **The Yeti** (*The Pass*, `blizzard74`, HP 80) — all 4 states generated & cut out (`web/public/mobs/the_yeti_{peaceful,aggressive,injured,dead}.png`)
 - [x] `seamas` — **Seamas** (*Stream Bank*, `blizzard93`, HP 70) — all 4 states generated & cut out (`web/public/mobs/seamas_{peaceful,aggressive,injured,dead}.png`)
 - [x] `the_piper` — **The Piper** (*Forests Edge*, `valley31`, HP 50) — all 4 states generated & cut out (`web/public/mobs/the_piper_{peaceful,aggressive,injured,dead}.png`)
@@ -162,7 +170,8 @@ All NPC mobs, monsters, and characters MUST be generated in the **exact same gen
 - [x] `EFOREST` Mobs (`the_bear`, `loonitherin`, `rotty`, `cerberus`, `asmadeus`, `asmodeus`, `the_succubus`, `the_captain`, `the_jailor`, `the_prisoner`, `the_gargoyle`, `guido`, `nunzio`, `the_lich`, `priest`, `keldar`, `gorden`, `commander`, `truffle`) — all 4 states each (76 sprites) generated & cut out
 - [x] Wave 1 Connected Mobs (`the_native`, `viola`, `cosimo`, `the_vixen`, `the_zombie`) — all 4 states each (20 sprites) generated & cut out
 - [x] Wave 2 Connected Dungeon Mobs (`the_golem`, `the_guardian`, `the_unicorn`, `the_gambler`, `bomber`, `owin`, `glowin`, `smythe`, `dio`, `the_dragon`, `the_haggis`) — all 4 states each (44 sprites) generated & cut out
-- [ ] Classic Bosses (`the_wraith`, `shazareth`) & remaining 46 combat mobiles in `web/public/data/world.json`
+- [x] Wave 3 Connected Deep Dungeon Mobs (`the_minotaur`, `the_watchman`, `andy`, `mandy`, `randy`, `sandy`, `brandy`, `the_usher`, `the_king`, `the_shadow`, `the_ghost`, `the_skeleton`, `the_defender`, `the_beggar`, `the_seraph`) — all 4 states each (60 sprites) generated & cut out
+- [ ] Classic Bosses (`the_wraith`, `shazareth`) & remaining 31 combat mobiles in `web/public/data/world.json`
 - [x] Background-removal helper script (`scripts/cutout-mob.ps1`) to convert chroma-key mob paintings to clean transparent PNG sprites in `web/public/mobs/`
 
 ---

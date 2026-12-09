@@ -67,6 +67,12 @@ const ZONE_ART_DIRECTION = {
     'Gritty 1980s Dark Fantasy highland mining oil painting (John Howe, Larry Elmore, classic British adventure gamebook art): terraced rain-washed grey-slate open-air mountain quarry cliffs, weathered stone workmen\'s huts, and claustrophobic timber-shored mine tunnels with slippery wet vertical wooden ladders plunging deep into cold flooded shafts.',
   CAVE:
     'Monumental 1980s Tolkien High Fantasy dwarven stronghold oil painting (Alan Lee & John Howe Moria/Khazad-dûm grandeur with hints of Terry Pratchett whimsy): massive fan-vaulted subterranean dwarven stone halls, rune-carved pillars, roaring forge smithies, domed banquet halls with stone gargoyles, gleaming precious-metal inlaid throne rooms, vast iron gatehalls, narrow earthy lair caves, and mist-shrouded descending spiral staircases.',
+  LABYRINTH:
+    'Haunting 1980s Mythic High Fantasy subterranean oil painting (Alan Lee, John Howe, classic Greek-meets-Tolkien underground ruins): endless soaring monolithic stone columns fading into dense silver-grey subterranean gloom, worn cracked flagstone floors, drifting low mist, ancient weathered Minoan-dwarven relief carvings, and a shadowy skull-lined labyrinthine lair deep underground.',
+  ORCHOLD:
+    'Gritty 1980s Dark Fantasy & Comic Fantasy stronghold oil painting (Larry Elmore, Keith Parkinson, Terry Pratchett satirical contrast): steep trampled alpine mountain paths leading into crooked, damp, crude orc-carved rock tunnels lit by smoky iron wall sconces, dripping stalactites, cluttered filthy guardrooms, mold-fringed velvet waiting halls, and a hilariously gaudy gold-plated Orc Throne Room.',
+  CATACOMB:
+    'Atmospheric 1980s Gothic & Mythic High Fantasy oil painting (John Howe, Alan Lee, Michael Whelan): ancient subterranean burial catacombs lined with recessed stone tombs and flickering tallow candles, echoing vaulted ossuary corridors, bottomless underground chasms crossed by mystical unseen forces, a tapestry-draped oval dueling arena, and a radiant twelve-pillared marble celestial sanctuary.',
 };
 
 function loadApiKey() {
@@ -279,6 +285,68 @@ function classifyLightingGuidance(room, neighborLines) {
       return 'MIST-SHROUDED SUBTERRANEAN SPIRAL STAIRCASE (SEALED): Atmospheric carved stone spiral staircase descending into dense luminous silver-grey subterranean mist and (at cave109) opening toward an endless dimly lit underground labyrinth of colossal stone columns — ZERO outdoor sky.';
     }
     return 'SEALED SUBTERRANEAN DWARVEN FORTRESS / CAVERN: Completely enclosed underground carved dwarven stone hall, fan-vaulted chamber, low-ceilinged guardroom, pantry, kitchen, cellars, or narrow earthy cave lair lit by warm flickering wall sconces, iron braziers, or dim underground gloom — ZERO outdoor sky or exterior windows.';
+  }
+  if (room.zone === 'LABYRINTH') {
+    const idx = room.zoneIndex || 0;
+    if (room.key === 'labyrinth28') {
+      return 'SUBTERRANEAN MINOTAUR\'S LAIR (SEALED): Colossal vaulted underground stone chamber deep beneath the labyrinth; eerie weathered ancient skulls, tarnished warrior helms, and shadowed alcoves line the brooding dark stonework around a mist-veiled stone floor lit by dim red-amber wall braziers — ZERO outdoor sky or windows.';
+    }
+    if (room.key === 'labyrinth26' || room.key === 'labyrinth27') {
+      return 'SUBTERRANEAN LABYRINTH SPIRAL STAIRWAY (SEALED): Ancient carved stone spiral staircase plunging downward through eerie drifting grey mist past dramatic weathered stone bas-relief faces carved into the damp rock walls — ZERO outdoor sky.';
+    }
+    const mazeVariants = [
+      'viewed along a diagonal colonnade of massive cracked fluted stone pillars disappearing into swirling ankle-deep silver mist',
+      'centered on a shadowy four-way intersection of towering carved stone columns with a collapsed broken pillar drum resting on mossy flagstones',
+      'looking down a receding row of colossal moss-streaked ancient columns draped with wispy cobwebs and faint distant amber torch-glow',
+      'framing a narrow corridor between leaning rune-chiseled monolithic pillars with shallow dark water puddles reflecting dim vaulted arches above',
+      'featuring an ancient weathered Minotaur-horn stone relief carved high on a central square pillar amid drifting subterranean fog',
+      'looking across a sunken stepped stone floor surrounded by massive shadowed cylindrical columns fading into deep blue-grey cavern darkness',
+    ];
+    const variant = mazeVariants[idx % mazeVariants.length];
+    return `SUBTERRANEAN PILLARED LABYRINTH (SEALED UNDERGROUND): Completely enclosed dark underground maze of towering ancient stone columns, ${variant}. Lit only by dim eerie subterranean gloom and faint distant glow — ZERO outdoor sky, ZERO windows, ZERO readable text.`;
+  }
+  if (room.zone === 'ORCHOLD') {
+    if (room.key === 'orchold29') {
+      return 'SECRET ESCAPE TUNNEL WITH CLEAR NORTH DAYLIGHT EXIT: Narrow rough-hewn stone escape passage leading out of the orc stronghold, with a clearly defined rugged vine-draped tunnel mouth on the north wall opening straight out to bright mountain daylight and sky.';
+    }
+    if (room.key === 'orchold28') {
+      return 'GAUDY GOLD-PLATED ORC THRONE ROOM (SEALED UNDERGROUND): Completely enclosed subterranean royal chamber in glaring tacky contrast to the crude tunnels — hammered gold-plated walls, massive gaudy jewel-crusted throne on a dais at the north end, heavy crimson-and-gold curtains to the south, blazing iron braziers — ZERO outdoor windows.';
+    }
+    const idx = room.zoneIndex || 0;
+    const orcVariants = [
+      'crooked damp rough-hewn rock passage with dripping limestone stalactites and a smoky sputtering iron wall sconce',
+      'jagged poorly-chiseled underground tunnel shored up with crooked splintered timber beams and scattered gnawed bones on wet flagstones',
+      'sloping damp orc corridor with crude rusted iron wall brackets, puddles of murky water, and claw-scratched rock walls',
+      'low jagged subterranean hallway curving around rough boulder outcrops with tattered orcish hide banners and flickering dim torchlight',
+    ];
+    const variant = orcVariants[idx % orcVariants.length];
+    return `SEALED SUBTERRANEAN ORC STRONGHOLD: Completely enclosed underground orc compound (${variant}) — ZERO outdoor sky or exterior windows.`;
+  }
+  if (room.zone === 'CATACOMB') {
+    if (room.key === 'catacomb47') {
+      return 'THE FINAL RESTING PLACE — RADIANT MARBLE SANCTUARY (SEALED UNDERGROUND): Vast serene subterranean rectangular hall with polished gleaming white-and-grey marble floors, twelve tall fluted marble pillars lining the eastern and western walls, and a warm golden-white celestial sanctuary glow radiating from the northern altar — ZERO outdoor sky.';
+    }
+    if (room.key === 'catacomb46') {
+      return 'THE HALL OF CHALLENGING — OVAL DUELING ARENA (SEALED UNDERGROUND): Grand soaring oval subterranean stone chamber hung with rich medieval tapestries depicting knights in single combat, gleaming racks of antique swords, shields, and armor lining the curved walls, lit by grand iron ring chandeliers — ZERO outdoor sky.';
+    }
+    if (room.key === 'catacomb45') {
+      return 'SPHERICAL CARVED STONE UPDRAFT CHAMBER (SEALED UNDERGROUND): Eerie smoothly carved spherical subterranean rock chamber bathed in luminous silvery-gold magical light with swirling visible ribbons of upward rushing wind mist — ZERO outdoor sky.';
+    }
+    if (room.zoneIndex >= 38 && room.zoneIndex <= 44) {
+      return 'SUBTERRANEAN BOTTOMLESS CHASM & STONE LEDGE (SEALED UNDERGROUND): Awe-inspiring dark underground abyss where sheer wet black cliff walls vanish both upward and downward into fathomless gloom, with a narrow ancient stone ledge / carved rock archway and faint eerie mystical blue-white light illuminating the void — ZERO outdoor sky.';
+    }
+    if (room.key === 'catacomb31') {
+      return 'THE BEGGAR\'S ROOM — FOUR-ARCHWAY SANCTUM (SEALED UNDERGROUND): Large solemn rectangular carved-stone subterranean chamber with four grand stone archways (N/E/S/W) each crowned by a distinct sculpted symbolic bas-relief emblem (chalice, radiant sun, laurel wreath, crossed keys — NO readable English text), warm torch sconces, and a humble woven mat on the center flagstones — ZERO outdoor sky.';
+    }
+    const idx = room.zoneIndex || 0;
+    const cataVariants = [
+      'narrow vaulted stone burial corridor lined with deep recessed stone tomb niches, weathered effigies, and dripping tallow candles',
+      'cobwebbed ancient subterranean crypt junction with arched stone coffins tucked into alcoves and faint drifting cool grave mist',
+      'damp mossy Gothic catacomb passage with crumbling carved ossuary stonework, flickering iron wall sconces, and dark arched doorways',
+      'low barrel-vaulted underground tomb gallery with recessed stone sarcophagi, ancient urns, and shadowy arched turns receding into gloom',
+    ];
+    const variant = cataVariants[idx % cataVariants.length];
+    return `SEALED SUBTERRANEAN ANCIENT CATACOMBS: Completely enclosed underground burial labyrinth (${variant}) — ZERO outdoor sky or exterior windows.`;
   }
 
   if (room.zone === 'OPERA') {

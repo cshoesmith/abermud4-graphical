@@ -644,6 +644,65 @@ export const ROOM_LIGHT_PROFILES = {
       },
     ],
   },
+
+  // Minotaur's Lair — eerie red-amber wall braziers in the skull-lined cavern
+  labyrinth28: {
+    ambience: 'cave',
+    lights: [
+      { type: 'fire', x: 0.205, y: 0.425, radius: 0.14, color: [255, 118, 42], coreColor: [255, 216, 124], intensity: 0.48, embers: 5, emberSpread: 0.03 },
+      { type: 'fire', x: 0.875, y: 0.415, radius: 0.14, color: [255, 118, 42], coreColor: [255, 216, 124], intensity: 0.48, embers: 5, emberSpread: 0.03 },
+    ],
+  },
+
+  // Orc Throne Room — twin blazing golden-lit throne braziers and wall sconces
+  orchold28: {
+    ambience: ['hearth', 'cave'],
+    lights: [
+      { type: 'fire', x: 0.215, y: 0.59, radius: 0.22, color: [255, 148, 36], coreColor: [255, 232, 144], intensity: 0.56, embers: 12, emberSpread: 0.05 },
+      { type: 'fire', x: 0.855, y: 0.59, radius: 0.22, color: [255, 148, 36], coreColor: [255, 232, 144], intensity: 0.56, embers: 12, emberSpread: 0.05 },
+      { type: 'candle', x: 0.355, y: 0.46, radius: 0.09, color: [255, 186, 76], intensity: 0.36 },
+      { type: 'candle', x: 0.765, y: 0.45, radius: 0.09, color: [255, 186, 76], intensity: 0.36 },
+    ],
+  },
+
+  // The Beggar's Room — flickering wall torches and melted pillar candles
+  catacomb31: {
+    ambience: 'cave',
+    lights: [
+      { type: 'candle', x: 0.06, y: 0.36, radius: 0.12, color: [255, 174, 62], intensity: 0.42 },
+      { type: 'candle', x: 0.94, y: 0.36, radius: 0.12, color: [255, 174, 62], intensity: 0.42 },
+      { type: 'candle', x: 0.04, y: 0.67, radius: 0.10, color: [255, 198, 92], intensity: 0.36 },
+      { type: 'candle', x: 0.96, y: 0.67, radius: 0.10, color: [255, 198, 92], intensity: 0.36 },
+    ],
+  },
+
+  // The Rough-Walled Chamber — swirling golden-white magical updraft
+  catacomb45: {
+    ambience: 'cave',
+    lights: [
+      { type: 'arcane', x: 0.56, y: 0.50, radius: 0.36, color: [255, 234, 168], coreColor: [255, 250, 224], intensity: 0.34 },
+      { type: 'shimmer', x: 0.58, y: 0.22, radius: 0.26, color: [232, 240, 255], intensity: 0.22 },
+    ],
+  },
+
+  // The Hall of Challenging — grand iron ring chandeliers and arena torches
+  catacomb46: {
+    ambience: 'cave',
+    lights: [
+      { type: 'candle', x: 0.48, y: 0.22, radius: 0.22, color: [255, 196, 86], intensity: 0.44 },
+      { type: 'candle', x: 0.37, y: 0.35, radius: 0.14, color: [255, 188, 80], intensity: 0.34 },
+      { type: 'fire', x: 0.78, y: 0.45, radius: 0.14, color: [255, 152, 48], coreColor: [255, 228, 138], intensity: 0.44, embers: 5, emberSpread: 0.03 },
+    ],
+  },
+
+  // The Final Resting Place — radiant golden celestial sanctuary dais
+  catacomb47: {
+    ambience: 'sanctuary',
+    lights: [
+      { type: 'arcane', x: 0.50, y: 0.48, radius: 0.30, color: [255, 220, 118], coreColor: [255, 252, 228], intensity: 0.44 },
+      { type: 'shimmer', x: 0.50, y: 0.74, radius: 0.34, color: [255, 232, 164], intensity: 0.24 },
+    ],
+  },
 };
 
 export function getRoomAmbience(room) {
@@ -701,6 +760,9 @@ export function getRoomAmbience(room) {
     if (
       ['village23', 'oaktree19', 'oaktree20', 'oaktree21', 'church17'].includes(key) ||
       zone === 'ICECAVE' ||
+      zone === 'LABYRINTH' ||
+      zone === 'CATACOMB' ||
+      (zone === 'ORCHOLD' && !room.weatherMask) ||
       (zone === 'QUARRY' && !room.weatherMask) ||
       (zone === 'CAVE' && !room.weatherMask) ||
       (!room.weatherMask && /\b(cave|cavern|tunnel|mine|dungeon|cellar|well|crypt|sewer|underground|grotto|burrow|barrow)\b/.test(text))
