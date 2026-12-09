@@ -162,16 +162,6 @@ const el = {
   btnMapCenter: document.getElementById('btnMapCenter'),
   zoneMapViewport: document.getElementById('zoneMapViewport'),
   zoneMapSvg: document.getElementById('zoneMapSvg'),
-  // Visual Examine Popup Modal
-  examineModal: document.getElementById('examineModal'),
-  btnCloseExamineModal: document.getElementById('btnCloseExamineModal'),
-  examineModalTitle: document.getElementById('examineModalTitle'),
-  examineModalSubtitle: document.getElementById('examineModalSubtitle'),
-  examineModalStage: document.getElementById('examineModalStage'),
-  examineModalImg: document.getElementById('examineModalImg'),
-  examineModalPills: document.getElementById('examineModalPills'),
-  examineModalDesc: document.getElementById('examineModalDesc'),
-  examineModalActions: document.getElementById('examineModalActions'),
 };
 
 const ambientAudio = createAmbientAudio();
@@ -285,7 +275,6 @@ function setInGameMode(active) {
     state.lastScore = null;
     state.lastOppSlot = null;
     hidePopover();
-    closeExamineModal();
     el.vitalsBar.classList.remove('in-combat');
     el.combatBanner.hidden = true;
     if (el.btnFlee) el.btnFlee.hidden = true;
@@ -635,6 +624,7 @@ function renderMobStage(mobs, { roomId, score, oppSlot }) {
 
     const actor = document.createElement('button');
     actor.type = 'button';
+    actor.dataset.mobSlot = String(m.slot);
     actor.className = `mob-sprite-actor state-${visualState}` + (imgUrl ? ' has-art' : '') + (m.isMob ? '' : ' is-player') + (dmgTaken > 0 ? ' hit-flash' : '');
     actor.title = `${m.name} — ${stateLabels[visualState]} (HP ${m.hp}/${maxHp}) • Click for actions`;
 
@@ -666,7 +656,7 @@ function renderMobStage(mobs, { roomId, score, oppSlot }) {
         {
           label: 'Examine',
           onClick: () => {
-            openExamineModalForMob(m);
+            showMobInspectCard(actor, m, { captureLive: true });
             sendCommand(`examine ${target}`, { skipExaminePopup: true });
           },
         },
@@ -744,9 +734,8 @@ function getObjectInspectMeta(obj) {
   };
 }
 
-function buildObjectActions(obj, source = 'room', { includeExamine = true } = {}) {
+function buildObjectActions(obj, source = 'room') {
   const actions = [];
-  if (includeExamine) actions.push({ label: 'Examine', cmd: `examine ${obj.name}` });
   if (source === 'room') {
     if (!obj.fixed) actions.push({ label: 'Get', cmd: `get ${obj.name}` });
     if (obj.weapon) actions.push({ label: 'Wield', cmd: `wield ${obj.name}` });
@@ -790,64 +779,24 @@ function buildObjectBadges(obj, meta, source = 'room') {
   return badges;
 }
 
-function closeExamineModal() {
-  if (!el.examineModal) return;
-  el.examineModal.hidden = true;
-  state.examineCapture = null;
+function findInspectAnchor(hit) {
+  if (!hit) return null;
+  if (hit.kind === 'object') {
+    const container = hit.source === 'inventory' ? el.invList : el.objBoxes;
+    if (container && hit.item?.id !== undefined) {
+      const btn = container.querySelector(`[data-obj-id="${hit.item.id}"]`);
+      if (btn) return btn;
+    }
+  } else if (hit.kind === 'mob' && el.sceneMobStage && hit.item?.slot !== undefined) {
+    const btn = el.sceneMobStage.querySelector(`[data-mob-slot="${hit.item.slot}"]`);
+    if (btn) return btn;
+  }
+  return null;
 }
 
-function openExamineModalForObject(obj, source = 'room') {
-  if (!el.examineModal || !obj) return;
-  hidePopover();
-  const spriteUrl = getObjectSpriteUrl(obj);
-  const meta = getObjectInspectMeta(obj);
-  const badges = buildObjectBadges(obj, meta, source);
-  const baseDesc = meta.examineText || meta.roomDesc || 'You inspect it closely…';
-  const locLabel = source === 'inventory'
-    ? (obj.wielded ? 'In Your Inventory • Wielded' : obj.worn ? 'In Your Inventory • Worn' : 'In Your Inventory')
-    : (obj.fixed ? 'In This Room • Fixed Scenery' : 'In This Room • On the Ground');
-
-  el.examineModalTitle.textContent = obj.name;
-  el.examineModalSubtitle.textContent = locLabel;
-
-  if (spriteUrl) {
-    el.examineModalImg.src = spriteUrl;
-    el.examineModalImg.alt = obj.name;
-    el.examineModalStage.hidden = false;
-  } else {
-    el.examineModalStage.hidden = true;
-  }
-
-  el.examineModalPills.innerHTML = badges.join('');
-  el.examineModalDesc.textContent = baseDesc;
-  el.examineModalActions.innerHTML = '';
-
-  const actions = buildObjectActions(obj, source, { includeExamine: false });
-  for (const act of actions) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'btn btn-mini' + (act.danger ? ' btn-danger' : ' btn-gold');
-    b.textContent = act.label;
-    b.addEventListener('click', () => {
-      closeExamineModal();
-      sendCommand(act.cmd);
-    });
-    el.examineModalActions.appendChild(b);
-  }
-
-  state.examineCapture = {
-    active: true,
-    buffer: '',
-    startedAt: Date.now(),
-    baseDesc,
-  };
-
-  el.examineModal.hidden = false;
-}
-
-function openExamineModalForMob(mob) {
-  if (!el.examineModal || !mob) return;
-  hidePopover();
+function showMobInspectCard(anchorEl, mob, { captureLive = false } = {}) {
+  if (!mob) return;
+  const pop = el.entityPopover;
   const def = state.mobsByName.get(String(mob.name || '').trim().toLowerCase());
   const tracked = state.mobTracker.get(mob.slot);
   const maxHp = tracked?.maxHp || def?.strength || mob.hp || 1;
@@ -857,44 +806,60 @@ function openExamineModalForMob(mob) {
   const spriteUrl = resolveMobImageUrl(mob.name, pose);
   const baseDesc = (def?.examine || def?.description || `${mob.name} stands here.`).replace(/\s+/g, ' ').trim();
 
-  el.examineModalTitle.textContent = mob.name;
-  el.examineModalSubtitle.textContent = mob.isMob ? 'Creature in This Room' : 'Adventurer in This Room';
-
-  if (spriteUrl) {
-    el.examineModalImg.src = spriteUrl;
-    el.examineModalImg.alt = mob.name;
-    el.examineModalStage.hidden = false;
-  } else {
-    el.examineModalStage.hidden = true;
-  }
-
   const pills = [];
   if (typeof mob.hp === 'number') pills.push(`<span class="inspect-pill">♥ HP ${mob.hp} / ${maxHp}</span>`);
   if (mob.fighting) pills.push(`<span class="inspect-pill accent">⚔ Fighting</span>`);
-  else pills.push(`<span class="inspect-pill">Peaceful</span>`);
-  el.examineModalPills.innerHTML = pills.join('');
-  el.examineModalDesc.textContent = baseDesc;
-  el.examineModalActions.innerHTML = '';
+  else pills.push(`<span class="inspect-pill">${mob.isMob ? 'Peaceful' : 'Player'}</span>`);
 
   const target = mobTarget(mob.name);
-  const bAtk = document.createElement('button');
-  bAtk.type = 'button';
-  bAtk.className = 'btn btn-mini btn-danger';
-  bAtk.textContent = 'Attack';
-  bAtk.addEventListener('click', () => {
-    closeExamineModal();
-    sendCommand(`kill ${target}`);
+  const actions = [
+    { label: '⚔ Attack', cmd: `kill ${target}`, danger: true },
+    ...(mob.isMob ? [] : [{ label: 'Tell', prefill: `tell ${target} ` }]),
+  ];
+
+  pop.classList.add('inspect-card');
+  pop.innerHTML = `
+    <div class="inspect-header">
+      <div class="popover-title">${escapeXml(mob.name)}</div>
+      <button type="button" class="inspect-close" aria-label="Close">✕</button>
+    </div>
+    ${spriteUrl ? `<div class="inspect-art-stage"><img class="inspect-art-img" src="${escapeXml(spriteUrl)}" alt="${escapeXml(mob.name)}" /></div>` : ''}
+    ${pills.length ? `<div class="inspect-pills">${pills.join('')}</div>` : ''}
+    <div class="inspect-desc">${escapeXml(baseDesc)}</div>
+    ${actions.length ? '<div class="popover-actions"></div>' : ''}
+  `;
+
+  pop.querySelector('.inspect-close')?.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    hidePopover();
   });
-  el.examineModalActions.appendChild(bAtk);
 
-  state.examineCapture = {
-    active: true,
-    buffer: '',
-    startedAt: Date.now(),
-    baseDesc,
-  };
+  const row = pop.querySelector('.popover-actions');
+  if (row) {
+    for (const act of actions) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn btn-mini' + (act.danger ? ' btn-danger' : ' btn-gold');
+      b.textContent = act.label;
+      b.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        hidePopover();
+        if (act.prefill) {
+          el.cmdInput.value = act.prefill;
+          el.cmdInput.focus();
+        } else {
+          sendCommand(act.cmd);
+        }
+      });
+      row.appendChild(b);
+    }
+  }
 
-  el.examineModal.hidden = false;
+  state.examineCapture = captureLive
+    ? { active: true, buffer: '', startedAt: Date.now(), baseDesc }
+    : null;
+
+  positionPopoverFixed(anchorEl, pop);
 }
 
 function matchExamineTarget(rawTarget) {
@@ -946,10 +911,11 @@ function maybeTriggerExaminePopup(commandText) {
   if (!m) return;
   const hit = matchExamineTarget(m[1]);
   if (!hit) return;
+  const anchorEl = findInspectAnchor(hit);
   if (hit.kind === 'object') {
-    openExamineModalForObject(hit.item, hit.source);
+    showObjectInspectCard(anchorEl, hit.item, buildObjectActions(hit.item, hit.source), hit.source, { captureLive: true });
   } else if (hit.kind === 'mob') {
-    openExamineModalForMob(hit.item);
+    showMobInspectCard(anchorEl, hit.item, { captureLive: true });
   }
 }
 
@@ -968,6 +934,7 @@ function renderEntityOverlays(objects) {
     for (const o of visible) {
       const btn = document.createElement('button');
       btn.type = 'button';
+      btn.dataset.objId = String(o.id);
       btn.className = 'entity-box obj-box';
       let icon = '📦';
       let badge = '';
@@ -995,23 +962,34 @@ function renderEntityOverlays(objects) {
 }
 
 function positionPopoverFixed(anchorEl, pop) {
-  const btnRect = anchorEl.getBoundingClientRect();
   pop.classList.add('is-fixed');
   pop.hidden = false;
   const pw = pop.offsetWidth || 260;
   const ph = pop.offsetHeight || 220;
   const pad = 12;
 
-  // Prefer above the anchor; if clipped at top, place to the left or below
-  let left = btnRect.left;
-  let top = btnRect.top - ph - 10;
-  if (top < pad) {
-    if (btnRect.left - pw - 12 >= pad) {
-      left = btnRect.left - pw - 10;
-      top = Math.max(pad, Math.min(window.innerHeight - ph - pad, btnRect.top - 20));
-    } else {
-      top = Math.min(window.innerHeight - ph - pad, btnRect.bottom + 8);
+  let left;
+  let top;
+  if (anchorEl && anchorEl.isConnected) {
+    const btnRect = anchorEl.getBoundingClientRect();
+    // Prefer above the anchor; if clipped at top, place to the left or below
+    left = btnRect.left;
+    top = btnRect.top - ph - 10;
+    if (top < pad) {
+      if (btnRect.left - pw - 12 >= pad) {
+        left = btnRect.left - pw - 10;
+        top = Math.max(pad, Math.min(window.innerHeight - ph - pad, btnRect.top - 20));
+      } else {
+        top = Math.min(window.innerHeight - ph - pad, btnRect.bottom + 8);
+      }
     }
+  } else if (el.sceneFrame) {
+    const sr = el.sceneFrame.getBoundingClientRect();
+    left = sr.left + 20;
+    top = sr.top + Math.max(20, (sr.height - ph) / 2);
+  } else {
+    left = (window.innerWidth - pw) / 2;
+    top = (window.innerHeight - ph) / 2;
   }
   left = Math.max(pad, Math.min(window.innerWidth - pw - pad, left));
   top = Math.max(pad, Math.min(window.innerHeight - ph - pad, top));
@@ -1019,13 +997,13 @@ function positionPopoverFixed(anchorEl, pop) {
   pop.style.top = `${Math.round(top)}px`;
 }
 
-function showObjectInspectCard(anchorEl, obj, actions, source = 'room') {
+function showObjectInspectCard(anchorEl, obj, actions, source = 'room', { captureLive = false } = {}) {
   const pop = el.entityPopover;
   const spriteUrl = getObjectSpriteUrl(obj);
   const meta = getObjectInspectMeta(obj);
   const badges = buildObjectBadges(obj, meta, source);
 
-  const descText = meta.examineText || meta.roomDesc || 'Click Examine to inspect closely in the chronicle.';
+  const descText = meta.examineText || meta.roomDesc || 'You see nothing special.';
 
   pop.classList.add('inspect-card');
   pop.innerHTML = `
@@ -1036,7 +1014,7 @@ function showObjectInspectCard(anchorEl, obj, actions, source = 'room') {
     ${spriteUrl ? `<div class="inspect-art-stage"><img class="inspect-art-img" src="${escapeXml(spriteUrl)}" alt="${escapeXml(obj.name)}" /></div>` : ''}
     ${badges.length ? `<div class="inspect-pills">${badges.join('')}</div>` : ''}
     <div class="inspect-desc">${escapeXml(descText)}</div>
-    <div class="popover-actions"></div>
+    ${actions.length ? '<div class="popover-actions"></div>' : ''}
   `;
 
   pop.querySelector('.inspect-close')?.addEventListener('click', (ev) => {
@@ -1045,28 +1023,31 @@ function showObjectInspectCard(anchorEl, obj, actions, source = 'room') {
   });
 
   const row = pop.querySelector('.popover-actions');
-  for (const act of actions) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'btn btn-mini' + (act.danger ? ' btn-danger' : ' btn-gold');
-    b.textContent = act.label;
-    b.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      hidePopover();
-      if (act.onClick) {
-        act.onClick();
-      } else if (act.prefill) {
-        el.cmdInput.value = act.prefill;
-        el.cmdInput.focus();
-      } else if (act.label === 'Examine') {
-        openExamineModalForObject(obj, source);
-        sendCommand(act.cmd, { skipExaminePopup: true });
-      } else {
-        sendCommand(act.cmd);
-      }
-    });
-    row.appendChild(b);
+  if (row) {
+    for (const act of actions) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn btn-mini' + (act.danger ? ' btn-danger' : ' btn-gold');
+      b.textContent = act.label;
+      b.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        hidePopover();
+        if (act.onClick) {
+          act.onClick();
+        } else if (act.prefill) {
+          el.cmdInput.value = act.prefill;
+          el.cmdInput.focus();
+        } else {
+          sendCommand(act.cmd);
+        }
+      });
+      row.appendChild(b);
+    }
   }
+
+  state.examineCapture = captureLive
+    ? { active: true, buffer: '', startedAt: Date.now(), baseDesc: descText }
+    : null;
 
   positionPopoverFixed(anchorEl, pop);
 }
@@ -1081,7 +1062,8 @@ function showEntityPopover(anchorBtn, title, actions) {
     b.type = 'button';
     b.className = 'btn btn-mini' + (act.danger ? ' btn-danger' : ' btn-gold');
     b.textContent = act.label;
-    b.addEventListener('click', () => {
+    b.addEventListener('click', (ev) => {
+      ev.stopPropagation();
       hidePopover();
       if (act.onClick) {
         act.onClick();
@@ -1101,6 +1083,7 @@ function showEntityPopover(anchorBtn, title, actions) {
 function hidePopover() {
   el.entityPopover.hidden = true;
   el.entityPopover.classList.remove('inspect-card', 'is-fixed');
+  state.examineCapture = null;
 }
 
 function renderInventory(items) {
@@ -1113,6 +1096,7 @@ function renderInventory(items) {
   for (const item of items) {
     const btn = document.createElement('button');
     btn.type = 'button';
+    btn.dataset.objId = String(item.id);
     btn.className = 'exit-pill inv-item-pill';
     let tag = '';
     const wiz = isWizard();
@@ -1956,8 +1940,8 @@ function appendAnsi(text) {
     stream = stream.slice(0, -partialEsc[0].length);
   }
 
-  // Feed live MUD examine output into the open Examine Popup Modal
-  if (state.examineCapture?.active && el.examineModal && !el.examineModal.hidden) {
+  // Feed live MUD examine output into the open Inspect Card popup
+  if (state.examineCapture?.active && el.entityPopover && !el.entityPopover.hidden) {
     if (Date.now() - state.examineCapture.startedAt > 1200) {
       state.examineCapture.active = false;
     } else {
@@ -1978,8 +1962,9 @@ function appendAnsi(text) {
           return true;
         });
       const liveText = cleanedLines.join('\n').trim();
-      if (liveText && !/^you see nothing special/i.test(liveText) && !/^there is no /i.test(liveText) && !/^i see no /i.test(liveText)) {
-        el.examineModalDesc.textContent = liveText;
+      const descEl = el.entityPopover.querySelector('.inspect-desc');
+      if (descEl && liveText && !/^you see nothing special/i.test(liveText) && !/^there is no /i.test(liveText) && !/^i see no /i.test(liveText)) {
+        descEl.textContent = liveText;
       }
     }
   }
@@ -2594,11 +2579,6 @@ if (el.sceneFrame) {
 }
 window.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape') {
-    if (el.examineModal && !el.examineModal.hidden) {
-      closeExamineModal();
-      el.cmdInput.focus();
-      return;
-    }
     if (!el.zoneMapModal.hidden) {
       el.zoneMapModal.hidden = true;
       el.cmdInput.focus();
@@ -2606,6 +2586,7 @@ window.addEventListener('keydown', (ev) => {
     }
     if (!el.entityPopover.hidden) {
       hidePopover();
+      el.cmdInput.focus();
       return;
     }
   }
@@ -2618,21 +2599,7 @@ window.addEventListener('keydown', (ev) => {
   }
 });
 
-if (el.btnCloseExamineModal) {
-  el.btnCloseExamineModal.addEventListener('click', () => {
-    closeExamineModal();
-    el.cmdInput.focus();
-  });
-}
-if (el.examineModal) {
-  el.examineModal.addEventListener('click', (ev) => {
-    if (ev.target === el.examineModal) {
-      closeExamineModal();
-      el.cmdInput.focus();
-    }
-  });
-}
-
+el.entityPopover.addEventListener('click', (ev) => ev.stopPropagation());
 document.addEventListener('click', () => hidePopover());
 
 el.btnZoneMap.addEventListener('click', openZoneMap);
