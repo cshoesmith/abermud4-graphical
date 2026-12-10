@@ -35,6 +35,21 @@
             <ul class="users-popout-list" id="usersPopoutList"></ul>
           </div>
         </div>
+        <div class="messages-wrap" id="messagesWrap">
+          <button type="button" class="stat-pill messages-pill" id="btnMessages" aria-expanded="false" aria-haspopup="true" title="Review messages received &amp; sent during this login">
+            💬 Messages <span class="msg-unread-badge" id="messagesBadge" hidden>0</span>
+          </button>
+          <div class="messages-popout" id="messagesPopout" role="dialog" aria-label="Session Messages" hidden>
+            <div class="users-popout-head">
+              <span id="messagesPopoutTitle">Messages</span>
+              <div class="messages-popout-tools">
+                <button type="button" class="btn btn-mini btn-subtle" id="btnClearMessages" title="Clear session message history">Clear</button>
+                <button type="button" class="inspect-close" id="btnCloseMessagesPopout" aria-label="Close">✕</button>
+              </div>
+            </div>
+            <div class="messages-popout-list" id="messagesPopoutList"></div>
+          </div>
+        </div>
       </div>
 
       <div class="topbar-actions">
@@ -196,6 +211,9 @@
 
           <!-- In-Scene NPC & Player Sprite Stage (4 states: peaceful, aggressive, injured, dead) -->
           <div class="scene-mob-stage" id="sceneMobStage" hidden></div>
+
+          <!-- Remote Tell / Shout Notification Speech Bubbles -->
+          <div class="msg-toast-stack" id="msgToastStack" aria-live="polite"></div>
 
           <!-- Action Popover when clicking an Object or Mob box -->
           <div class="entity-popover" id="entityPopover" hidden></div>

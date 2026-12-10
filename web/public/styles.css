@@ -271,6 +271,168 @@ html, body {
   padding: 4px 2px;
 }
 
+/* Session Messages Header Pill & Inbox Popout */
+.messages-wrap {
+  position: relative;
+  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+}
+
+.messages-pill {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.messages-pill:hover,
+.messages-pill[aria-expanded="true"] {
+  border-color: var(--gold);
+  background: rgba(228, 184, 94, 0.14);
+  color: var(--parchment);
+}
+
+.messages-pill.has-unread {
+  border-color: rgba(248, 200, 100, 0.85);
+  color: var(--gold-bright);
+  background: rgba(228, 184, 94, 0.16);
+}
+
+.msg-unread-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e8a43e;
+  color: #16110a;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.msg-unread-badge[hidden] {
+  display: none;
+}
+
+.messages-popout {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 82;
+  width: min(360px, 90vw);
+  background: linear-gradient(180deg, rgba(28, 22, 15, 0.98), rgba(14, 11, 8, 0.98));
+  border: 1px solid rgba(240, 200, 110, 0.82);
+  border-radius: 10px;
+  padding: 9px 11px 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.88);
+}
+
+.messages-popout[hidden] {
+  display: none;
+}
+
+.messages-popout-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.messages-popout-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 310px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.msg-history-item {
+  padding: 7px 9px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(228, 184, 94, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.msg-history-item.is-tell {
+  border-color: rgba(240, 198, 108, 0.44);
+  background: rgba(228, 184, 94, 0.07);
+}
+
+.msg-history-item.is-outgoing {
+  border-color: rgba(110, 212, 229, 0.34);
+  background: rgba(110, 212, 229, 0.05);
+}
+
+.msg-history-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.msg-history-sender {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.msg-history-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.msg-kind-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #d6c8ad;
+}
+
+.msg-history-text {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #efe5d1;
+  word-break: break-word;
+}
+
+.msg-history-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1px;
+}
+
+.msg-reply-link {
+  cursor: pointer;
+  border: 1px solid rgba(228, 184, 94, 0.35);
+  background: rgba(228, 184, 94, 0.1);
+  color: var(--gold-bright);
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.msg-reply-link:hover {
+  background: rgba(228, 184, 94, 0.24);
+  border-color: var(--gold-bright);
+}
+
 .topbar-actions {
   display: flex;
   align-items: center;
@@ -686,6 +848,165 @@ html, body {
 .inspect-art-stage .mob-sprite-svg {
   max-width: 112px;
   max-height: 116px;
+}
+
+/* Overhead Speech Bubble on In-Room Players / NPCs */
+.actor-speech-bubble {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  min-width: 120px;
+  max-width: 240px;
+  padding: 7px 11px;
+  border-radius: 12px;
+  background: rgba(24, 19, 13, 0.96);
+  border: 1.5px solid rgba(244, 212, 138, 0.88);
+  color: #f7efe0;
+  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+  font-size: 12px;
+  line-height: 1.38;
+  text-align: center;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  word-break: break-word;
+  animation: speechPopIn 0.2s ease-out;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.actor-speech-bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 7px 6px 0 6px;
+  border-style: solid;
+  border-color: rgba(244, 212, 138, 0.88) transparent transparent transparent;
+}
+
+.actor-speech-bubble.is-tell {
+  background: linear-gradient(180deg, rgba(38, 27, 14, 0.97), rgba(20, 15, 10, 0.97));
+  border-color: #ffd66b;
+  box-shadow: 0 0 16px rgba(255, 214, 107, 0.28), 0 8px 22px rgba(0, 0, 0, 0.82);
+}
+
+.actor-speech-tag {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--gold-bright);
+  margin-bottom: 2px;
+}
+
+.actor-speech-bubble.fading-out {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-5px);
+}
+
+/* Remote Message Notification Toast Stack (upper-right of scene) */
+.msg-toast-stack {
+  position: absolute;
+  top: 56px;
+  right: 14px;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(330px, calc(100% - 28px));
+  pointer-events: none;
+}
+
+.msg-toast {
+  pointer-events: auto;
+  position: relative;
+  padding: 9px 12px 10px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(32, 24, 14, 0.96), rgba(16, 12, 8, 0.96));
+  border: 1.5px solid rgba(244, 206, 118, 0.88);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.82), 0 0 18px rgba(228, 184, 94, 0.2);
+  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+  color: #f5ebd8;
+  animation: toastSlideIn 0.22s ease-out;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.msg-toast.is-shout {
+  border-color: rgba(110, 212, 229, 0.82);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.82), 0 0 16px rgba(110, 212, 229, 0.2);
+}
+
+.msg-toast.fading-out {
+  opacity: 0;
+  transform: translateX(12px);
+}
+
+.msg-toast-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.msg-toast-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--gold);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.msg-toast.is-shout .msg-toast-badge {
+  color: #7ee3f2;
+}
+
+.msg-toast-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.msg-toast-close {
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: #b5a485;
+  font-size: 12px;
+  line-height: 1;
+  padding: 2px 4px;
+}
+
+.msg-toast-close:hover {
+  color: #fff;
+}
+
+.msg-toast-body {
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: #f7efe0;
+  word-break: break-word;
+}
+
+.msg-toast-sender {
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+@keyframes speechPopIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(6px) scale(0.95); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+@keyframes toastSlideIn {
+  from { opacity: 0; transform: translateX(18px) scale(0.97); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
 }
 
 .mob-sprite-actor.state-aggressive .mob-sprite-svg,

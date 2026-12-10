@@ -40,8 +40,11 @@ const state = {
   objectsById: new Map(),
   objectArt: { files: {}, byId: {}, byName: {} },
   examineCapture: null, // { active, buffer, startedAt, baseDesc }
-  activeUsers: [], // [{ name, self, invis }]
+  activeUsers: [], // [{ name, self, invis, level, room?, roomKey? }]
   usersPopoutFilter: '',
+  messages: [], // Session message store: [{ id, time, sender, recipient, text, kind, remote, unread }]
+  nextMessageId: 1,
+  actorBubbles: new Map(), // lowercase sender -> { sender, text, kind, createdAt, expiresAt }
   mobTracker: new Map(), // slot -> { slot, name, isMob, hp, maxHp, fighting, roomId }
   fallenMobs: new Map(), // slot -> { slot, name, isMob, maxHp, roomId, expiresAt, fading }
   lastRoomId: null,
@@ -83,6 +86,14 @@ const el = {
   usersPopoutTitle: document.getElementById('usersPopoutTitle'),
   btnCloseUsersPopout: document.getElementById('btnCloseUsersPopout'),
   usersPopoutList: document.getElementById('usersPopoutList'),
+  btnMessages: document.getElementById('btnMessages'),
+  messagesBadge: document.getElementById('messagesBadge'),
+  messagesPopout: document.getElementById('messagesPopout'),
+  messagesPopoutTitle: document.getElementById('messagesPopoutTitle'),
+  btnClearMessages: document.getElementById('btnClearMessages'),
+  btnCloseMessagesPopout: document.getElementById('btnCloseMessagesPopout'),
+  messagesPopoutList: document.getElementById('messagesPopoutList'),
+  msgToastStack: document.getElementById('msgToastStack'),
   connBadge: document.getElementById('connBadge'),
   connText: document.getElementById('connText'),
   btnReconnect: document.getElementById('btnReconnect'),
@@ -284,8 +295,13 @@ function setInGameMode(active) {
     state.lastScore = null;
     state.lastOppSlot = null;
     state.activeUsers = [];
+    state.messages = [];
+    state.actorBubbles.clear();
+    if (el.msgToastStack) el.msgToastStack.innerHTML = '';
     renderActiveUsers();
+    renderMessagesBadge();
     closeUsersPopout();
+    closeMessagesPopout();
     hidePopover();
     el.vitalsBar.classList.remove('in-combat');
     el.combatBanner.hidden = true;
@@ -496,6 +512,7 @@ function renderUsersPopoutList() {
 
 function openUsersPopout(filter = '') {
   if (!el.usersPopout) return;
+  closeMessagesPopout();
   state.usersPopoutFilter = filter;
   renderUsersPopoutList();
   el.usersPopout.hidden = false;
@@ -507,6 +524,367 @@ function closeUsersPopout() {
   el.usersPopout.hidden = true;
   state.usersPopoutFilter = '';
   if (el.btnActiveUsers) el.btnActiveUsers.setAttribute('aria-expanded', 'false');
+}
+
+/* ---------------- Session Message Store, Speech Bubbles & Remote Notifications ---------------- */
+
+function lookupPlayerLevel(name) {
+  const key = String(name || '').trim().toLowerCase();
+  if (!key) return 0;
+  const user = (state.activeUsers || []).find((u) => String(u.name || '').trim().toLowerCase() === key);
+  if (user && typeof user.level === 'number') return user.level;
+  const mob = (state.lastGmcp?.mobs || []).find((m) => !m.isMob && String(m.name || '').trim().toLowerCase() === key);
+  if (mob && typeof mob.level === 'number') return mob.level;
+  return 0;
+}
+
+function findRoomActorByName(name) {
+  const key = String(name || '').trim().toLowerCase();
+  if (!key) return null;
+  const mobs = state.lastGmcp?.mobs || [];
+  return (
+    mobs.find((m) => String(m.name || '').trim().toLowerCase() === key) ||
+    mobs.find((m) => mobTarget(m.name).toLowerCase() === key) ||
+    null
+  );
+}
+
+function formatMsgTime(ts) {
+  const d = new Date(ts);
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function renderMessagesBadge() {
+  const unread = state.messages.filter((m) => m.unread).length;
+  if (el.messagesBadge) {
+    el.messagesBadge.textContent = String(unread);
+    el.messagesBadge.hidden = unread === 0;
+  }
+  if (el.btnMessages) {
+    el.btnMessages.classList.toggle('has-unread', unread > 0);
+  }
+  if (el.messagesPopout && !el.messagesPopout.hidden) {
+    renderMessagesPopoutList();
+  }
+}
+
+function renderMessagesPopoutList() {
+  if (!el.messagesPopoutList) return;
+  const msgs = state.messages || [];
+  if (el.messagesPopoutTitle) {
+    el.messagesPopoutTitle.textContent = `Messages (${msgs.length})`;
+  }
+  el.messagesPopoutList.innerHTML = '';
+  if (!msgs.length) {
+    el.messagesPopoutList.innerHTML = '<div class="users-popout-empty">No messages yet during this login.</div>';
+    return;
+  }
+
+  // Newest first for quick review
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    const m = msgs[i];
+    const item = document.createElement('div');
+    const isOutgoing = m.kind === 'tell_out';
+    const isTell = m.kind === 'tell';
+    item.className = 'msg-history-item' + (isTell ? ' is-tell' : '') + (isOutgoing ? ' is-outgoing' : '');
+
+    const displayName = isOutgoing ? `To ${m.recipient}` : m.sender;
+    const pStyle = getPlayerLevelStyle(lookupPlayerLevel(isOutgoing ? m.recipient : m.sender));
+    const iconHtml = m.isActorPlayer !== false
+      ? (pStyle.isWizard
+        ? `<span class="user-lvl-badge" style="color:${pStyle.stroke}" aria-hidden="true">✦</span>`
+        : `<span class="user-lvl-dot" style="background:${pStyle.stroke}" aria-hidden="true"></span>`)
+      : '';
+
+    const kindLabel = isOutgoing
+      ? 'Sent'
+      : m.kind === 'tell'
+        ? (m.remote ? 'Remote Tell' : 'Tell')
+        : m.kind === 'shout'
+          ? 'Shout'
+          : 'Room';
+
+    const canReply = !isOutgoing && m.sender && !/^someone$|^a voice$/i.test(m.sender) && m.isActorPlayer !== false;
+    item.innerHTML = `
+      <div class="msg-history-meta">
+        <span class="msg-history-sender">${iconHtml}<span>${escapeXml(displayName)}</span></span>
+        <span class="msg-history-right">
+          <span class="msg-kind-tag">${escapeXml(kindLabel)}</span>
+          <span>${escapeXml(formatMsgTime(m.time))}</span>
+        </span>
+      </div>
+      <div class="msg-history-text">${escapeXml(m.text)}</div>
+      ${canReply ? '<div class="msg-history-actions"><button type="button" class="msg-reply-link">Reply</button></div>' : ''}
+    `;
+
+    if (canReply) {
+      item.querySelector('.msg-reply-link')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        closeMessagesPopout();
+        if (el.cmdInput) {
+          el.cmdInput.value = `tell ${m.sender} `;
+          el.cmdInput.focus();
+        }
+      });
+    }
+    el.messagesPopoutList.appendChild(item);
+  }
+}
+
+function openMessagesPopout() {
+  if (!el.messagesPopout) return;
+  closeUsersPopout();
+  for (const m of state.messages) m.unread = false;
+  renderMessagesBadge();
+  renderMessagesPopoutList();
+  el.messagesPopout.hidden = false;
+  if (el.btnMessages) el.btnMessages.setAttribute('aria-expanded', 'true');
+}
+
+function closeMessagesPopout() {
+  if (!el.messagesPopout) return;
+  el.messagesPopout.hidden = true;
+  if (el.btnMessages) el.btnMessages.setAttribute('aria-expanded', 'false');
+}
+
+function recordSessionMessage({ sender, recipient = '', text, kind = 'tell', remote = false, isActorPlayer = true }) {
+  const popoutOpen = Boolean(el.messagesPopout && !el.messagesPopout.hidden);
+  const entry = {
+    id: state.nextMessageId++,
+    time: Date.now(),
+    sender,
+    recipient,
+    text,
+    kind,
+    remote,
+    isActorPlayer,
+    unread: kind !== 'tell_out' && !popoutOpen,
+  };
+  state.messages.push(entry);
+  if (state.messages.length > 200) state.messages.shift();
+  renderMessagesBadge();
+  return entry;
+}
+
+function showRemoteMessageToast({ sender, text, kind = 'tell' }) {
+  if (!el.msgToastStack) return;
+  const pStyle = getPlayerLevelStyle(lookupPlayerLevel(sender));
+  const isShout = kind === 'shout';
+  const verb = isShout ? 'shouts' : 'says';
+  const badgeText = isShout ? '📢 Shout' : '💬 Remote Message';
+  const canReply = sender && !/^someone$|^a voice$/i.test(sender);
+
+  const toast = document.createElement('div');
+  toast.className = 'msg-toast' + (isShout ? ' is-shout' : '');
+  const dotHtml = pStyle.isWizard
+    ? `<span style="color:${pStyle.stroke}" aria-hidden="true">✦</span>`
+    : `<span class="user-lvl-dot" style="background:${pStyle.stroke}" aria-hidden="true"></span>`;
+
+  toast.innerHTML = `
+    <div class="msg-toast-head">
+      <span class="msg-toast-badge">${dotHtml}<span>${badgeText}</span></span>
+      <span class="msg-toast-controls">
+        ${canReply ? '<button type="button" class="msg-reply-link">Reply</button>' : ''}
+        <button type="button" class="msg-toast-close" aria-label="Dismiss">✕</button>
+      </span>
+    </div>
+    <div class="msg-toast-body"><span class="msg-toast-sender" style="color:${pStyle.stroke}">${escapeXml(sender)}</span> ${verb}: ${escapeXml(text)}</div>
+  `;
+
+  let dismissTimer = null;
+  const dismiss = () => {
+    if (dismissTimer) clearTimeout(dismissTimer);
+    if (!toast.isConnected) return;
+    toast.classList.add('fading-out');
+    setTimeout(() => toast.remove(), 360);
+  };
+
+  const duration = Math.min(13000, Math.max(7000, 5200 + text.length * 55));
+  const armTimer = (ms) => {
+    if (dismissTimer) clearTimeout(dismissTimer);
+    dismissTimer = setTimeout(dismiss, ms);
+  };
+  armTimer(duration);
+
+  toast.addEventListener('mouseenter', () => {
+    if (dismissTimer) clearTimeout(dismissTimer);
+  });
+  toast.addEventListener('mouseleave', () => armTimer(3500));
+  toast.querySelector('.msg-toast-close')?.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    dismiss();
+  });
+  if (canReply) {
+    toast.querySelector('.msg-reply-link')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      dismiss();
+      if (el.cmdInput) {
+        el.cmdInput.value = `tell ${sender} `;
+        el.cmdInput.focus();
+      }
+    });
+  }
+
+  el.msgToastStack.appendChild(toast);
+  while (el.msgToastStack.children.length > 4) {
+    el.msgToastStack.firstElementChild.remove();
+  }
+}
+
+function buildActorBubbleMarkup(bubble) {
+  if (!bubble || Date.now() >= bubble.expiresAt) return '';
+  const isTell = bubble.kind === 'tell';
+  return `
+    <div class="actor-speech-bubble${isTell ? ' is-tell' : ''}">
+      ${isTell ? '<span class="actor-speech-tag">tells you</span>' : ''}
+      <span>${escapeXml(bubble.text)}</span>
+    </div>
+  `;
+}
+
+function triggerOverheadSpeechBubble(actor, { sender, text, kind }) {
+  const key = String(actor.name || sender).trim().toLowerCase();
+  const now = Date.now();
+  const duration = Math.min(12000, Math.max(6500, 4800 + text.length * 55));
+  const bubble = { sender: actor.name || sender, text, kind, createdAt: now, expiresAt: now + duration };
+  state.actorBubbles.set(key, bubble);
+
+  // Attach immediately to live actor DOM node if mounted
+  const actorEl = el.sceneMobStage?.querySelector(`[data-mob-slot="${actor.slot}"]`);
+  if (actorEl) {
+    actorEl.querySelector('.actor-speech-bubble')?.remove();
+    actorEl.insertAdjacentHTML('afterbegin', buildActorBubbleMarkup(bubble));
+  }
+
+  setTimeout(() => {
+    const cur = state.actorBubbles.get(key);
+    if (!cur || cur.createdAt !== bubble.createdAt) return;
+    const node = el.sceneMobStage?.querySelector(`[data-mob-slot="${actor.slot}"] .actor-speech-bubble`);
+    if (node) node.classList.add('fading-out');
+  }, Math.max(400, duration - 400));
+
+  setTimeout(() => {
+    const cur = state.actorBubbles.get(key);
+    if (!cur || cur.createdAt !== bubble.createdAt) return;
+    state.actorBubbles.delete(key);
+    const node = el.sceneMobStage?.querySelector(`[data-mob-slot="${actor.slot}"] .actor-speech-bubble`);
+    if (node) node.remove();
+  }, duration + 40);
+}
+
+function handleIncomingSpeechLine(rawLine) {
+  if (!state.inGame || !rawLine) return;
+  const cleaned = rawLine.replace(/^(?:(?:[\[\(]?[\w\s/-]{0,16})?[>:]\s*)+/, '').trim();
+  if (!cleaned) return;
+
+  // 1. "<Sender> tells you '<message>'"
+  let m = cleaned.match(/^([A-Za-z][A-Za-z0-9 _'-]{0,28})\s+tells you\s+'(.*)'$/);
+  if (m) {
+    const sender = m[1].trim();
+    const text = m[2];
+    const roomActor = findRoomActorByName(sender);
+    const isRemote = !roomActor;
+    recordSessionMessage({
+      sender,
+      text,
+      kind: 'tell',
+      remote: isRemote,
+      isActorPlayer: roomActor ? !roomActor.isMob : true,
+    });
+    if (roomActor) {
+      triggerOverheadSpeechBubble(roomActor, { sender, text, kind: 'tell' });
+    } else {
+      showRemoteMessageToast({ sender, text, kind: 'tell' });
+    }
+    return;
+  }
+
+  // 2. "<Sender> says '<message>'" (same room player or NPC)
+  m = cleaned.match(/^([A-Za-z][A-Za-z0-9 _'-]{0,28})\s+says\s+'(.*)'$/);
+  if (m) {
+    const sender = m[1].trim();
+    const text = m[2];
+    if (/^you$/i.test(sender)) return;
+    const roomActor = findRoomActorByName(sender);
+    recordSessionMessage({
+      sender,
+      text,
+      kind: 'say',
+      remote: false,
+      isActorPlayer: roomActor ? !roomActor.isMob : true,
+    });
+    if (roomActor) {
+      triggerOverheadSpeechBubble(roomActor, { sender, text, kind: 'say' });
+    } else {
+      showRemoteMessageToast({ sender, text, kind: 'say' });
+    }
+    return;
+  }
+
+  // 3. "<Sender> shouts '<message>'"
+  m = cleaned.match(/^([A-Za-z][A-Za-z0-9 _'-]{0,28})\s+shouts\s+'(.*)'$/);
+  if (m) {
+    const sender = m[1].trim();
+    const text = m[2];
+    if (/^you$/i.test(sender)) return;
+    const roomActor = findRoomActorByName(sender);
+    recordSessionMessage({
+      sender,
+      text,
+      kind: 'shout',
+      remote: !roomActor,
+      isActorPlayer: !/^a voice$/i.test(sender),
+    });
+    if (roomActor) {
+      triggerOverheadSpeechBubble(roomActor, { sender, text, kind: 'say' });
+    } else {
+      showRemoteMessageToast({ sender, text, kind: 'shout' });
+    }
+  }
+}
+
+function maybeRecordOutgoingTell(commandText) {
+  if (!state.inGame || !commandText) return;
+  const trimmed = commandText.trim();
+  const explicit = trimmed.match(/^t(?:e(?:l(?:l)?)?)?\s+([A-Za-z][A-Za-z0-9_-]*)\s+(.+)$/i);
+  if (explicit) {
+    const targetName = explicit[1];
+    const msgText = explicit[2].trim();
+    const matchUser = (state.activeUsers || []).find(
+      (u) => !u.self && String(u.name || '').toLowerCase().startsWith(targetName.toLowerCase()),
+    );
+    if (matchUser && msgText) {
+      recordSessionMessage({
+        sender: state.lastGmcp?.vitals?.name || 'You',
+        recipient: matchUser.name,
+        text: msgText,
+        kind: 'tell_out',
+        remote: !findRoomActorByName(matchUser.name),
+        isActorPlayer: true,
+      });
+    }
+    return;
+  }
+
+  // Shorthand "<username> <message>" supported by AberMUD parse.c
+  const shortMatch = trimmed.match(/^([A-Za-z][A-Za-z0-9_-]*)\s+(.+)$/);
+  if (shortMatch) {
+    const firstWord = shortMatch[1].toLowerCase();
+    const msgText = shortMatch[2].trim();
+    const matchUser = (state.activeUsers || []).find(
+      (u) => !u.self && String(u.name || '').toLowerCase() === firstWord,
+    );
+    if (matchUser && msgText) {
+      recordSessionMessage({
+        sender: state.lastGmcp?.vitals?.name || 'You',
+        recipient: matchUser.name,
+        text: msgText,
+        kind: 'tell_out',
+        remote: !findRoomActorByName(matchUser.name),
+        isActorPlayer: true,
+      });
+    }
+  }
 }
 
 function maybeTriggerUsersPopup(commandText) {
@@ -902,7 +1280,11 @@ function renderMobStage(mobs, { roomId, score, oppSlot }) {
       ? stateLabels[visualState]
       : (visualState === 'peaceful' ? (playerStyle?.tag || 'Player') : stateLabels[visualState]);
 
+    const activeBubble = state.actorBubbles.get(String(m.name || '').trim().toLowerCase());
+    const bubbleMarkup = buildActorBubbleMarkup(activeBubble);
+
     actor.innerHTML = `
+      ${bubbleMarkup}
       ${dmgTaken > 0 ? `<div class="mob-dmg-pop">-${dmgTaken}</div>` : ''}
       <div class="mob-sprite-figure">
         <div class="mob-sprite-shadow"></div>
@@ -1630,6 +2012,8 @@ function processCleanLines(rawChunk) {
 
     state.recentLines.push(trimmed);
     if (state.recentLines.length > 16) state.recentLines.shift();
+
+    handleIncomingSpeechLine(trimmed);
 
     if (/^it is raining|^it has started to rain/i.test(trimmed)) setWeatherMode('rainy');
     else if (/^it is snowing|^it has started to snow/i.test(trimmed)) setWeatherMode('snowing');
@@ -2429,6 +2813,7 @@ function sendCommand(text, { recordHistory = true, skipExaminePopup = false } = 
   if (state.passwordMode) setPasswordMode(false);
   if (!skipExaminePopup) maybeTriggerExaminePopup(trimmed);
   maybeTriggerUsersPopup(trimmed);
+  maybeRecordOutgoingTell(trimmed);
   el.cmdInput.focus();
 }
 
@@ -2875,6 +3260,11 @@ if (el.sceneFrame) {
 }
 window.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape') {
+    if (el.messagesPopout && !el.messagesPopout.hidden) {
+      closeMessagesPopout();
+      el.cmdInput.focus();
+      return;
+    }
     if (el.usersPopout && !el.usersPopout.hidden) {
       closeUsersPopout();
       el.cmdInput.focus();
@@ -2920,11 +3310,40 @@ if (el.btnCloseUsersPopout) {
 if (el.usersPopout) {
   el.usersPopout.addEventListener('click', (ev) => ev.stopPropagation());
 }
+if (el.btnMessages) {
+  el.btnMessages.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (el.messagesPopout && !el.messagesPopout.hidden) {
+      closeMessagesPopout();
+    } else {
+      openMessagesPopout();
+    }
+  });
+}
+if (el.btnCloseMessagesPopout) {
+  el.btnCloseMessagesPopout.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    closeMessagesPopout();
+    el.cmdInput.focus();
+  });
+}
+if (el.btnClearMessages) {
+  el.btnClearMessages.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    state.messages = [];
+    renderMessagesBadge();
+    renderMessagesPopoutList();
+  });
+}
+if (el.messagesPopout) {
+  el.messagesPopout.addEventListener('click', (ev) => ev.stopPropagation());
+}
 
 el.entityPopover.addEventListener('click', (ev) => ev.stopPropagation());
 document.addEventListener('click', () => {
   hidePopover();
   closeUsersPopout();
+  closeMessagesPopout();
 });
 
 el.btnZoneMap.addEventListener('click', openZoneMap);
