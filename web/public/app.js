@@ -138,6 +138,7 @@ const el = {
   sceneStatusAura: document.getElementById('sceneStatusAura'),
   sceneFightingBox: document.getElementById('sceneFightingBox'),
   sceneFightingTarget: document.getElementById('sceneFightingTarget'),
+  sceneCombatSpells: document.getElementById('sceneCombatSpells'),
   sceneImgA: document.getElementById('sceneImgA'),
   sceneImgB: document.getElementById('sceneImgB'),
   scenePlaceholder: document.getElementById('scenePlaceholder'),
@@ -411,6 +412,7 @@ function handleGmcp(data) {
     inCombat: Boolean(data.vitals?.inCombat),
     opponent: data.vitals?.opponent || null,
   });
+  renderCombatSpellsBar();
   if (data.room?.weather) {
     setWeatherMode(data.room.weather);
   }
@@ -908,12 +910,188 @@ function updateSceneStatusAura({ peaceful, inCombat, opponent }) {
   } else {
     el.sceneFightingBox.hidden = true;
     el.sceneFightingTarget.textContent = '';
+    if (el.sceneCombatSpells) {
+      el.sceneCombatSpells.hidden = true;
+      el.sceneCombatSpells.innerHTML = '';
+    }
     if (peaceful === true) {
       el.sceneStatusAura.classList.add('status-peaceful');
     } else if (peaceful === false) {
       el.sceneStatusAura.classList.add('status-war');
     }
   }
+}
+
+/* ---------------- Combat Spells (Level + Inventory-Aware, per mud/magic.c) ---------------- */
+
+const POWERSTONE_IDS = new Set([111, 121, 163]);
+const SULPHUR_IDS = new Set([203, 399]);
+const LODESTONE_ID = 247;
+const WINTERGREEN_ID = 238;
+const POTION_ID = 80;
+
+function getAvailableCombatSpells(targetName, { isTargetMob = true } = {}) {
+  const vitals = state.lastGmcp?.vitals;
+  if (!vitals || !targetName) return { spells: [], blockedReason: null };
+  const lv = Number(vitals.level || 0);
+  const hp = Number(vitals.hp || 0);
+  const wiz = lv >= 12;
+  const inv = state.lastGmcp?.inventory || [];
+  const noMagic = !wiz && (state.currentRoom?.lflags || []).includes('NoMagic');
+
+  let powerstones = 0;
+  let hasSulphur = false;
+  let hasLodestone = false;
+  let hasWintergreen = false;
+  let hasPotion = false;
+
+  for (const item of inv) {
+    const id = Number(item.id);
+    if (POWERSTONE_IDS.has(id)) powerstones++;
+    if (SULPHUR_IDS.has(id)) hasSulphur = true;
+    if (id === LODESTONE_ID) hasLodestone = true;
+    if (id === WINTERGREEN_ID) hasWintergreen = true;
+    if (id === POTION_ID) hasPotion = true;
+  }
+
+  const spells = [];
+  if (!noMagic && lv >= 1) {
+    const tooWeak = !wiz && hp < 10;
+    const offPct = wiz ? 100 : Math.min(100, (5 + powerstones) * lv);
+    const hexPct = wiz ? 100 : Math.min(100, (4 + powerstones) * lv);
+    const psNote = powerstones > 0 && !wiz ? ` (+${powerstones * lv}% Powerstone)` : '';
+    const weakNote = tooWeak ? ' — Too weak (need HP ≥ 10)' : '';
+
+    spells.push(
+      {
+        label: '✨ Missile',
+        cmd: `missile ${targetName}`,
+        spell: true,
+        disabled: tooWeak,
+        title: `Cast Magic Missile (${offPct}% chance${psNote})${weakNote}`,
+      },
+      {
+        label: hasSulphur ? '🔥 Fireball ★' : '🔥 Fireball',
+        cmd: `fireball ${targetName}`,
+        spell: true,
+        empowered: hasSulphur,
+        disabled: tooWeak,
+        title: `Cast Fireball (${offPct}% chance${psNote})${hasSulphur ? ' • Boosted by Sulphur!' : ''}${weakNote}`,
+      },
+      {
+        label: hasLodestone ? '⚡ Shock ★' : '⚡ Shock',
+        cmd: `shock ${targetName}`,
+        spell: true,
+        empowered: hasLodestone,
+        disabled: tooWeak,
+        title: `Cast Shock (${offPct}% chance${psNote})${hasLodestone ? ' • Boosted by Lodestone!' : ''}${weakNote}`,
+      },
+      {
+        label: hasWintergreen ? '❄ Frost ★' : '❄ Frost',
+        cmd: `frost ${targetName}`,
+        spell: true,
+        empowered: hasWintergreen,
+        disabled: tooWeak,
+        title: `Cast Frost (${offPct}% chance${psNote})${hasWintergreen ? ' • Boosted by Wintergreen!' : ''}${weakNote}`,
+      },
+    );
+
+    if (!isTargetMob) {
+      spells.push(
+        {
+          label: '⛓ Cripple',
+          cmd: `cripple ${targetName}`,
+          spell: true,
+          disabled: tooWeak,
+          title: `Cast Cripple (${hexPct}% chance${psNote} — reflects if fumbled!)${weakNote}`,
+        },
+        {
+          label: '👁 Blind',
+          cmd: `blind ${targetName}`,
+          spell: true,
+          disabled: tooWeak,
+          title: `Cast Blind (${hexPct}% chance${psNote} — reflects if fumbled!)${weakNote}`,
+        },
+      );
+    }
+
+    if (wiz) {
+      spells.push(
+        {
+          label: '🌩 Zap',
+          cmd: `zap ${targetName}`,
+          spell: true,
+          danger: true,
+          title: 'Wizard Zap — annihilates target',
+        },
+        {
+          label: '💚 Heal',
+          cmd: `heal ${vitals.name || 'me'}`,
+          spell: true,
+          title: 'Wizard Heal — restore full HP',
+        },
+      );
+    }
+  }
+
+  if (hasPotion) {
+    spells.push({
+      label: '🧪 Potion',
+      cmd: 'eat potion',
+      spell: true,
+      empowered: true,
+      title: 'Drink Healing Potion — restores full HP',
+    });
+  }
+
+  return {
+    spells,
+    blockedReason: noMagic ? 'No Magic here' : null,
+  };
+}
+
+function renderCombatSpellsBar() {
+  if (!el.sceneCombatSpells) return;
+  const vitals = state.lastGmcp?.vitals;
+  if (!state.inGame || !vitals?.inCombat || !vitals.opponent) {
+    el.sceneCombatSpells.hidden = true;
+    el.sceneCombatSpells.innerHTML = '';
+    return;
+  }
+
+  const opp = vitals.opponent;
+  const oppActor = (state.lastGmcp?.mobs || []).find((m) => m.slot === opp.slot);
+  const isTargetMob = oppActor ? Boolean(oppActor.isMob) : true;
+  const target = mobTarget(opp.name);
+  const { spells, blockedReason } = getAvailableCombatSpells(target, { isTargetMob });
+
+  el.sceneCombatSpells.innerHTML = '';
+  if (!spells.length && !blockedReason) {
+    el.sceneCombatSpells.hidden = true;
+    return;
+  }
+
+  const label = document.createElement('span');
+  label.className = 'combat-spells-label';
+  label.textContent = blockedReason && !spells.length ? `✦ ${blockedReason}` : '✦ Spells';
+  el.sceneCombatSpells.appendChild(label);
+
+  for (const sp of spells) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn btn-mini' + (sp.danger ? ' btn-danger' : ' btn-spell') + (sp.empowered ? ' is-empowered' : '');
+    b.textContent = sp.label;
+    if (sp.title) b.title = sp.title;
+    if (sp.disabled) b.disabled = true;
+    b.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (b.disabled) return;
+      sendCommand(sp.cmd);
+    });
+    el.sceneCombatSpells.appendChild(b);
+  }
+
+  el.sceneCombatSpells.hidden = false;
 }
 
 function mobSlug(name) {
@@ -1303,17 +1481,26 @@ function renderMobStage(mobs, { roomId, score, oppSlot }) {
 
     actor.addEventListener('click', (ev) => {
       ev.stopPropagation();
-      showEntityPopover(actor, m.name, [
-        {
-          label: 'Examine',
-          onClick: () => {
-            showMobInspectCard(actor, m, { captureLive: true });
-            sendCommand(`examine ${target}`, { skipExaminePopup: true });
+      const inFightWithActor = Boolean(m.fighting || state.lastGmcp?.vitals?.opponent?.slot === m.slot);
+      const combatSpellData = inFightWithActor
+        ? getAvailableCombatSpells(target, { isTargetMob: Boolean(m.isMob) })
+        : { spells: [], blockedReason: null };
+      showEntityPopover(
+        actor,
+        m.name,
+        [
+          {
+            label: 'Examine',
+            onClick: () => {
+              showMobInspectCard(actor, m, { captureLive: true });
+              sendCommand(`examine ${target}`, { skipExaminePopup: true });
+            },
           },
-        },
-        { label: '⚔ Attack', cmd: `kill ${target}`, danger: true },
-        ...(m.isMob ? [] : [{ label: 'Tell', prefill: `tell ${target} ` }]),
-      ]);
+          { label: '⚔ Attack', cmd: `kill ${target}`, danger: true },
+          ...(m.isMob ? [] : [{ label: 'Tell', prefill: `tell ${target} ` }]),
+        ],
+        combatSpellData.spells,
+      );
     });
 
     el.sceneMobStage.appendChild(actor);
@@ -1475,6 +1662,10 @@ function showMobInspectCard(anchorEl, mob, { captureLive = false } = {}) {
   else pills.push(`<span class="inspect-pill">${mob.isMob ? 'Peaceful' : (playerStyle?.tag || 'Player')}</span>`);
 
   const target = mobTarget(mob.name);
+  const inFightWithActor = Boolean(mob.fighting || state.lastGmcp?.vitals?.opponent?.slot === mob.slot);
+  const combatSpells = inFightWithActor
+    ? getAvailableCombatSpells(target, { isTargetMob: Boolean(mob.isMob) }).spells
+    : [];
   const actions = [
     { label: '⚔ Attack', cmd: `kill ${target}`, danger: true },
     ...(mob.isMob ? [] : [{ label: 'Tell', prefill: `tell ${target} ` }]),
@@ -1490,6 +1681,7 @@ function showMobInspectCard(anchorEl, mob, { captureLive = false } = {}) {
     ${pills.length ? `<div class="inspect-pills">${pills.join('')}</div>` : ''}
     <div class="inspect-desc">${escapeXml(baseDesc)}</div>
     ${actions.length ? '<div class="popover-actions"></div>' : ''}
+    ${combatSpells.length ? '<div class="popover-spells-section"><div class="popover-spells-title">✦ Combat Spells</div><div class="popover-actions popover-spell-actions"></div></div>' : ''}
   `;
 
   pop.querySelector('.inspect-close')?.addEventListener('click', (ev) => {
@@ -1515,6 +1707,25 @@ function showMobInspectCard(anchorEl, mob, { captureLive = false } = {}) {
         }
       });
       row.appendChild(b);
+    }
+  }
+
+  const spellRow = pop.querySelector('.popover-spell-actions');
+  if (spellRow) {
+    for (const sp of combatSpells) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn btn-mini' + (sp.danger ? ' btn-danger' : ' btn-spell') + (sp.empowered ? ' is-empowered' : '');
+      b.textContent = sp.label;
+      if (sp.title) b.title = sp.title;
+      if (sp.disabled) b.disabled = true;
+      b.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (b.disabled) return;
+        hidePopover();
+        sendCommand(sp.cmd);
+      });
+      spellRow.appendChild(b);
     }
   }
 
@@ -1726,10 +1937,14 @@ function showObjectInspectCard(anchorEl, obj, actions, source = 'room', { captur
   positionPopoverFixed(anchorEl, pop);
 }
 
-function showEntityPopover(anchorBtn, title, actions) {
+function showEntityPopover(anchorBtn, title, actions, combatSpells = []) {
   const pop = el.entityPopover;
   pop.classList.remove('inspect-card');
-  pop.innerHTML = `<div class="popover-title">${escapeXml(title)}</div><div class="popover-actions"></div>`;
+  pop.innerHTML = `
+    <div class="popover-title">${escapeXml(title)}</div>
+    <div class="popover-actions"></div>
+    ${combatSpells.length ? '<div class="popover-spells-section"><div class="popover-spells-title">✦ Combat Spells</div><div class="popover-actions popover-spell-actions"></div></div>' : ''}
+  `;
   const row = pop.querySelector('.popover-actions');
   for (const act of actions) {
     const b = document.createElement('button');
@@ -1749,6 +1964,25 @@ function showEntityPopover(anchorBtn, title, actions) {
       }
     });
     row.appendChild(b);
+  }
+
+  const spellRow = pop.querySelector('.popover-spell-actions');
+  if (spellRow) {
+    for (const sp of combatSpells) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn btn-mini' + (sp.danger ? ' btn-danger' : ' btn-spell') + (sp.empowered ? ' is-empowered' : '');
+      b.textContent = sp.label;
+      if (sp.title) b.title = sp.title;
+      if (sp.disabled) b.disabled = true;
+      b.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (b.disabled) return;
+        hidePopover();
+        sendCommand(sp.cmd);
+      });
+      spellRow.appendChild(b);
+    }
   }
 
   positionPopoverFixed(anchorBtn, pop);

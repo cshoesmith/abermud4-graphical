@@ -1797,6 +1797,85 @@ body.login-mode .terminal-content {
   display: none;
 }
 
+/* On-Scene Combat Spell Dock */
+.scene-combat-spells {
+  position: absolute;
+  top: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  max-width: calc(100% - 32px);
+  padding: 5px 9px;
+  border-radius: 9px;
+  background: rgba(18, 13, 26, 0.88);
+  border: 1px solid rgba(176, 138, 255, 0.55);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.72), 0 0 14px rgba(138, 96, 232, 0.28);
+  backdrop-filter: blur(4px);
+  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+}
+
+.scene-combat-spells[hidden] {
+  display: none;
+}
+
+.combat-spells-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: #cfb4ff;
+  margin-right: 2px;
+}
+
+.btn-spell {
+  background: rgba(94, 58, 168, 0.34);
+  border-color: rgba(182, 146, 255, 0.65);
+  color: #efe4ff;
+}
+
+.btn-spell:hover:not(:disabled) {
+  background: rgba(128, 84, 218, 0.55);
+  border-color: #dec4ff;
+  color: #fff;
+}
+
+.btn-spell.is-empowered {
+  background: linear-gradient(180deg, rgba(140, 88, 32, 0.52), rgba(84, 46, 140, 0.48));
+  border-color: rgba(255, 214, 107, 0.88);
+  color: #fff1c2;
+  box-shadow: 0 0 8px rgba(255, 214, 107, 0.32);
+}
+
+.btn-spell.is-empowered:hover:not(:disabled) {
+  border-color: #ffe799;
+  box-shadow: 0 0 12px rgba(255, 214, 107, 0.55);
+}
+
+.btn-spell:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.popover-spells-section {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(182, 146, 255, 0.25);
+}
+
+.popover-spells-title {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #cfb4ff;
+  margin-bottom: 5px;
+}
+
 .fighting-icon {
   font-size: 14px;
 }
