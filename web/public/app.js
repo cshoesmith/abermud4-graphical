@@ -670,8 +670,8 @@ function showRemoteMessageToast({ sender, text, kind = 'tell' }) {
   if (!el.msgToastStack) return;
   const pStyle = getPlayerLevelStyle(lookupPlayerLevel(sender));
   const isShout = kind === 'shout';
-  const verb = isShout ? 'shouts' : 'says';
-  const badgeText = isShout ? '📢 Shout' : '💬 Remote Message';
+  const verb = isShout ? 'shouts' : 'tells you';
+  const badgeText = isShout ? '📢 Shout' : '💬 Remote Tell';
   const canReply = sender && !/^someone$|^a voice$/i.test(sender);
 
   const toast = document.createElement('div');
@@ -736,7 +736,6 @@ function buildActorBubbleMarkup(bubble) {
   const isTell = bubble.kind === 'tell';
   return `
     <div class="actor-speech-bubble${isTell ? ' is-tell' : ''}">
-      ${isTell ? '<span class="actor-speech-tag">tells you</span>' : ''}
       <span>${escapeXml(bubble.text)}</span>
     </div>
   `;
