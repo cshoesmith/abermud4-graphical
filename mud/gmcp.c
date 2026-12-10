@@ -212,8 +212,9 @@ void gmcp_send_state(void)
       first = 0;
       json_appendf(&p, end, "{\"slot\":%d,\"name\":", i);
       json_append_str(&p, end, pname(i));
-      json_appendf(&p, end, ",\"isMob\":%s,\"hp\":%d,\"fighting\":%s}",
+      json_appendf(&p, end, ",\"isMob\":%s,\"level\":%d,\"hp\":%d,\"fighting\":%s}",
                    i >= MAX_USERS ? "true" : "false",
+                   i < MAX_USERS ? plev(i) : 0,
                    pstr(i),
                    (pfighting(i) == mynum || opp == i) ? "true" : "false");
     }
@@ -254,9 +255,10 @@ void gmcp_send_state(void)
       first = 0;
       json_appendf(&p, end, "{\"name\":");
       json_append_str(&p, end, pname(i));
-      json_appendf(&p, end, ",\"self\":%s,\"invis\":%s",
+      json_appendf(&p, end, ",\"self\":%s,\"invis\":%s,\"level\":%d",
                    (i == mynum) ? "true" : "false",
-                   pvis(i) ? "true" : "false");
+                   pvis(i) ? "true" : "false",
+                   plev(i));
       if (is_wiz) {
         int uloc = ploc(i);
         char uzname[64];

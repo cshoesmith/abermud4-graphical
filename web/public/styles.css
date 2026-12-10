@@ -219,6 +219,31 @@ html, body {
   gap: 8px;
 }
 
+.users-popout-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.user-lvl-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.user-lvl-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
 .users-popout-loc {
   font-size: 11px;
   font-weight: 400;
@@ -647,7 +672,20 @@ html, body {
 
 .mob-sprite-actor.is-player.state-peaceful .mob-sprite-svg,
 .mob-sprite-actor.is-player.state-peaceful .mob-sprite-img {
-  filter: drop-shadow(0 0 8px rgba(96, 224, 176, 0.52)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.75));
+  filter: drop-shadow(0 0 9px var(--player-glow, rgba(96, 224, 176, 0.52))) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.75));
+}
+
+.mob-sprite-actor.is-player.state-peaceful .mob-plate {
+  border-color: var(--player-color, rgba(107, 230, 182, 0.65));
+}
+
+.mob-sprite-actor.is-player.state-peaceful .mob-state-tag {
+  color: var(--player-color, #6be6b6);
+}
+
+.inspect-art-stage .mob-sprite-svg {
+  max-width: 112px;
+  max-height: 116px;
 }
 
 .mob-sprite-actor.state-aggressive .mob-sprite-svg,

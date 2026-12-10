@@ -463,18 +463,22 @@ function renderUsersPopoutList() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'users-popout-item';
+    const pStyle = getPlayerLevelStyle(u.level);
+    const iconHtml = pStyle.isWizard
+      ? `<span class="user-lvl-badge" style="color:${pStyle.stroke};text-shadow:0 0 6px ${pStyle.glow}" aria-hidden="true">✦</span>`
+      : `<span class="user-lvl-dot" style="background:${pStyle.stroke};box-shadow:0 0 6px ${pStyle.glow}" aria-hidden="true"></span>`;
     if (wiz && (u.room || u.roomKey)) {
       const roomTitle = u.room || 'Unknown';
       const roomKey = u.roomKey ? String(u.roomKey).toUpperCase() : '';
       btn.innerHTML = `
         <span class="users-popout-row">
-          <span>${escapeXml(u.name)}</span>
+          <span class="users-popout-name">${iconHtml}<span>${escapeXml(u.name)}</span></span>
           ${roomKey ? `<span class="users-popout-key">${escapeXml(roomKey)}</span>` : ''}
         </span>
         <span class="users-popout-loc">${escapeXml(roomTitle)}</span>
       `;
     } else {
-      btn.textContent = u.name;
+      btn.innerHTML = `<span class="users-popout-name">${iconHtml}<span>${escapeXml(u.name)}</span></span>`;
     }
     btn.title = u.self ? `${u.name} (you)` : `Click to send a tell to ${u.name}`;
     btn.addEventListener('click', (ev) => {
@@ -566,17 +570,154 @@ function resolveMobImageUrl(name, visualState) {
   return art.peaceful || null;
 }
 
-function buildOutlineSpriteSvg(visualState, isMob) {
+function getPlayerLevelStyle(level) {
+  const lv = Number(level || 0);
+  if (lv >= 68000) {
+    return {
+      stroke: '#fff2b2',
+      fill: 'rgba(74, 54, 14, 0.66)',
+      glow: 'rgba(255, 232, 130, 0.78)',
+      accent: '#ffcf4d',
+      tag: 'God',
+      isWizard: true,
+      isArch: true,
+      isGod: true,
+    };
+  }
+  if (lv >= 10000) {
+    return {
+      stroke: '#74f2ff',
+      fill: 'rgba(14, 46, 58, 0.64)',
+      glow: 'rgba(116, 242, 255, 0.72)',
+      accent: '#ffd66b',
+      tag: 'Arch-Wiz',
+      isWizard: true,
+      isArch: true,
+      isGod: false,
+    };
+  }
+  if (lv >= 12) {
+    return {
+      stroke: '#ffd66b',
+      fill: 'rgba(60, 40, 12, 0.62)',
+      glow: 'rgba(255, 214, 107, 0.68)',
+      accent: '#ffeaa8',
+      tag: 'Wizard',
+      isWizard: true,
+      isArch: false,
+      isGod: false,
+    };
+  }
+  if (lv >= 10) {
+    return { stroke: '#ff7aa8', fill: 'rgba(62, 18, 36, 0.56)', glow: 'rgba(255, 122, 168, 0.58)', accent: '#ffc2d8', tag: 'Player', isWizard: false };
+  }
+  if (lv >= 8) {
+    return { stroke: '#c67dff', fill: 'rgba(46, 20, 66, 0.56)', glow: 'rgba(198, 125, 255, 0.58)', accent: '#e7c6ff', tag: 'Player', isWizard: false };
+  }
+  if (lv >= 6) {
+    return { stroke: '#8d92ff', fill: 'rgba(26, 28, 66, 0.56)', glow: 'rgba(141, 146, 255, 0.56)', accent: '#c9ccff', tag: 'Player', isWizard: false };
+  }
+  if (lv >= 4) {
+    return { stroke: '#64b5ff', fill: 'rgba(16, 36, 62, 0.56)', glow: 'rgba(100, 181, 255, 0.56)', accent: '#b8deff', tag: 'Player', isWizard: false };
+  }
+  if (lv >= 2) {
+    return { stroke: '#6be6b6', fill: 'rgba(14, 44, 34, 0.56)', glow: 'rgba(107, 230, 182, 0.56)', accent: '#b7f7de', tag: 'Player', isWizard: false };
+  }
+  return { stroke: '#b8c7d9', fill: 'rgba(34, 42, 54, 0.56)', glow: 'rgba(184, 199, 217, 0.50)', accent: '#e0eaf5', tag: 'Player', isWizard: false };
+}
+
+function buildWizardSpriteSvg(visualState, style) {
   const stroke =
     visualState === 'aggressive' ? '#ff6b5e'
     : visualState === 'injured' ? '#ffa246'
     : visualState === 'dead' ? '#c96b6b'
-    : (isMob ? '#ecd39c' : '#6be6b6');
+    : style.stroke;
+  const fill =
+    visualState === 'aggressive' ? 'rgba(92, 16, 16, 0.58)'
+    : visualState === 'injured' ? 'rgba(84, 34, 12, 0.58)'
+    : visualState === 'dead' ? 'rgba(32, 20, 22, 0.60)'
+    : style.fill;
+  const orb = visualState === 'dead' ? '#7a4a4a' : (visualState === 'aggressive' ? '#ffdf7e' : style.accent);
+  const halo = (visualState === 'peaceful' && style.isArch)
+    ? `<circle cx="56" cy="36" r="22" fill="none" stroke="${style.accent}" stroke-width="${style.isGod ? 2 : 1.4}" stroke-dasharray="${style.isGod ? '' : '4 4'}" opacity="0.72" />`
+    : '';
+
+  if (visualState === 'dead') {
+    return `
+      <svg class="mob-sprite-svg" viewBox="0 0 140 90" width="134" height="86" aria-hidden="true">
+        <path d="M22 68 Q46 52 82 56 L118 68 Q98 78 62 78 Q34 78 22 68 Z"
+              fill="${fill}" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round" />
+        <circle cx="38" cy="58" r="9.5" fill="${fill}" stroke="${stroke}" stroke-width="2.2" />
+        <path d="M12 62 L28 46 L34 64 Z" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="round" />
+        <path d="M8 64 Q22 60 36 66" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
+        <path d="M62 74 L120 40" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" />
+        <circle cx="122" cy="39" r="4.5" fill="${orb}" stroke="${stroke}" stroke-width="1.5" opacity="0.75" />
+      </svg>`;
+  }
+
+  if (visualState === 'injured') {
+    return `
+      <svg class="mob-sprite-svg" viewBox="0 0 124 146" width="118" height="138" aria-hidden="true">
+        <path d="M40 34 L56 10 L70 36 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round" />
+        <path d="M31 36 Q55 30 78 39" fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" />
+        <circle cx="55" cy="46" r="10.5" fill="${fill}" stroke="${stroke}" stroke-width="2.2" />
+        <path d="M34 64 Q54 54 74 64 L82 132 L30 132 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" />
+        <path d="M74 68 L94 78 L88 134" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" />
+        <circle cx="95" cy="64" r="6" fill="${orb}" stroke="${stroke}" stroke-width="1.6" />
+        <path d="M22 58 L28 50 M24 68 L32 64" stroke="#ff6b5e" stroke-width="2" stroke-linecap="round" />
+      </svg>`;
+  }
+
+  if (visualState === 'aggressive') {
+    return `
+      <svg class="mob-sprite-svg" viewBox="0 0 128 146" width="122" height="138" aria-hidden="true">
+        <path d="M36 32 L52 6 L68 32 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round" />
+        <path d="M27 33 Q52 27 76 34" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" />
+        <circle cx="52" cy="43" r="10.5" fill="${fill}" stroke="${stroke}" stroke-width="2.3" />
+        <path d="M48 42 L51 43 M56 42 L53 43" stroke="#fff0c4" stroke-width="1.9" stroke-linecap="round" />
+        <path d="M30 58 Q52 48 74 58 L84 132 L24 132 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round" />
+        <path d="M70 64 L96 48 L102 128" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" />
+        <circle cx="98" cy="36" r="7.5" fill="${orb}" stroke="${stroke}" stroke-width="1.8" />
+        <path d="M105 32 L117 22 L112 31 L123 27" fill="none" stroke="#ffe57f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M104 42 L118 46 L111 51 L122 56" fill="none" stroke="#ff9d5c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>`;
+  }
+
+  return `
+    <svg class="mob-sprite-svg" viewBox="0 0 126 148" width="120" height="140" aria-hidden="true">
+      ${halo}
+      <path d="M38 34 L56 6 L74 34 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round" />
+      <path d="M44 26 Q56 29 68 26" fill="none" stroke="${orb}" stroke-width="1.8" stroke-linecap="round" />
+      <path d="M28 35 Q56 29 84 35" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" />
+      <circle cx="56" cy="45" r="10.5" fill="${fill}" stroke="${stroke}" stroke-width="2.2" />
+      <path d="M51 44 L53 44 M59 44 L61 44" stroke="${orb}" stroke-width="2" stroke-linecap="round" />
+      <path d="M48 52 L56 66 L64 52" fill="${fill}" stroke="${stroke}" stroke-width="1.9" stroke-linejoin="round" />
+      <path d="M34 58 Q56 50 78 58 L88 134 Q56 140 24 134 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round" />
+      <path d="M56 66 L56 134" fill="none" stroke="${stroke}" stroke-width="1.4" opacity="0.65" />
+      <path d="M36 62 L24 94 L33 98 M76 62 L90 80" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" />
+      <path d="M96 36 L92 135" fill="none" stroke="${stroke}" stroke-width="2.8" stroke-linecap="round" />
+      <circle cx="96" cy="29" r="7" fill="${orb}" stroke="${stroke}" stroke-width="1.8" />
+      <circle cx="96" cy="29" r="11" fill="none" stroke="${orb}" stroke-width="1.1" stroke-dasharray="2 3" opacity="0.8" />
+      <path d="M20 46 L24 46 M22 44 L22 48 M108 18 L112 18 M110 16 L110 20" stroke="${orb}" stroke-width="1.6" stroke-linecap="round" opacity="0.85" />
+    </svg>`;
+}
+
+function buildOutlineSpriteSvg(visualState, isMob, level = 0) {
+  const playerStyle = !isMob ? getPlayerLevelStyle(level) : null;
+  if (playerStyle && playerStyle.isWizard) {
+    return buildWizardSpriteSvg(visualState, playerStyle);
+  }
+
+  const stroke =
+    visualState === 'aggressive' ? '#ff6b5e'
+    : visualState === 'injured' ? '#ffa246'
+    : visualState === 'dead' ? '#c96b6b'
+    : (isMob ? '#ecd39c' : playerStyle.stroke);
   const fill =
     visualState === 'aggressive' ? 'rgba(92, 16, 16, 0.56)'
     : visualState === 'injured' ? 'rgba(84, 34, 12, 0.56)'
     : visualState === 'dead' ? 'rgba(32, 20, 22, 0.58)'
-    : (isMob ? 'rgba(26, 20, 14, 0.54)' : 'rgba(14, 38, 32, 0.54)');
+    : (isMob ? 'rgba(26, 20, 14, 0.54)' : playerStyle.fill);
 
   if (visualState === 'dead') {
     return `
@@ -652,6 +793,7 @@ function renderMobStage(mobs, { roomId, score, oppSlot }) {
             slot,
             name: prev.name,
             isMob: prev.isMob,
+            level: prev.level || 0,
             maxHp: prev.maxHp,
             roomId,
             expiresAt: now + 5500,
@@ -699,6 +841,7 @@ function renderMobStage(mobs, { roomId, score, oppSlot }) {
       slot: m.slot,
       name: m.name,
       isMob: m.isMob,
+      level: m.level || 0,
       hp: m.hp,
       maxHp,
       fighting: Boolean(m.fighting),
@@ -743,12 +886,21 @@ function renderMobStage(mobs, { roomId, score, oppSlot }) {
     const actor = document.createElement('button');
     actor.type = 'button';
     actor.dataset.mobSlot = String(m.slot);
-    actor.className = `mob-sprite-actor state-${visualState}` + (imgUrl ? ' has-art' : '') + (m.isMob ? '' : ' is-player') + (dmgTaken > 0 ? ' hit-flash' : '');
+    const playerStyle = !m.isMob ? getPlayerLevelStyle(m.level) : null;
+    actor.className = `mob-sprite-actor state-${visualState}` + (imgUrl ? ' has-art' : '') + (m.isMob ? '' : ' is-player') + (playerStyle?.isWizard ? ' is-wizard-player' : '') + (dmgTaken > 0 ? ' hit-flash' : '');
+    if (playerStyle) {
+      actor.style.setProperty('--player-color', playerStyle.stroke);
+      actor.style.setProperty('--player-glow', playerStyle.glow);
+    }
     actor.title = `${m.name} — ${stateLabels[visualState]} (HP ${m.hp}/${maxHp}) • Click for actions`;
 
     const spriteMarkup = imgUrl
       ? `<img class="mob-sprite-img" src="${escapeXml(imgUrl)}" alt="${escapeXml(m.name)}" />`
-      : buildOutlineSpriteSvg(visualState, m.isMob);
+      : buildOutlineSpriteSvg(visualState, m.isMob, m.level);
+
+    const plateTag = m.isMob
+      ? stateLabels[visualState]
+      : (visualState === 'peaceful' ? (playerStyle?.tag || 'Player') : stateLabels[visualState]);
 
     actor.innerHTML = `
       ${dmgTaken > 0 ? `<div class="mob-dmg-pop">-${dmgTaken}</div>` : ''}
@@ -759,7 +911,7 @@ function renderMobStage(mobs, { roomId, score, oppSlot }) {
       <div class="mob-plate">
         <div class="mob-plate-head">
           <span>${escapeXml(m.name)}</span>
-          <span class="mob-state-tag">${m.isMob ? stateLabels[visualState] : (visualState === 'peaceful' ? 'Player' : stateLabels[visualState])}</span>
+          <span class="mob-state-tag">${plateTag}</span>
         </div>
         <div class="mob-hp-track">
           <div class="mob-hp-fill ${hpCls}" style="width: ${pct}%"></div>
@@ -794,7 +946,7 @@ function renderMobStage(mobs, { roomId, score, oppSlot }) {
 
     const spriteMarkup = imgUrl
       ? `<img class="mob-sprite-img" src="${escapeXml(imgUrl)}" alt="${escapeXml(fallen.name)} defeated" />`
-      : buildOutlineSpriteSvg('dead', fallen.isMob);
+      : buildOutlineSpriteSvg('dead', fallen.isMob, fallen.level);
 
     actor.innerHTML = `
       <div class="mob-sprite-figure">
@@ -928,12 +1080,18 @@ function showMobInspectCard(anchorEl, mob, { captureLive = false } = {}) {
     ? (mob.hp / Math.max(1, maxHp) <= 0.4 ? 'injured' : 'aggressive')
     : 'peaceful';
   const spriteUrl = resolveMobImageUrl(mob.name, pose);
+  const playerStyle = !mob.isMob ? getPlayerLevelStyle(mob.level) : null;
+  const stageMarkup = spriteUrl
+    ? `<div class="inspect-art-stage"><img class="inspect-art-img" src="${escapeXml(spriteUrl)}" alt="${escapeXml(mob.name)}" /></div>`
+    : (!mob.isMob
+      ? `<div class="inspect-art-stage">${buildOutlineSpriteSvg(pose, false, mob.level)}</div>`
+      : '');
   const baseDesc = (def?.examine || def?.description || `${mob.name} stands here.`).replace(/\s+/g, ' ').trim();
 
   const pills = [];
   if (typeof mob.hp === 'number') pills.push(`<span class="inspect-pill">♥ HP ${mob.hp} / ${maxHp}</span>`);
   if (mob.fighting) pills.push(`<span class="inspect-pill accent">⚔ Fighting</span>`);
-  else pills.push(`<span class="inspect-pill">${mob.isMob ? 'Peaceful' : 'Player'}</span>`);
+  else pills.push(`<span class="inspect-pill">${mob.isMob ? 'Peaceful' : (playerStyle?.tag || 'Player')}</span>`);
 
   const target = mobTarget(mob.name);
   const actions = [
@@ -947,7 +1105,7 @@ function showMobInspectCard(anchorEl, mob, { captureLive = false } = {}) {
       <div class="popover-title">${escapeXml(mob.name)}</div>
       <button type="button" class="inspect-close" aria-label="Close">✕</button>
     </div>
-    ${spriteUrl ? `<div class="inspect-art-stage"><img class="inspect-art-img" src="${escapeXml(spriteUrl)}" alt="${escapeXml(mob.name)}" /></div>` : ''}
+    ${stageMarkup}
     ${pills.length ? `<div class="inspect-pills">${pills.join('')}</div>` : ''}
     <div class="inspect-desc">${escapeXml(baseDesc)}</div>
     ${actions.length ? '<div class="popover-actions"></div>' : ''}
