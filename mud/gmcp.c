@@ -240,6 +240,22 @@ void gmcp_send_state(void)
                  otstbit(i, ofl(Weapon)) ? (obyte(i, 0) + 8) : 0,
                  otstbit(i, ofl(Armour)) ? obyte(i, 1) : 0);
   }
+  json_appendf(&p, end, "]");
+
+  /* Active Visible Users (respects seeplayer() invisibility rules) */
+  json_appendf(&p, end, ",\"users\":[");
+  first = 1;
+  for (i = 0; i < MAX_USERS; i++) {
+    if (EMPTY(pname(i)) || !seeplayer(i))
+      continue;
+    if (!first) json_appendf(&p, end, ",");
+    first = 0;
+    json_appendf(&p, end, "{\"name\":");
+    json_append_str(&p, end, pname(i));
+    json_appendf(&p, end, ",\"self\":%s,\"invis\":%s}",
+                 (i == mynum) ? "true" : "false",
+                 pvis(i) ? "true" : "false");
+  }
   json_appendf(&p, end, "]}");
 
   if (strcmp(gmcp_buf, gmcp_last) == 0)

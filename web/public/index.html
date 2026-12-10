@@ -18,8 +18,23 @@
         </div>
       </div>
 
-      <div class="topbar-stats" id="worldStats">
-        <span class="stat-pill">Loading world…</span>
+      <div class="topbar-stats-group">
+        <div class="topbar-stats" id="worldStats">
+          <span class="stat-pill">Loading world…</span>
+        </div>
+        <div class="active-users-wrap" id="activeUsersWrap">
+          <button type="button" class="stat-pill active-users-pill" id="btnActiveUsers" aria-expanded="false" aria-haspopup="true" title="Click to view active players online">
+            <span class="users-dot" aria-hidden="true"></span>
+            <strong id="activeUsersCount">—</strong> Active Users
+          </button>
+          <div class="users-popout" id="usersPopout" role="dialog" aria-label="Active Users" hidden>
+            <div class="users-popout-head">
+              <span id="usersPopoutTitle">Active Users</span>
+              <button type="button" class="inspect-close" id="btnCloseUsersPopout" aria-label="Close">✕</button>
+            </div>
+            <ul class="users-popout-list" id="usersPopoutList"></ul>
+          </div>
+        </div>
       </div>
 
       <div class="topbar-actions">

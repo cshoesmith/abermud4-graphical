@@ -79,6 +79,13 @@ html, body {
   font-family: system-ui, -apple-system, Segoe UI, sans-serif;
 }
 
+.topbar-stats-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .topbar-stats {
   display: flex;
   flex-wrap: wrap;
@@ -97,6 +104,110 @@ html, body {
 
 .stat-pill strong {
   color: var(--gold);
+}
+
+.active-users-wrap {
+  position: relative;
+  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+}
+
+.active-users-pill {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.active-users-pill:hover,
+.active-users-pill[aria-expanded="true"] {
+  border-color: var(--gold);
+  background: rgba(228, 184, 94, 0.14);
+  color: var(--parchment);
+}
+
+.users-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6d655a;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.active-users-pill.has-users .users-dot {
+  background: #4cd98b;
+  box-shadow: 0 0 6px rgba(76, 217, 139, 0.7);
+}
+
+.users-popout {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 80;
+  min-width: 200px;
+  max-width: 260px;
+  background: linear-gradient(180deg, rgba(28, 22, 15, 0.98), rgba(14, 11, 8, 0.98));
+  border: 1px solid rgba(240, 200, 110, 0.8);
+  border-radius: 10px;
+  padding: 9px 11px 10px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
+}
+
+.users-popout[hidden] {
+  display: none;
+}
+
+.users-popout-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(228, 184, 94, 0.22);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.users-popout-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.users-popout-item {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--parchment);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.users-popout-item:hover {
+  background: rgba(228, 184, 94, 0.14);
+  border-color: rgba(228, 184, 94, 0.4);
+  color: var(--gold-bright);
+}
+
+.users-popout-empty {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 4px 2px;
 }
 
 .topbar-actions {

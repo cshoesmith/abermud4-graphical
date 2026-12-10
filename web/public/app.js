@@ -40,6 +40,8 @@ const state = {
   objectsById: new Map(),
   objectArt: { files: {}, byId: {}, byName: {} },
   examineCapture: null, // { active, buffer, startedAt, baseDesc }
+  activeUsers: [], // [{ name, self, invis }]
+  usersPopoutFilter: '',
   mobTracker: new Map(), // slot -> { slot, name, isMob, hp, maxHp, fighting, roomId }
   fallenMobs: new Map(), // slot -> { slot, name, isMob, maxHp, roomId, expiresAt, fading }
   lastRoomId: null,
@@ -74,6 +76,13 @@ const state = {
 
 const el = {
   worldStats: document.getElementById('worldStats'),
+  activeUsersWrap: document.getElementById('activeUsersWrap'),
+  btnActiveUsers: document.getElementById('btnActiveUsers'),
+  activeUsersCount: document.getElementById('activeUsersCount'),
+  usersPopout: document.getElementById('usersPopout'),
+  usersPopoutTitle: document.getElementById('usersPopoutTitle'),
+  btnCloseUsersPopout: document.getElementById('btnCloseUsersPopout'),
+  usersPopoutList: document.getElementById('usersPopoutList'),
   connBadge: document.getElementById('connBadge'),
   connText: document.getElementById('connText'),
   btnReconnect: document.getElementById('btnReconnect'),
@@ -274,6 +283,9 @@ function setInGameMode(active) {
     state.lastRoomId = null;
     state.lastScore = null;
     state.lastOppSlot = null;
+    state.activeUsers = [];
+    renderActiveUsers();
+    closeUsersPopout();
     hidePopover();
     el.vitalsBar.classList.remove('in-combat');
     el.combatBanner.hidden = true;
@@ -397,6 +409,94 @@ function handleGmcp(data) {
 
   // 5. Inventory & Equipped Gear tab
   renderInventory(data.inventory || []);
+
+  // 6. Active Online Players (Header Stat + Popout)
+  if (Array.isArray(data.users)) {
+    state.activeUsers = data.users;
+    renderActiveUsers();
+  }
+}
+
+function renderActiveUsers() {
+  const users = state.activeUsers || [];
+  if (el.activeUsersCount) {
+    el.activeUsersCount.textContent = state.inGame ? String(users.length) : '—';
+  }
+  if (el.btnActiveUsers) {
+    el.btnActiveUsers.classList.toggle('has-users', state.inGame && users.length > 0);
+  }
+  if (el.usersPopout && !el.usersPopout.hidden) {
+    renderUsersPopoutList();
+  }
+}
+
+function renderUsersPopoutList() {
+  if (!el.usersPopoutList) return;
+  const filter = (state.usersPopoutFilter || '').trim().toLowerCase();
+  const allUsers = state.activeUsers || [];
+  const filtered = filter
+    ? allUsers.filter((u) => String(u.name || '').toLowerCase().includes(filter))
+    : allUsers;
+
+  if (el.usersPopoutTitle) {
+    el.usersPopoutTitle.textContent = filter
+      ? `Users matching "${state.usersPopoutFilter.trim()}"`
+      : `Active Users (${allUsers.length})`;
+  }
+
+  el.usersPopoutList.innerHTML = '';
+  if (!state.inGame) {
+    el.usersPopoutList.innerHTML = '<li class="users-popout-empty">Log in to see active players.</li>';
+    return;
+  }
+  if (!filtered.length) {
+    el.usersPopoutList.innerHTML = filter
+      ? '<li class="users-popout-empty">No matching player online.</li>'
+      : '<li class="users-popout-empty">No active players found.</li>';
+    return;
+  }
+
+  for (const u of filtered) {
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'users-popout-item';
+    btn.textContent = u.name;
+    btn.title = u.self ? `${u.name} (you)` : `Click to send a tell to ${u.name}`;
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      closeUsersPopout();
+      if (!u.self && el.cmdInput) {
+        el.cmdInput.value = `tell ${u.name} `;
+        el.cmdInput.focus();
+      }
+    });
+    li.appendChild(btn);
+    el.usersPopoutList.appendChild(li);
+  }
+}
+
+function openUsersPopout(filter = '') {
+  if (!el.usersPopout) return;
+  state.usersPopoutFilter = filter;
+  renderUsersPopoutList();
+  el.usersPopout.hidden = false;
+  if (el.btnActiveUsers) el.btnActiveUsers.setAttribute('aria-expanded', 'true');
+}
+
+function closeUsersPopout() {
+  if (!el.usersPopout) return;
+  el.usersPopout.hidden = true;
+  state.usersPopoutFilter = '';
+  if (el.btnActiveUsers) el.btnActiveUsers.setAttribute('aria-expanded', 'false');
+}
+
+function maybeTriggerUsersPopup(commandText) {
+  if (!state.inGame || !commandText) return;
+  const trimmed = commandText.trim();
+  const m = trimmed.match(/^users(?:\s+(.+))?$/i);
+  if (!m) return;
+  openUsersPopout((m[1] || '').trim());
 }
 
 function updateSceneStatusAura({ peaceful, inCombat, opponent }) {
@@ -2156,6 +2256,7 @@ function sendCommand(text, { recordHistory = true, skipExaminePopup = false } = 
   state.ws.send(JSON.stringify({ type: 'command', text }));
   if (state.passwordMode) setPasswordMode(false);
   if (!skipExaminePopup) maybeTriggerExaminePopup(trimmed);
+  maybeTriggerUsersPopup(trimmed);
   el.cmdInput.focus();
 }
 
@@ -2602,6 +2703,11 @@ if (el.sceneFrame) {
 }
 window.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape') {
+    if (el.usersPopout && !el.usersPopout.hidden) {
+      closeUsersPopout();
+      el.cmdInput.focus();
+      return;
+    }
     if (!el.zoneMapModal.hidden) {
       el.zoneMapModal.hidden = true;
       el.cmdInput.focus();
@@ -2622,8 +2728,32 @@ window.addEventListener('keydown', (ev) => {
   }
 });
 
+if (el.btnActiveUsers) {
+  el.btnActiveUsers.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (el.usersPopout && !el.usersPopout.hidden && !state.usersPopoutFilter) {
+      closeUsersPopout();
+    } else {
+      openUsersPopout('');
+    }
+  });
+}
+if (el.btnCloseUsersPopout) {
+  el.btnCloseUsersPopout.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    closeUsersPopout();
+    el.cmdInput.focus();
+  });
+}
+if (el.usersPopout) {
+  el.usersPopout.addEventListener('click', (ev) => ev.stopPropagation());
+}
+
 el.entityPopover.addEventListener('click', (ev) => ev.stopPropagation());
-document.addEventListener('click', () => hidePopover());
+document.addEventListener('click', () => {
+  hidePopover();
+  closeUsersPopout();
+});
 
 el.btnZoneMap.addEventListener('click', openZoneMap);
 el.btnCloseZoneMap.addEventListener('click', () => { el.zoneMapModal.hidden = true; });
