@@ -6,12 +6,14 @@
 
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "kernel.h"
 #include "macros.h"
 #include "oflags.h"
 #include "pflags.h"
 #include "objects.h"
+#include "mobiles.h"
 #include "support.h"
 #include "objsys.h"
 #include "blood.h"
@@ -210,13 +212,29 @@ void gmcp_send_state(void)
         continue;
       if (!first) json_appendf(&p, end, ",");
       first = 0;
-      json_appendf(&p, end, "{\"slot\":%d,\"name\":", i);
-      json_append_str(&p, end, pname(i));
-      json_appendf(&p, end, ",\"isMob\":%s,\"level\":%d,\"hp\":%d,\"fighting\":%s}",
-                   i >= MAX_USERS ? "true" : "false",
-                   i < MAX_USERS ? plev(i) : 0,
-                   pstr(i),
-                   (pfighting(i) == mynum || opp == i) ? "true" : "false");
+      {
+        int aggro = 0;
+        if (i >= MAX_USERS && !ptstflg(i, pfl(Possessed)) && !testpeace()) {
+          int mlev = plev(i);
+          int is_passive = (mlev >= -199 && mlev < -1);
+          int pct = abs(mlev % 100);
+          if (!is_passive && pct > 0) {
+            aggro = 1;
+            if (mlev >= -999 && mlev <= -900 && iscarrby(OBJ_CROSS, mynum))
+              aggro = 0;
+            if (i == MOB_YETI && ohany((1 << 13)) && pfighting(i) == -1)
+              aggro = 0;
+          }
+        }
+        json_appendf(&p, end, "{\"slot\":%d,\"name\":", i);
+        json_append_str(&p, end, pname(i));
+        json_appendf(&p, end, ",\"isMob\":%s,\"level\":%d,\"hp\":%d,\"fighting\":%s,\"aggressive\":%s}",
+                     i >= MAX_USERS ? "true" : "false",
+                     i < MAX_USERS ? plev(i) : 0,
+                     pstr(i),
+                     (pfighting(i) == mynum || opp == i) ? "true" : "false",
+                     aggro ? "true" : "false");
+      }
     }
   }
   json_appendf(&p, end, "]");

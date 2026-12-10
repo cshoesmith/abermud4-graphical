@@ -402,13 +402,15 @@ function handleGmcp(data) {
     }
   }
 
-  // 3. Peaceful / War / Fighting graphics aura layer & live Weather FX
+  // 3. Peaceful (blue) / Aggressive-Mob (narrow red) / Fighting (heavy red) edge aura & live Weather FX
   const roomPeaceful =
     typeof data.room?.peaceful === 'boolean'
       ? data.room.peaceful
       : Boolean((state.currentRoom?.lflags || []).includes('Peaceful'));
+  const hasAggressiveMob = (data.mobs || []).some((m) => m.isMob && Boolean(m.aggressive));
   updateSceneStatusAura({
     peaceful: roomPeaceful,
+    hasAggressiveMob,
     inCombat: Boolean(data.vitals?.inCombat),
     opponent: data.vitals?.opponent || null,
   });
@@ -896,7 +898,7 @@ function maybeTriggerUsersPopup(commandText) {
   openUsersPopout((m[1] || '').trim());
 }
 
-function updateSceneStatusAura({ peaceful, inCombat, opponent }) {
+function updateSceneStatusAura({ peaceful, hasAggressiveMob = false, inCombat, opponent }) {
   if (!el.sceneStatusAura) return;
   el.sceneStatusAura.classList.remove('status-peaceful', 'status-war', 'status-fighting');
   el.sceneFrame.classList.toggle('is-fighting', Boolean(inCombat));
@@ -916,7 +918,7 @@ function updateSceneStatusAura({ peaceful, inCombat, opponent }) {
     }
     if (peaceful === true) {
       el.sceneStatusAura.classList.add('status-peaceful');
-    } else if (peaceful === false) {
+    } else if (hasAggressiveMob) {
       el.sceneStatusAura.classList.add('status-war');
     }
   }
