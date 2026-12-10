@@ -244,17 +244,32 @@ void gmcp_send_state(void)
 
   /* Active Visible Users (respects seeplayer() invisibility rules) */
   json_appendf(&p, end, ",\"users\":[");
-  first = 1;
-  for (i = 0; i < MAX_USERS; i++) {
-    if (EMPTY(pname(i)) || !seeplayer(i))
-      continue;
-    if (!first) json_appendf(&p, end, ",");
-    first = 0;
-    json_appendf(&p, end, "{\"name\":");
-    json_append_str(&p, end, pname(i));
-    json_appendf(&p, end, ",\"self\":%s,\"invis\":%s}",
-                 (i == mynum) ? "true" : "false",
-                 pvis(i) ? "true" : "false");
+  {
+    int is_wiz = (plev(mynum) >= LVL_WIZARD) ? 1 : 0;
+    first = 1;
+    for (i = 0; i < MAX_USERS; i++) {
+      if (EMPTY(pname(i)) || !seeplayer(i))
+        continue;
+      if (!first) json_appendf(&p, end, ",");
+      first = 0;
+      json_appendf(&p, end, "{\"name\":");
+      json_append_str(&p, end, pname(i));
+      json_appendf(&p, end, ",\"self\":%s,\"invis\":%s",
+                   (i == mynum) ? "true" : "false",
+                   pvis(i) ? "true" : "false");
+      if (is_wiz) {
+        int uloc = ploc(i);
+        char uzname[64];
+        char urkey[80];
+        int uzidx = findzone(uloc, uzname);
+        snprintf(urkey, sizeof(urkey), "%s%d", uzname, uzidx);
+        json_appendf(&p, end, ",\"room\":");
+        json_append_str(&p, end, exists(uloc) ? sdesc(uloc) : "Unknown");
+        json_appendf(&p, end, ",\"roomKey\":");
+        json_append_str(&p, end, urkey);
+      }
+      json_appendf(&p, end, "}");
+    }
   }
   json_appendf(&p, end, "]}");
 

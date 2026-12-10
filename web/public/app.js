@@ -432,6 +432,8 @@ function renderActiveUsers() {
 
 function renderUsersPopoutList() {
   if (!el.usersPopoutList) return;
+  const wiz = isWizard();
+  if (el.usersPopout) el.usersPopout.classList.toggle('is-wizard', wiz);
   const filter = (state.usersPopoutFilter || '').trim().toLowerCase();
   const allUsers = state.activeUsers || [];
   const filtered = filter
@@ -461,7 +463,19 @@ function renderUsersPopoutList() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'users-popout-item';
-    btn.textContent = u.name;
+    if (wiz && (u.room || u.roomKey)) {
+      const roomTitle = u.room || 'Unknown';
+      const roomKey = u.roomKey ? String(u.roomKey).toUpperCase() : '';
+      btn.innerHTML = `
+        <span class="users-popout-row">
+          <span>${escapeXml(u.name)}</span>
+          ${roomKey ? `<span class="users-popout-key">${escapeXml(roomKey)}</span>` : ''}
+        </span>
+        <span class="users-popout-loc">${escapeXml(roomTitle)}</span>
+      `;
+    } else {
+      btn.textContent = u.name;
+    }
     btn.title = u.self ? `${u.name} (you)` : `Click to send a tell to ${u.name}`;
     btn.addEventListener('click', (ev) => {
       ev.stopPropagation();
@@ -494,7 +508,7 @@ function closeUsersPopout() {
 function maybeTriggerUsersPopup(commandText) {
   if (!state.inGame || !commandText) return;
   const trimmed = commandText.trim();
-  const m = trimmed.match(/^users(?:\s+(.+))?$/i);
+  const m = trimmed.match(/^us(?:e(?:r(?:s)?)?)?(?:\s+(.+))?$/i);
   if (!m) return;
   openUsersPopout((m[1] || '').trim());
 }

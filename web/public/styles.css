@@ -145,12 +145,17 @@ html, body {
   right: 0;
   z-index: 80;
   min-width: 200px;
-  max-width: 260px;
+  max-width: 280px;
   background: linear-gradient(180deg, rgba(28, 22, 15, 0.98), rgba(14, 11, 8, 0.98));
   border: 1px solid rgba(240, 200, 110, 0.8);
   border-radius: 10px;
   padding: 9px 11px 10px;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
+}
+
+.users-popout.is-wizard {
+  min-width: 290px;
+  max-width: 380px;
 }
 
 .users-popout[hidden] {
@@ -178,8 +183,8 @@ html, body {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  max-height: 240px;
+  gap: 4px;
+  max-height: 260px;
   overflow-y: auto;
 }
 
@@ -187,7 +192,7 @@ html, body {
   width: 100%;
   text-align: left;
   cursor: pointer;
-  padding: 5px 8px;
+  padding: 6px 8px;
   border-radius: 6px;
   border: 1px solid transparent;
   background: rgba(255, 255, 255, 0.03);
@@ -195,6 +200,9 @@ html, body {
   font-size: 12.5px;
   font-weight: 600;
   font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   transition: background 0.12s ease, border-color 0.12s ease;
 }
 
@@ -202,6 +210,34 @@ html, body {
   background: rgba(228, 184, 94, 0.14);
   border-color: rgba(228, 184, 94, 0.4);
   color: var(--gold-bright);
+}
+
+.users-popout-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.users-popout-loc {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.users-popout-key {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gold);
+  background: rgba(228, 184, 94, 0.12);
+  border: 1px solid rgba(228, 184, 94, 0.3);
+  border-radius: 4px;
+  padding: 0 5px;
+  flex-shrink: 0;
 }
 
 .users-popout-empty {
