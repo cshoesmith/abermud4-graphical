@@ -333,6 +333,7 @@ function setInGameMode(active) {
     el.vitalsBar.classList.remove('in-combat');
     el.combatBanner.hidden = true;
     if (el.btnFlee) el.btnFlee.hidden = true;
+    if (el.btnMessages) el.btnMessages.hidden = true;
     if (el.btnHelp) el.btnHelp.hidden = true;
     if (el.btnWizHelp) el.btnWizHelp.hidden = true;
     el.zoneMapModal.hidden = true;
@@ -380,6 +381,7 @@ function handleGmcp(data) {
     el.vLevel.textContent = `Lv ${v.level}`;
     el.vScore.textContent = Number(v.score || 0).toLocaleString();
     const canMask = isArchWizard();
+    if (el.btnMessages) el.btnMessages.hidden = !state.inGame;
     if (el.btnHelp) el.btnHelp.hidden = !state.inGame;
     if (el.btnWizHelp) el.btnWizHelp.hidden = !(state.inGame && isWizard());
     if (el.btnMaskDebug) el.btnMaskDebug.hidden = !canMask;
@@ -672,7 +674,16 @@ function openMessagesPopout() {
   renderMessagesBadge();
   renderMessagesPopoutList();
   el.messagesPopout.hidden = false;
-  if (el.btnMessages) el.btnMessages.setAttribute('aria-expanded', 'true');
+  if (el.btnMessages) {
+    el.btnMessages.setAttribute('aria-expanded', 'true');
+    const r = el.btnMessages.getBoundingClientRect();
+    const popW = el.messagesPopout.offsetWidth || 340;
+    const pad = 12;
+    const left = Math.max(pad, Math.min(window.innerWidth - popW - pad, r.right - popW));
+    const top = Math.min(window.innerHeight - 120, r.bottom + 8);
+    el.messagesPopout.style.left = `${Math.round(left)}px`;
+    el.messagesPopout.style.top = `${Math.round(top)}px`;
+  }
 }
 
 function closeMessagesPopout() {

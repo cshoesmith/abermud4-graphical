@@ -271,44 +271,48 @@ html, body {
   padding: 4px 2px;
 }
 
-/* Session Messages Header Pill & Inbox Popout */
+/* Session Messages Button & Inbox Popout */
 .messages-wrap {
   position: relative;
+  display: inline-flex;
+  align-items: center;
   font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 .messages-pill {
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 
 .messages-pill:hover,
 .messages-pill[aria-expanded="true"] {
   border-color: var(--gold);
-  background: rgba(228, 184, 94, 0.14);
-  color: var(--parchment);
+  background: rgba(228, 184, 94, 0.18);
+  color: var(--gold-bright);
 }
 
 .messages-pill.has-unread {
   border-color: rgba(248, 200, 100, 0.85);
   color: var(--gold-bright);
-  background: rgba(228, 184, 94, 0.16);
+  background: rgba(228, 184, 94, 0.18);
 }
 
 .msg-unread-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 5px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
   border-radius: 999px;
   background: #e8a43e;
   color: #16110a;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 800;
   line-height: 1;
 }
@@ -318,16 +322,16 @@ html, body {
 }
 
 .messages-popout {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
+  position: fixed;
   z-index: 82;
-  width: min(360px, 90vw);
+  width: min(360px, calc(100vw - 24px));
   background: linear-gradient(180deg, rgba(28, 22, 15, 0.98), rgba(14, 11, 8, 0.98));
   border: 1px solid rgba(240, 200, 110, 0.82);
   border-radius: 10px;
   padding: 9px 11px 10px;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.88);
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 .messages-popout[hidden] {

@@ -35,21 +35,6 @@
             <ul class="users-popout-list" id="usersPopoutList"></ul>
           </div>
         </div>
-        <div class="messages-wrap" id="messagesWrap">
-          <button type="button" class="stat-pill messages-pill" id="btnMessages" aria-expanded="false" aria-haspopup="true" title="Review messages received &amp; sent during this login">
-            💬 Messages <span class="msg-unread-badge" id="messagesBadge" hidden>0</span>
-          </button>
-          <div class="messages-popout" id="messagesPopout" role="dialog" aria-label="Session Messages" hidden>
-            <div class="users-popout-head">
-              <span id="messagesPopoutTitle">Messages</span>
-              <div class="messages-popout-tools">
-                <button type="button" class="btn btn-mini btn-subtle" id="btnClearMessages" title="Clear session message history">Clear</button>
-                <button type="button" class="inspect-close" id="btnCloseMessagesPopout" aria-label="Close">✕</button>
-              </div>
-            </div>
-            <div class="messages-popout-list" id="messagesPopoutList"></div>
-          </div>
-        </div>
       </div>
 
       <div class="topbar-actions">
@@ -293,6 +278,21 @@
         <div class="terminal-header">
           <span id="termHeaderTitle">AberMUD IV — Login</span>
           <div class="term-tools">
+            <div class="messages-wrap" id="messagesWrap">
+              <button type="button" class="btn btn-mini messages-pill" id="btnMessages" hidden aria-expanded="false" aria-haspopup="true" title="Review messages received &amp; sent during this login">
+                💬 Messages <span class="msg-unread-badge" id="messagesBadge" hidden>0</span>
+              </button>
+              <div class="messages-popout" id="messagesPopout" role="dialog" aria-label="Session Messages" hidden>
+                <div class="users-popout-head">
+                  <span id="messagesPopoutTitle">Messages</span>
+                  <div class="messages-popout-tools">
+                    <button type="button" class="btn btn-mini btn-subtle" id="btnClearMessages" title="Clear session message history">Clear</button>
+                    <button type="button" class="inspect-close" id="btnCloseMessagesPopout" aria-label="Close">✕</button>
+                  </div>
+                </div>
+                <div class="messages-popout-list" id="messagesPopoutList"></div>
+              </div>
+            </div>
             <button type="button" id="btnHelp" class="btn btn-mini btn-gold" hidden title="Interactive General User Commands reference">? Help</button>
             <button type="button" id="btnWizHelp" class="btn btn-mini btn-spell" hidden title="Wizard+: Interactive Wizard / Arch-Wizard / God Commands reference">✦ WizHelp</button>
             <button type="button" id="btnMaskDebug" class="btn btn-mini" hidden title="Archwizard+: toggle visual weather mask preview overlay (Ctrl+Shift+M)">🎭 Mask</button>
