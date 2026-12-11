@@ -22,6 +22,7 @@ const masksDir = path.join(roomsDir, 'masks');
 const mobsDir = path.join(webPublicDir, 'mobs');
 const objectsDir = path.join(webPublicDir, 'objects');
 const dataDir = path.join(webPublicDir, 'data');
+const infoDir = path.join(rootDir, 'mud', 'DATA', 'info');
 const mapHistoryPath = process.env.MAP_HISTORY_PATH || path.join(rootDir, 'mud', 'DATA', 'player', 'map_history.json');
 
 const WEB_HOST = process.env.WEB_HOST || '127.0.0.1';
@@ -55,6 +56,131 @@ const SECURITY_HEADERS = {
 
 let worldCache = { expiresAt: 0, json: null };
 let artCache = { expiresAt: 0, json: null };
+let helpCache = null;
+
+function parseFullHelpEntries() {
+  const entries = {};
+  const fhPath = path.join(infoDir, 'fullhelp');
+  if (!fs.existsSync(fhPath)) return entries;
+  const raw = fs.readFileSync(fhPath, 'utf8');
+  const chunks = raw.split('^');
+  for (const chunk of chunks) {
+    const trimmed = chunk.trim();
+    if (!trimmed) continue;
+    const lines = trimmed.split(/\r?\n/);
+    const syntaxLines = [];
+    let bodyStart = 0;
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i].trim();
+      if (!l) {
+        bodyStart = i + 1;
+        break;
+      }
+      syntaxLines.push(l);
+      bodyStart = i + 1;
+    }
+    const description = lines.slice(bodyStart).join('\n').trim();
+    if (!syntaxLines.length || !description) continue;
+    const syntax = syntaxLines.join('\n');
+    for (const sl of syntaxLines) {
+      const firstWord = sl.split(/\s+/)[0].toUpperCase();
+      if (/^[A-Z!][A-Z0-9!_-]*$/.test(firstWord)) {
+        if (!entries[firstWord]) {
+          entries[firstWord] = { syntax, description };
+        }
+      }
+    }
+  }
+  return entries;
+}
+
+function parseHelpGridFile(filename) {
+  const filePath = path.join(infoDir, filename);
+  if (!fs.existsSync(filePath)) return { title: '', rows: [] };
+  const raw = fs.readFileSync(filePath, 'utf8')
+    .replace(/\x01A\x1b\[[0-9;]*m\x02?/g, '')
+    .replace(/\x1b\[[0-9;]*m/g, '')
+    .replace(/[\x01\x02]/g, '');
+  const lines = raw.split(/\r?\n/);
+  let title = '';
+  const rows = [];
+  let current = null;
+
+  for (const rawLine of lines) {
+    const line = rawLine.trimEnd();
+    if (!line.trim()) continue;
+    if (/^\s*---.*---\s*$/.test(line)) {
+      title = line.replace(/^\s*---\s*|\s*---\s*$/g, '').trim();
+      continue;
+    }
+    if (/^[-=]{10,}$/.test(line.trim())) {
+      if (current) {
+        rows.push(current);
+        current = null;
+      }
+      continue;
+    }
+    if (line.includes('|')) {
+      const [leftPart, rightPart] = line.split('|');
+      const leftTrim = leftPart.trim();
+      const rightTrim = (rightPart || '').trim();
+      if (!current) {
+        current = {
+          left: { heading: leftTrim, commands: [] },
+          right: { heading: rightTrim, commands: [] },
+        };
+      } else {
+        const leftCmds = leftTrim ? leftTrim.split(/\s+/).filter(Boolean) : [];
+        const rightCmds = rightTrim ? rightTrim.split(/\s+/).filter(Boolean) : [];
+        current.left.commands.push(...leftCmds);
+        current.right.commands.push(...rightCmds);
+      }
+    }
+  }
+  if (current) rows.push(current);
+  return { title, rows };
+}
+
+function parseHelpListFile(filename) {
+  const filePath = path.join(infoDir, filename);
+  if (!fs.existsSync(filePath)) return { title: '', items: [] };
+  const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
+  let title = '';
+  const items = [];
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    if (/^---.*---$/.test(line)) {
+      title = line.replace(/^---\s*|\s*---$/g, '').trim();
+      continue;
+    }
+    const m = rawLine.trim().match(/^([A-Z][A-Za-z0-9 <>\[\]]+?)(?:\s*\t+\s*| {2,})(.+)$/);
+    if (m) {
+      const syntax = m[1].trim();
+      const description = m[2].trim();
+      const parts = syntax.split(/\s+/);
+      const cmd = parts[0] === 'CHANGE' && parts[1] ? `${parts[0]} ${parts[1]}` : parts[0];
+      items.push({ cmd, syntax, description });
+    }
+  }
+  return { title, items };
+}
+
+function buildHelpPayload() {
+  const entries = parseFullHelpEntries();
+  const help1 = parseHelpGridFile('help1');
+  const help2 = parseHelpGridFile('help2');
+  const help3 = parseHelpListFile('help3');
+  const help4 = parseHelpListFile('help4');
+  for (const list of [help3.items, help4.items]) {
+    for (const it of list) {
+      if (!entries[it.cmd]) {
+        entries[it.cmd] = { syntax: it.syntax, description: it.description };
+      }
+    }
+  }
+  return JSON.stringify({ help1, help2, help3, help4, entries });
+}
 
 let activeWsCount = 0;
 const activeWsByIp = new Map();
@@ -224,6 +350,13 @@ const server = http.createServer((req, res) => {
   if (urlPath === '/api/health') {
     res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
     res.end(JSON.stringify({ ok: true }));
+    return;
+  }
+
+  if (urlPath === '/api/help') {
+    if (!helpCache) helpCache = buildHelpPayload();
+    res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    res.end(helpCache);
     return;
   }
 

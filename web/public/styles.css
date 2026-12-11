@@ -2952,6 +2952,342 @@ body.login-mode .terminal-content {
   color: #9bf5ff;
 }
 
+/* Interactive Help & WizHelp Modal */
+.help-modal-panel {
+  width: min(760px, 94vw);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px 18px;
+  border-color: rgba(240, 200, 110, 0.85);
+  background: linear-gradient(180deg, rgba(26, 20, 14, 0.99), rgba(13, 10, 8, 0.99));
+}
+
+.help-header-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.help-mode-tabs {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.help-mode-tabs[hidden] {
+  display: none;
+}
+
+.help-mode-tabs .btn.is-active {
+  background: rgba(228, 184, 94, 0.24);
+  border-color: var(--gold-bright);
+  color: var(--gold-bright);
+}
+
+.help-grid-view,
+.help-command-view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.help-grid-view[hidden],
+.help-command-view[hidden] {
+  display: none;
+}
+
+.help-filter-row {
+  display: flex;
+}
+
+.help-filter-input {
+  width: 100%;
+  padding: 7px 11px;
+  border-radius: 7px;
+  border: 1px solid rgba(228, 184, 94, 0.34);
+  background: rgba(0, 0, 0, 0.42);
+  color: var(--parchment);
+  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.help-filter-input:focus {
+  border-color: var(--gold-bright);
+}
+
+.help-grid-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.help-pair-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.028);
+  border-top: 1px dashed rgba(228, 184, 94, 0.34);
+  border-bottom: 1px dashed rgba(228, 184, 94, 0.2);
+}
+
+.help-col {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.help-col + .help-col {
+  padding-left: 12px;
+  border-left: 1px solid rgba(228, 184, 94, 0.26);
+}
+
+.help-col-heading {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(228, 184, 94, 0.18);
+  border: 1px solid rgba(228, 184, 94, 0.45);
+  color: var(--gold-bright);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.help-col-heading.is-warn {
+  background: rgba(235, 168, 48, 0.22);
+  border-color: rgba(255, 200, 76, 0.65);
+  color: #ffe38a;
+}
+
+.help-cmd-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.help-cmd-btn {
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 5px;
+  border: 1px solid rgba(228, 184, 94, 0.28);
+  background: rgba(255, 240, 210, 0.05);
+  color: #f0e6d2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+}
+
+.help-cmd-btn:hover {
+  background: rgba(228, 184, 94, 0.22);
+  border-color: var(--gold-bright);
+  color: #fff8e2;
+  transform: translateY(-1px);
+}
+
+.help-tier-block {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(112, 74, 198, 0.08);
+  border: 1px solid rgba(176, 138, 255, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.help-tier-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px;
+}
+
+.help-tier-btn {
+  cursor: pointer;
+  text-align: left;
+  padding: 6px 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(176, 138, 255, 0.35);
+  background: rgba(255, 255, 255, 0.03);
+  color: #ece3ff;
+  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.help-tier-btn:hover {
+  background: rgba(176, 138, 255, 0.18);
+  border-color: #d6baff;
+}
+
+.help-tier-btn strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  color: #e6d4ff;
+}
+
+.help-tier-btn span {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Stage 2: Command Detail & Runner */
+.help-cmd-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(228, 184, 94, 0.25);
+}
+
+.help-cmd-name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--gold-bright);
+  letter-spacing: 0.6px;
+}
+
+.help-cmd-syntax {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: #9be8f5;
+  background: rgba(110, 212, 229, 0.1);
+  border: 1px solid rgba(110, 212, 229, 0.35);
+  border-radius: 5px;
+  padding: 3px 8px;
+  white-space: pre-wrap;
+}
+
+.help-cmd-desc {
+  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #e6dac2;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(228, 184, 94, 0.2);
+  border-radius: 8px;
+  padding: 11px 13px;
+  max-height: 220px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+.help-example-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 7px;
+  background: rgba(228, 184, 94, 0.08);
+  border: 1px solid rgba(228, 184, 94, 0.3);
+  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+}
+
+.help-example-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--gold);
+}
+
+.help-example-pill {
+  cursor: pointer;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #fff2c6;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(248, 216, 138, 0.5);
+  border-radius: 5px;
+  padding: 3px 9px;
+}
+
+.help-example-pill:hover {
+  background: rgba(228, 184, 94, 0.22);
+  border-color: var(--gold-bright);
+}
+
+.help-cmd-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.help-input-label {
+  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.help-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.52);
+  border: 1.5px solid rgba(228, 184, 94, 0.55);
+}
+
+.help-input-row:focus-within {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 2px rgba(248, 216, 138, 0.16);
+}
+
+.help-cmd-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #fff8e8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13.5px;
+}
+
+.help-cmd-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.help-cmd-actions-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 680px) {
+  .help-pair-row {
+    grid-template-columns: 1fr;
+  }
+  .help-col + .help-col {
+    padding-left: 0;
+    padding-top: 10px;
+    border-left: none;
+    border-top: 1px solid rgba(228, 184, 94, 0.22);
+  }
+}
+
 @media (max-width: 1020px) {
   .main-grid {
     grid-template-columns: 1fr;

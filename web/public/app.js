@@ -42,6 +42,8 @@ const state = {
   examineCapture: null, // { active, buffer, startedAt, baseDesc }
   activeUsers: [], // [{ name, self, invis, level, room?, roomKey? }]
   usersPopoutFilter: '',
+  helpData: null, // cached /api/help payload
+  helpMode: 'help', // 'help' | 'wizhelp'
   messages: [], // Session message store: [{ id, time, sender, recipient, text, kind, remote, unread }]
   nextMessageId: 1,
   actorBubbles: new Map(), // lowercase sender -> { sender, text, kind, createdAt, expiresAt }
@@ -166,12 +168,35 @@ const el = {
   invList: document.getElementById('invList'),
   // Terminal
   termHeaderTitle: document.getElementById('termHeaderTitle'),
+  btnHelp: document.getElementById('btnHelp'),
+  btnWizHelp: document.getElementById('btnWizHelp'),
   terminalOutput: document.getElementById('terminalOutput'),
   terminalContent: document.getElementById('terminalContent'),
   cmdForm: document.getElementById('cmdForm'),
   cmdInput: document.getElementById('cmdInput'),
   chkAutoScroll: document.getElementById('chkAutoScroll'),
   btnClearLog: document.getElementById('btnClearLog'),
+  // Interactive Help / WizHelp Modal
+  helpModal: document.getElementById('helpModal'),
+  helpModalTitle: document.getElementById('helpModalTitle'),
+  helpModalSubtitle: document.getElementById('helpModalSubtitle'),
+  helpModeTabs: document.getElementById('helpModeTabs'),
+  tabHelpGeneral: document.getElementById('tabHelpGeneral'),
+  tabHelpWiz: document.getElementById('tabHelpWiz'),
+  btnCloseHelpModal: document.getElementById('btnCloseHelpModal'),
+  helpGridView: document.getElementById('helpGridView'),
+  helpFilterInput: document.getElementById('helpFilterInput'),
+  helpGridBody: document.getElementById('helpGridBody'),
+  helpCommandView: document.getElementById('helpCommandView'),
+  helpCmdName: document.getElementById('helpCmdName'),
+  helpCmdSyntax: document.getElementById('helpCmdSyntax'),
+  helpCmdDesc: document.getElementById('helpCmdDesc'),
+  helpExampleBox: document.getElementById('helpExampleBox'),
+  helpCmdExample: document.getElementById('helpCmdExample'),
+  helpCmdForm: document.getElementById('helpCmdForm'),
+  helpCmdInput: document.getElementById('helpCmdInput'),
+  btnHelpBack: document.getElementById('btnHelpBack'),
+  btnHelpCancel: document.getElementById('btnHelpCancel'),
   // Explored Per-Zone Game Map Modal
   zoneMapModal: document.getElementById('zoneMapModal'),
   btnCloseZoneMap: document.getElementById('btnCloseZoneMap'),
@@ -303,10 +328,13 @@ function setInGameMode(active) {
     renderMessagesBadge();
     closeUsersPopout();
     closeMessagesPopout();
+    closeHelpModal();
     hidePopover();
     el.vitalsBar.classList.remove('in-combat');
     el.combatBanner.hidden = true;
     if (el.btnFlee) el.btnFlee.hidden = true;
+    if (el.btnHelp) el.btnHelp.hidden = true;
+    if (el.btnWizHelp) el.btnWizHelp.hidden = true;
     el.zoneMapModal.hidden = true;
     state.visitedKeys.clear();
     if (el.sceneMobStage) {
@@ -352,6 +380,8 @@ function handleGmcp(data) {
     el.vLevel.textContent = `Lv ${v.level}`;
     el.vScore.textContent = Number(v.score || 0).toLocaleString();
     const canMask = isArchWizard();
+    if (el.btnHelp) el.btnHelp.hidden = !state.inGame;
+    if (el.btnWizHelp) el.btnWizHelp.hidden = !(state.inGame && isWizard());
     if (el.btnMaskDebug) el.btnMaskDebug.hidden = !canMask;
     if (!canMask && state.maskDebugOpen) toggleMaskDebug(false);
 
@@ -1605,6 +1635,10 @@ function isWizard() {
 
 function isArchWizard() {
   return Number(state.lastGmcp?.vitals?.level || 0) >= 10000;
+}
+
+function isGod() {
+  return Number(state.lastGmcp?.vitals?.level || 0) >= 68000;
 }
 
 function buildObjectBadges(obj, meta, source = 'room') {
@@ -3374,6 +3408,363 @@ function openZoneMap() {
   renderZoneMap(state.zoneMapSelectedZone, { center: true });
 }
 
+/* ---------------- Interactive Help & WizHelp Popup Modal ---------------- */
+
+const HELP_ALIAS_MAP = {
+  N: 'NORTH',
+  E: 'EAST',
+  S: 'SOUTH',
+  W: 'WEST',
+  U: 'UP',
+  D: 'DOWN',
+  INVEN: 'INVENTORY',
+  UNLIGHT: 'EXTINGUISH',
+  MAXUSER: 'MAXUSERS',
+};
+
+const HELP_FALLBACKS = {
+  N: { syntax: 'N (NORTH)', desc: 'Move north to the adjacent room.', example: 'north', prefill: 'north' },
+  E: { syntax: 'E (EAST)', desc: 'Move east to the adjacent room.', example: 'east', prefill: 'east' },
+  S: { syntax: 'S (SOUTH)', desc: 'Move south to the adjacent room.', example: 'south', prefill: 'south' },
+  W: { syntax: 'W (WEST)', desc: 'Move west to the adjacent room.', example: 'west', prefill: 'west' },
+  U: { syntax: 'U (UP)', desc: 'Climb or move upward.', example: 'up', prefill: 'up' },
+  D: { syntax: 'D (DOWN)', desc: 'Descend or move downward.', example: 'down', prefill: 'down' },
+  GO: { example: 'go window', prefill: 'go ' },
+  JUMP: { example: 'jump', prefill: 'jump' },
+  LOOK: { example: 'look', prefill: 'look' },
+  EXITS: { example: 'exits', prefill: 'exits' },
+  SIT: { example: 'sit', prefill: 'sit' },
+  STAND: { example: 'stand', prefill: 'stand' },
+  MSG: { syntax: 'MSG [player]', desc: 'Read your in-game mail messages, or compose a message to another player.', example: 'msg', prefill: 'msg' },
+  SAY: { example: 'say Hello everyone!', prefill: 'say ' },
+  SHOUT: { example: 'shout Anyone near the village?', prefill: 'shout ' },
+  TELL: { example: 'tell seamas Meet me at the temple', prefill: 'tell ' },
+  WISH: { example: 'wish Help, I am stuck in the pit!', prefill: 'wish ' },
+  CONVERSE: { example: 'converse', prefill: 'converse' },
+  GET: { example: 'get umbrella', prefill: 'get ' },
+  DROP: { example: 'drop umbrella', prefill: 'drop ' },
+  WEAR: { example: 'wear shield', prefill: 'wear ' },
+  REMOVE: { example: 'remove shield', prefill: 'remove ' },
+  GIVE: { example: 'give umbrella to seamas', prefill: 'give ' },
+  STEAL: { example: 'steal coins from seamas', prefill: 'steal ' },
+  INVEN: { syntax: 'INVEN (INVENTORY)', desc: 'List every item you are currently carrying, wielding, or wearing.', example: 'inven', prefill: 'inven' },
+  PUT: { example: 'put coins in bag', prefill: 'put ' },
+  EXAMINE: { example: 'examine umbrella', prefill: 'examine ' },
+  LIGHT: { example: 'light torch', prefill: 'light ' },
+  UNLIGHT: { syntax: 'UNLIGHT <item>', desc: 'Extinguish a burning light source such as a torch or candle.', example: 'unlight torch', prefill: 'unlight ' },
+  PLAY: { example: 'play pipes', prefill: 'play ' },
+  PUSH: { example: 'push shelf', prefill: 'push ' },
+  TURN: { example: 'turn wheel', prefill: 'turn ' },
+  OPEN: { example: 'open door', prefill: 'open ' },
+  CLOSE: { example: 'close door', prefill: 'close ' },
+  LOCK: { example: 'lock door', prefill: 'lock ' },
+  UNLOCK: { example: 'unlock door', prefill: 'unlock ' },
+  EAT: { example: 'eat loaf', prefill: 'eat ' },
+  EMPTY: { example: 'empty bag', prefill: 'empty ' },
+  ACTIONS: { example: 'actions', prefill: 'actions' },
+  COUPLES: { syntax: 'COUPLES', desc: 'Display the list of married couples in AberMUD IV.', example: 'couples', prefill: 'couples' },
+  CREDITS: { example: 'credits', prefill: 'credits' },
+  HELP: { example: 'help fireball', prefill: 'help ' },
+  INFO: { example: 'info', prefill: 'info' },
+  LEVELS: { example: 'levels', prefill: 'levels' },
+  MAXUSER: { syntax: 'MAXUSER', desc: 'Show the maximum number of simultaneous players allowed on the server.', example: 'maxusers', prefill: 'maxusers' },
+  MUDLIST: { syntax: 'MUDLIST', desc: 'Display the classic AberMUD directory list.', example: 'mudlist', prefill: 'mudlist' },
+  NEWS: { example: 'news', prefill: 'news' },
+  PN: { example: 'pn', prefill: 'pn' },
+  USERS: { example: 'users', prefill: 'users' },
+  VALUE: { example: 'value umbrella', prefill: 'value ' },
+  VERSION: { example: 'version', prefill: 'version' },
+  WHO: { example: 'who', prefill: 'who' },
+  WIZLIST: { syntax: 'WIZLIST', desc: 'List the Wizards, Arch-Wizards, and Gods of the realm.', example: 'wizlist', prefill: 'wizlist' },
+  FLEE: { example: 'flee north', prefill: 'flee ' },
+  KILL: { example: 'kill yeti', prefill: 'kill ' },
+  WIELD: { example: 'wield umbrella', prefill: 'wield ' },
+  '!': { example: '!', prefill: '!' },
+  BECOME: { example: 'become <name>', prefill: 'become ' },
+  BUG: { example: 'bug Door in village8 stays locked', prefill: 'bug ' },
+  COLOR: { example: 'color', prefill: 'color' },
+  QUIT: { example: 'quit', prefill: 'quit' },
+  PROMPT: { syntax: 'PROMPT <text>', desc: 'Change your personal command prompt string.', example: 'prompt > ', prefill: 'prompt ' },
+  SAVE: { example: 'save', prefill: 'save' },
+  SCORE: { example: 'score', prefill: 'score' },
+  SYSTAT: { example: 'systat', prefill: 'systat' },
+  TIME: { example: 'time', prefill: 'time' },
+  TYPO: { example: 'typo Missing comma in village1', prefill: 'typo ' },
+  UPDATE: { example: 'update', prefill: 'update' },
+  // Wizard Commands
+  ALIAS: { example: 'alias yeti', prefill: 'alias ' },
+  CHANGE: { example: 'change strength merlin 100', prefill: 'change ' },
+  EMOTE: { example: 'emote conjures a ring of golden sparks.', prefill: 'emote ' },
+  EMOTETO: { example: 'emoteto seamas nods solemnly.', prefill: 'emoteto ' },
+  EXORCISE: { example: 'exorcise <player>', prefill: 'exorcise ' },
+  IN: { example: 'in start1 look', prefill: 'in ' },
+  NOSHOUT: { example: 'noshout <player>', prefill: 'noshout ' },
+  QUIET: { example: 'quiet', prefill: 'quiet' },
+  RESET: { example: 'reset', prefill: 'reset' },
+  RESURRECT: { example: 'resurrect umbrella', prefill: 'resurrect ' },
+  SET: { example: 'set door 0', prefill: 'set ' },
+  SNOOP: { example: 'snoop <player>', prefill: 'snoop ' },
+  STOP: { example: 'stop', prefill: 'stop' },
+  TRACE: { example: 'trace yeti', prefill: 'trace ' },
+  PEACE: { example: 'peace', prefill: 'peace' },
+  WIZLOCK: { example: 'wizlock', prefill: 'wizlock' },
+  WIZUNLOCK: { example: 'wizunlock', prefill: 'wizunlock' },
+  ZAP: { example: 'zap yeti', prefill: 'zap ' },
+  SETIN: { example: 'setin strides into the room in a shimmer of light.', prefill: 'setin ' },
+  SETOUT: { example: 'setout vanishes %s in a trail of embers.', prefill: 'setout ' },
+  SETPROMPT: { example: 'setprompt Wiz> ', prefill: 'setprompt ' },
+  SETMIN: { example: 'setmin steps out of a swirling portal.', prefill: 'setmin ' },
+  SETMOUT: { example: 'setmout dissolves into a cloud of mist.', prefill: 'setmout ' },
+  REVIEW: { example: 'review', prefill: 'review' },
+  SETVIN: { example: 'setvin fades gently into view.', prefill: 'setvin ' },
+  SETVOUT: { example: 'setvout shimmers and disappears.', prefill: 'setvout ' },
+  LFLAGS: { example: 'lflags', prefill: 'lflags' },
+  LOCATIONS: { example: 'locations village', prefill: 'locations ' },
+  MOBILES: { example: 'mobiles village', prefill: 'mobiles ' },
+  MWHO: { example: 'mwho', prefill: 'mwho' },
+  OBJECTS: { syntax: 'OBJECTS [zone]', desc: 'List objects in the specified zone (or all zones) with their IDs and locations.', example: 'objects start', prefill: 'objects ' },
+  PRIVS: { example: 'privs', prefill: 'privs' },
+  TREASURES: { syntax: 'TREASURES', desc: 'List all remaining un-pitted treasure objects in the world and where they are located.', example: 'treasures', prefill: 'treasures' },
+  SHOW: { example: 'show umbrella', prefill: 'show ' },
+  STATS: { example: 'stats yeti', prefill: 'stats ' },
+  ZONES: { example: 'zones', prefill: 'zones' },
+  WIZ: { example: 'wiz Hello fellow wizards!', prefill: 'wiz ' },
+  BANG: { example: 'bang', prefill: 'bang' },
+  BLIND: { syntax: 'BLIND <target>', desc: 'Cast a blinding spell on a player (reflects back on caster if fumbled by mortals).', example: 'blind <player>', prefill: 'blind ' },
+  CRIPPLE: { syntax: 'CRIPPLE <target>', desc: 'Cast a crippling spell preventing a player from moving (reflects if fumbled by mortals).', example: 'cripple <player>', prefill: 'cripple ' },
+  CURE: { example: 'cure <player>', prefill: 'cure ' },
+  DEAFEN: { syntax: 'DEAFEN <target>', desc: 'Cast a deafening spell on a player so they cannot hear speech (reflects if fumbled).', example: 'deafen <player>', prefill: 'deafen ' },
+  FIREBALL: { syntax: 'FIREBALL <target>', desc: 'Hurl a blazing fireball at an opponent in your room (2× level dmg, boosted to 3× with Sulphur, 6× vs Yeti/Guardian).', example: 'fireball yeti', prefill: 'fireball ' },
+  FROST: { syntax: 'FROST <target>', desc: 'Blast an opponent in your room with freezing frost (2× level dmg, boosted to 3× with Wintergreen, 6× vs Flame/Efreet/Lavaman).', example: 'frost flame', prefill: 'frost ' },
+  GOTO: { example: 'goto start1', prefill: 'goto ' },
+  HEAL: { example: 'heal <player>', prefill: 'heal ' },
+  INVIS: { example: 'invis', prefill: 'invis' },
+  MISSILE: { syntax: 'MISSILE <target>', desc: 'Launch a magic missile at an opponent in your room (2× level damage).', example: 'missile yeti', prefill: 'missile ' },
+  MUTE: { syntax: 'MUTE <target>', desc: 'Silence a player so they cannot speak (reflects back on caster if fumbled).', example: 'mute <player>', prefill: 'mute ' },
+  POSE: { example: 'pose 1', prefill: 'pose ' },
+  SHOCK: { syntax: 'SHOCK <target>', desc: 'Strike an opponent in your room with an electric shock (2× level dmg, boosted to 3× with Lodestone).', example: 'shock yeti', prefill: 'shock ' },
+  SUMMON: { example: 'summon yeti', prefill: 'summon ' },
+  TRANS: { syntax: 'TRANS <player|mob>', desc: 'Transport a player or mobile directly to your current room (Necromancer / Wizard+).', example: 'trans seamas', prefill: 'trans ' },
+  VIS: { example: 'vis', prefill: 'vis' },
+  WHERE: { syntax: 'WHERE <object|mob|player>', desc: 'Locate any object, mobile, or player across the entire world.', example: 'where umbrella', prefill: 'where ' },
+  SUN: { example: 'sun', prefill: 'sun' },
+  RAIN: { example: 'rain', prefill: 'rain' },
+  STORM: { example: 'storm', prefill: 'storm' },
+  SNOW: { example: 'snow', prefill: 'snow' },
+  HAIL: { example: 'hail', prefill: 'hail' },
+  BLIZZARD: { example: 'blizzard', prefill: 'blizzard' },
+  // Arch-Wizard & God Commands
+  AWIZ: { example: 'awiz Server check complete.', prefill: 'awiz ' },
+  AWIZLOCK: { example: 'awizlock', prefill: 'awizlock' },
+  AWIZUNLOCK: { example: 'awizunlock', prefill: 'awizunlock' },
+  CRASH: { example: 'crash', prefill: 'crash' },
+  ECHO: { example: 'echo A distant bell tolls across the valley.', prefill: 'echo ' },
+  ECHOALL: { example: 'echoall The skies shimmer with arcane light.', prefill: 'echoall ' },
+  ECHOTO: { example: 'echoto <player> A gentle breeze whispers past.', prefill: 'echoto ' },
+  PFLAGS: { example: 'pflags <player> 12 1', prefill: 'pflags ' },
+  RAW: { example: 'raw Server restart in 5 minutes.', prefill: 'raw ' },
+  SPAWN: { example: 'spawn', prefill: 'spawn' },
+  'CHANGE TITLE': { example: 'change title merlin %s the Wise', prefill: 'change title ' },
+  'CHANGE PASSWD': { example: 'change passwd <player>', prefill: 'change passwd ' },
+  MAXUSERS: { example: 'maxusers 32', prefill: 'maxusers ' },
+  SHUTDOWN: { example: 'shutdown Scheduled maintenance', prefill: 'shutdown ' },
+};
+
+async function loadHelpData() {
+  if (state.helpData) return state.helpData;
+  const res = await fetch('/api/help', { cache: 'no-store' });
+  if (!res.ok) throw new Error('Failed to load /api/help');
+  state.helpData = await res.json();
+  return state.helpData;
+}
+
+function resolveHelpCommandInfo(rawCmd) {
+  const key = String(rawCmd || '').trim().toUpperCase();
+  const entries = state.helpData?.entries || {};
+  const aliasKey = HELP_ALIAS_MAP[key] || key;
+  const official = entries[key] || entries[aliasKey] || null;
+  const fb = HELP_FALLBACKS[key] || {};
+
+  const syntax = fb.syntax || official?.syntax || key;
+  const desc = official?.description || fb.desc || `Run the ${key.toLowerCase()} command in AberMUD IV.`;
+  const hasArgs = /[\[<]/.test(syntax) || (fb.prefill && fb.prefill.endsWith(' '));
+  const defaultBase = key.toLowerCase();
+  const prefill = fb.prefill !== undefined ? fb.prefill : (hasArgs ? `${defaultBase} ` : defaultBase);
+  const example = fb.example || prefill.trim();
+  return { key, syntax, desc, example, prefill };
+}
+
+function showHelpGridView() {
+  if (el.helpCommandView) el.helpCommandView.hidden = true;
+  if (el.helpGridView) el.helpGridView.hidden = false;
+  if (el.helpModalSubtitle) {
+    el.helpModalSubtitle.textContent = 'Click any command to see usage, an example, and run it';
+  }
+}
+
+function showHelpCommandView(rawCmd) {
+  const info = resolveHelpCommandInfo(rawCmd);
+  if (el.helpCmdName) el.helpCmdName.textContent = info.key;
+  if (el.helpCmdSyntax) el.helpCmdSyntax.textContent = info.syntax;
+  if (el.helpCmdDesc) el.helpCmdDesc.textContent = info.desc;
+  if (el.helpCmdExample) {
+    el.helpCmdExample.textContent = info.example;
+    el.helpCmdExample.dataset.example = info.example;
+  }
+  if (el.helpModalSubtitle) {
+    el.helpModalSubtitle.textContent = `Complete the ${info.key} command below, or cancel`;
+  }
+  if (el.helpGridView) el.helpGridView.hidden = true;
+  if (el.helpCommandView) el.helpCommandView.hidden = false;
+  if (el.helpCmdInput) {
+    el.helpCmdInput.value = info.prefill;
+    el.helpCmdInput.focus();
+    const len = el.helpCmdInput.value.length;
+    el.helpCmdInput.setSelectionRange(len, len);
+  }
+}
+
+function renderHelpGrid() {
+  if (!el.helpGridBody || !state.helpData) return;
+  const mode = state.helpMode === 'wizhelp' && isWizard() ? 'wizhelp' : 'help';
+  const query = (el.helpFilterInput?.value || '').trim().toLowerCase();
+  const data = state.helpData;
+  const grid = mode === 'wizhelp' ? data.help2 : data.help1;
+
+  if (el.helpModalTitle) {
+    el.helpModalTitle.textContent = mode === 'wizhelp'
+      ? (grid.title || 'Wizard Commands')
+      : (grid.title || 'General User Commands');
+  }
+  if (el.helpModeTabs) {
+    el.helpModeTabs.hidden = !isWizard();
+  }
+  if (el.tabHelpGeneral) el.tabHelpGeneral.classList.toggle('is-active', mode === 'help');
+  if (el.tabHelpWiz) el.tabHelpWiz.classList.toggle('is-active', mode === 'wizhelp');
+
+  el.helpGridBody.innerHTML = '';
+
+  const matchCmd = (cmd) => {
+    if (!query) return true;
+    const info = resolveHelpCommandInfo(cmd);
+    return (
+      cmd.toLowerCase().includes(query) ||
+      info.syntax.toLowerCase().includes(query) ||
+      info.desc.toLowerCase().includes(query)
+    );
+  };
+
+  let totalShown = 0;
+
+  for (const row of grid.rows || []) {
+    const leftCmds = (row.left?.commands || []).filter(matchCmd);
+    const rightCmds = (row.right?.commands || []).filter(matchCmd);
+    if (!leftCmds.length && !rightCmds.length) continue;
+
+    const pairEl = document.createElement('div');
+    pairEl.className = 'help-pair-row';
+
+    for (const [col, cmds] of [[row.left, leftCmds], [row.right, rightCmds]]) {
+      const colEl = document.createElement('div');
+      colEl.className = 'help-col';
+      const head = document.createElement('div');
+      head.className = 'help-col-heading' + (/kill mortals/i.test(col.heading) ? ' is-warn' : '');
+      head.textContent = col.heading || '';
+      colEl.appendChild(head);
+
+      const cmdGrid = document.createElement('div');
+      cmdGrid.className = 'help-cmd-grid';
+      for (const cmd of cmds) {
+        totalShown++;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'help-cmd-btn';
+        btn.textContent = cmd;
+        btn.addEventListener('click', () => showHelpCommandView(cmd));
+        cmdGrid.appendChild(btn);
+      }
+      colEl.appendChild(cmdGrid);
+      pairEl.appendChild(colEl);
+    }
+
+    el.helpGridBody.appendChild(pairEl);
+  }
+
+  // Append Arch-Wizard & God tables inside WizHelp when player rank qualifies
+  if (mode === 'wizhelp' && isArchWizard() && data.help3?.items?.length) {
+    const awItems = data.help3.items.filter((it) => matchCmd(it.cmd));
+    if (awItems.length) {
+      const block = document.createElement('div');
+      block.className = 'help-tier-block';
+      block.innerHTML = `<div class="help-col-heading">${escapeXml(data.help3.title || 'Arch-Wizard Commands')}</div>`;
+      const list = document.createElement('div');
+      list.className = 'help-tier-list';
+      for (const it of awItems) {
+        totalShown++;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'help-tier-btn';
+        b.innerHTML = `<strong>${escapeXml(it.syntax)}</strong><span>${escapeXml(it.description)}</span>`;
+        b.addEventListener('click', () => showHelpCommandView(it.cmd));
+        list.appendChild(b);
+      }
+      block.appendChild(list);
+      el.helpGridBody.appendChild(block);
+    }
+  }
+
+  if (mode === 'wizhelp' && isGod() && data.help4?.items?.length) {
+    const godItems = data.help4.items.filter((it) => matchCmd(it.cmd));
+    if (godItems.length) {
+      const block = document.createElement('div');
+      block.className = 'help-tier-block';
+      block.innerHTML = `<div class="help-col-heading is-warn">${escapeXml(data.help4.title || 'God Commands')}</div>`;
+      const list = document.createElement('div');
+      list.className = 'help-tier-list';
+      for (const it of godItems) {
+        totalShown++;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'help-tier-btn';
+        b.innerHTML = `<strong>${escapeXml(it.syntax)}</strong><span>${escapeXml(it.description)}</span>`;
+        b.addEventListener('click', () => showHelpCommandView(it.cmd));
+        list.appendChild(b);
+      }
+      block.appendChild(list);
+      el.helpGridBody.appendChild(block);
+    }
+  }
+
+  if (totalShown === 0) {
+    el.helpGridBody.innerHTML = '<div class="users-popout-empty">No matching commands found.</div>';
+  }
+}
+
+async function openHelpModal(mode = 'help') {
+  if (!el.helpModal || !state.inGame) return;
+  closeUsersPopout();
+  closeMessagesPopout();
+  hidePopover();
+  state.helpMode = mode === 'wizhelp' && isWizard() ? 'wizhelp' : 'help';
+  if (el.helpFilterInput) el.helpFilterInput.value = '';
+  showHelpGridView();
+  el.helpModal.hidden = false;
+  try {
+    await loadHelpData();
+    renderHelpGrid();
+    el.helpFilterInput?.focus();
+  } catch (err) {
+    if (el.helpGridBody) {
+      el.helpGridBody.innerHTML = `<div class="users-popout-empty">Unable to load help commands (${escapeXml(err.message)}).</div>`;
+    }
+  }
+}
+
+function closeHelpModal() {
+  if (!el.helpModal) return;
+  el.helpModal.hidden = true;
+}
+
 /* ---------------- Event Listeners ---------------- */
 
 el.cmdForm.addEventListener('submit', (ev) => {
@@ -3495,6 +3886,16 @@ if (el.sceneFrame) {
 }
 window.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape') {
+    if (el.helpModal && !el.helpModal.hidden) {
+      if (el.helpCommandView && !el.helpCommandView.hidden) {
+        showHelpGridView();
+        el.helpFilterInput?.focus();
+      } else {
+        closeHelpModal();
+        el.cmdInput.focus();
+      }
+      return;
+    }
     if (el.messagesPopout && !el.messagesPopout.hidden) {
       closeMessagesPopout();
       el.cmdInput.focus();
@@ -3580,6 +3981,75 @@ document.addEventListener('click', () => {
   closeUsersPopout();
   closeMessagesPopout();
 });
+
+if (el.btnHelp) {
+  el.btnHelp.addEventListener('click', () => openHelpModal('help'));
+}
+if (el.btnWizHelp) {
+  el.btnWizHelp.addEventListener('click', () => openHelpModal('wizhelp'));
+}
+if (el.tabHelpGeneral) {
+  el.tabHelpGeneral.addEventListener('click', () => {
+    state.helpMode = 'help';
+    showHelpGridView();
+    renderHelpGrid();
+  });
+}
+if (el.tabHelpWiz) {
+  el.tabHelpWiz.addEventListener('click', () => {
+    if (!isWizard()) return;
+    state.helpMode = 'wizhelp';
+    showHelpGridView();
+    renderHelpGrid();
+  });
+}
+if (el.btnCloseHelpModal) {
+  el.btnCloseHelpModal.addEventListener('click', () => {
+    closeHelpModal();
+    el.cmdInput.focus();
+  });
+}
+if (el.helpModal) {
+  el.helpModal.addEventListener('click', (ev) => {
+    if (ev.target === el.helpModal) {
+      closeHelpModal();
+      el.cmdInput.focus();
+    }
+  });
+}
+if (el.helpFilterInput) {
+  el.helpFilterInput.addEventListener('input', () => renderHelpGrid());
+}
+if (el.btnHelpBack) {
+  el.btnHelpBack.addEventListener('click', () => {
+    showHelpGridView();
+    el.helpFilterInput?.focus();
+  });
+}
+if (el.btnHelpCancel) {
+  el.btnHelpCancel.addEventListener('click', () => {
+    closeHelpModal();
+    el.cmdInput.focus();
+  });
+}
+if (el.helpCmdExample) {
+  el.helpCmdExample.addEventListener('click', () => {
+    const ex = el.helpCmdExample.dataset.example || '';
+    if (el.helpCmdInput && ex) {
+      el.helpCmdInput.value = ex;
+      el.helpCmdInput.focus();
+    }
+  });
+}
+if (el.helpCmdForm) {
+  el.helpCmdForm.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const cmd = (el.helpCmdInput?.value || '').trim();
+    if (!cmd) return;
+    closeHelpModal();
+    sendCommand(cmd);
+  });
+}
 
 el.btnZoneMap.addEventListener('click', openZoneMap);
 el.btnCloseZoneMap.addEventListener('click', () => { el.zoneMapModal.hidden = true; });

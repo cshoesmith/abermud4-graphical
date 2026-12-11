@@ -257,4 +257,5 @@ The graphical client (`web/public/app.js`) mirrors classic AberMUD IV informatio
 | **Objects in Room** | Visible objects only (sprite + name + `LIT`) | Also sees **invisible & destroyed objects** (`INVIS` / `INVIS · --`, violet dashed outline) | Same as Wizard | Same as Wizard |
 | **Item `ATK` / `AC` Stats** | Hidden (only `(wielded)` / `(worn)` & point value) | Shown in **Inventory** & **Inspect Card** | Same as Wizard | Same as Wizard |
 | **Combat Spell Buttons** | `Missile`, `Fireball`, `Shock`, `Frost` (★ if catalyst carried, disabled if HP < 10 or `NoMagic`), PvP `Cripple`/`Blind`, `Potion` | Same + **`Zap`** & **`Heal`** (100% cast rate, ignores `NoMagic` & HP floor) | Same as Wizard | Same as Wizard |
+| **Interactive `? Help` / `✦ WizHelp`** | `? Help` (`help1` general commands) | `? Help` + **`✦ WizHelp`** (`help2` Wizard commands) | Same + **`help3` Arch-Wizard Commands** | Same + **`help4` God Commands** |
 | **🎭 Mask Debug Overlay (`Ctrl+Shift+M`)** | Hidden | Hidden | **Enabled** (live mask overlay, 10% grid, `x%/y%` cursor, weather preview) | **Enabled** |

@@ -54,6 +54,10 @@ All notable features, artwork milestones, server telemetry updates, and deployme
   - Gated numeric `ATK` / `AC` combat stats in inventory & inspect cards to **Wizards+ (`level >= 12`)**.
   - Enabled **Wizard+ invisible & destroyed room object sight** in `gmcp.c` (with translucent violet dashed styling and `INVIS` / `INVIS · --` badges on screen).
   - Restricted the **🎭 Mask** weather-mask debug button & `Ctrl+Shift+M` / `Alt+M` shortcut to **Arch-Wizard+ (`level >= 10000`)**.
+- **Interactive Help & WizHelp Popups** (`bridge/server.mjs` `/api/help`, `web/public/index.html`, `styles.css`, `app.js`):
+  - Added **`? Help`** (all logged-in players) and **`✦ WizHelp`** (Wizards+ `level >= 12`, also surfacing Arch-Wizard `help3` at `10000+` and God `help4` at `68000+`) buttons in the terminal header.
+  - Parses AberMUD IV's native `help1`–`help4` and `fullhelp` files into the exact classic 2-column grouped table format, with live search/filtering.
+  - Clicking any command opens a dedicated **Command Detail & Runner** screen showing official syntax, description, a clickable **Usage Example**, and a pre-filled command input with **Run Command**, **Back**, and **Cancel**.
 - **Map Readability & UI Layout Refinements**:
   - Increased font sizes and widened room boxes on both **Local Map & Exits** (`360×148` SVG) and the **Zone Map** popup.
   - Centered room title at top of viewport, moved **Objects in Room** to bottom-left, moved **Sit/Stand** and **Flee!** controls into the **Movement** card, kept the top vitals bar pure read-only status (with `STANCE` indicator), and simplified connection status to **Game Status UP / DOWN**.

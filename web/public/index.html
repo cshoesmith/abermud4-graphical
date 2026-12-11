@@ -293,6 +293,8 @@
         <div class="terminal-header">
           <span id="termHeaderTitle">AberMUD IV — Login</span>
           <div class="term-tools">
+            <button type="button" id="btnHelp" class="btn btn-mini btn-gold" hidden title="Interactive General User Commands reference">? Help</button>
+            <button type="button" id="btnWizHelp" class="btn btn-mini btn-spell" hidden title="Wizard+: Interactive Wizard / Arch-Wizard / God Commands reference">✦ WizHelp</button>
             <button type="button" id="btnMaskDebug" class="btn btn-mini" hidden title="Archwizard+: toggle visual weather mask preview overlay (Ctrl+Shift+M)">🎭 Mask</button>
             <label class="toggle-label">
               <input type="checkbox" id="chkAutoScroll" checked />
@@ -355,6 +357,63 @@
 
       <div class="zone-map-viewport" id="zoneMapViewport">
         <svg id="zoneMapSvg" class="zone-map-svg" aria-label="Scrollable explored zone map"></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Help & WizHelp Popup Modal -->
+  <div class="modal-backdrop" id="helpModal" hidden>
+    <div class="modal-panel help-modal-panel" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="helpModalTitle">General User Commands</h2>
+          <p class="muted" id="helpModalSubtitle">Click any command to see usage, an example, and run it</p>
+        </div>
+        <div class="help-header-controls">
+          <div class="help-mode-tabs" id="helpModeTabs" hidden>
+            <button type="button" class="btn btn-mini" id="tabHelpGeneral">Help</button>
+            <button type="button" class="btn btn-mini" id="tabHelpWiz">✦ WizHelp</button>
+          </div>
+          <button type="button" id="btnCloseHelpModal" class="btn btn-subtle">Close</button>
+        </div>
+      </div>
+
+      <!-- Stage 1: Classic Text-Format Categorized Command Grid -->
+      <div id="helpGridView" class="help-grid-view">
+        <div class="help-filter-row">
+          <input type="text" id="helpFilterInput" class="help-filter-input" placeholder="Filter commands…" autocomplete="off" spellcheck="false" />
+        </div>
+        <div id="helpGridBody" class="help-grid-body"></div>
+      </div>
+
+      <!-- Stage 2: Command Usage, Example & Interactive Input Screen -->
+      <div id="helpCommandView" class="help-command-view" hidden>
+        <div class="help-cmd-header">
+          <span class="help-cmd-name" id="helpCmdName">COMMAND</span>
+          <span class="help-cmd-syntax" id="helpCmdSyntax"></span>
+        </div>
+
+        <div class="help-cmd-desc" id="helpCmdDesc"></div>
+
+        <div class="help-example-box" id="helpExampleBox">
+          <span class="help-example-label">Usage Example</span>
+          <button type="button" class="help-example-pill" id="helpCmdExample" title="Click to fill this example into the command input"></button>
+        </div>
+
+        <form class="help-cmd-form" id="helpCmdForm" autocomplete="off">
+          <label class="help-input-label" for="helpCmdInput">Complete command to send:</label>
+          <div class="help-input-row">
+            <span class="input-prompt">&gt;</span>
+            <input type="text" id="helpCmdInput" class="help-cmd-input" spellcheck="false" />
+          </div>
+          <div class="help-cmd-actions">
+            <button type="button" id="btnHelpBack" class="btn btn-subtle">← Back</button>
+            <div class="help-cmd-actions-right">
+              <button type="button" id="btnHelpCancel" class="btn btn-subtle">Cancel</button>
+              <button type="submit" id="btnHelpRun" class="btn btn-gold">Run Command</button>
+            </div>
+          </div>
+        </form>
       </div>
     </div>
   </div>
