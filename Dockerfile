@@ -34,27 +34,32 @@ RUN find /app/mud -maxdepth 1 -type f \( -name "*.sh" -o -name "Up" \) -exec sed
        DATA/logs/syslog DATA/logs/socket.log
 
 # ==============================================================================
-# Stage 2: Runtime image (Node 22 + compiled AberMUD IV server + 100% Artwork)
+# Stage 2: Hardened non-root runtime (Node 22 + AberMUD IV + 100% Artwork)
 # ==============================================================================
 FROM node:22-bookworm-slim AS runtime
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libcrypt1 \
-  && rm -rf /var/lib/apt/lists/*
+  && rm -rf /var/lib/apt/lists/* \
+  && groupadd --gid 10001 --system abermud \
+  && useradd --uid 10001 --gid 10001 --system --no-create-home --shell /usr/sbin/nologin abermud
 
 WORKDIR /app
 
-COPY --from=mud-builder /app/mud /app/mud
+# Keep application code & static web assets root-owned (read-only to abermud)
 COPY package.json /app/package.json
 COPY bridge /app/bridge
 COPY web /app/web
 COPY scripts/extract-world.mjs /app/scripts/extract-world.mjs
 COPY docker-entrypoint.sh /app/docker-entrypoint.sh
+COPY --from=mud-builder /app/mud /app/mud
 
-# Normalize entrypoint line endings & refresh world.json metadata against bundled art
+# Normalize entrypoint line endings, refresh world.json, and restrict write ownership to /app/mud
 RUN sed -i 's/\r$//' /app/docker-entrypoint.sh \
-  && chmod +x /app/docker-entrypoint.sh /app/mud/Up /app/mud/reset-fresh-install.sh \
-  && node /app/scripts/extract-world.mjs
+  && chmod 0755 /app/docker-entrypoint.sh /app/mud/Up /app/mud/reset-fresh-install.sh \
+  && node /app/scripts/extract-world.mjs \
+  && chmod -R u+rwX /app/mud \
+  && chown -R abermud:abermud /app/mud
 
 ENV TERM=xterm-256color \
     WEB_HOST=0.0.0.0 \
@@ -68,6 +73,8 @@ EXPOSE 6780 6715
 
 # Persist player accounts, map history, and server logs across container rebuilds
 VOLUME ["/app/mud/DATA/player", "/app/mud/DATA/logs"]
+
+USER abermud
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:' + (process.env.WEB_PORT || 6780) + '/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"

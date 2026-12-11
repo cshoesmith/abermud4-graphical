@@ -108,7 +108,7 @@ void login(char *user, int password)
 {
   register char *p;
   FILE *fl, *f2;
-  char a[80], pwd[32], pv[32], block[128], u[80];
+  char a[256], pwd[32], pv[32], block[256], u[80];
   int i, match, check;
 
   pclrflg(mynum, pfl(Color));	/* Eliminate bug on non-ansi

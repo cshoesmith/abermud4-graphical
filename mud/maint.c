@@ -28,7 +28,12 @@ Crypt (char *pwd, char *s)
 {
   register char *tmp;
   tmp = crypt(pwd, s);
-  strcpy(pwd, tmp);
+  if (tmp == NULL) {
+    pwd[0] = '\0';
+    return;
+  }
+  strncpy(pwd, tmp, 31);
+  pwd[31] = '\0';
 }
 
 void
@@ -56,7 +61,8 @@ UserExists (char *uid, char *block)
         bprintf("No persona file\n");
         exit(1);
     }
-    strcpy(wk2, uid);
+    strncpy(wk2, uid, sizeof(wk2) - 1);
+    wk2[sizeof(wk2) - 1] = '\0';
     while (fgets(block, 255, unit))
     {
         GetFields(block, namefromfile, (char *)NULL);

@@ -64,10 +64,16 @@ Override ports or settings via environment variables or a `.env` file next to `d
 | Variable | Default | Description |
 | :--- | :--- | :--- |
 | `WEB_PORT` | `6780` | Host & container port for the Graphical Web Client / WebSocket bridge |
-| `MUD_PORT` | `6715` | Host & container port for classic Telnet / GMCP connections |
+| `MUD_PORT` | `6715` | Host & container port for classic Telnet / GMCP (bound to `127.0.0.1` by default in Compose) |
 | `WEB_HOST` | `0.0.0.0` | Interface the web bridge binds inside the container |
 | `MUD_HOST` | `127.0.0.1` | Internal address the web bridge connects to for `abermudd` |
 | `MAP_HISTORY_PATH` | `/app/mud/DATA/player/map_history.json` | Path where per-player explored Zone Map history is stored |
+| `ALLOWED_ORIGINS` | *(same-host)* | Optional comma-separated WebSocket `Origin` allowlist (e.g. `https://mud.example.com`) |
+| `MAX_WS_CONNS` | `40` | Maximum simultaneous WebSocket sessions |
+| `MAX_WS_PER_IP` | `6` | Maximum simultaneous WebSocket sessions per client IP |
+| `MAX_WS_RATE_PER_MIN` | `20` | Maximum new WebSocket upgrades per IP per minute |
+| `ABERMUD_ADMIN_USER` | *(empty)* | Optional character name written to `DATA/priv/prived` so they can run `unveil` |
+| `ABERMUD_ROOT_PASSWORD` | *(empty)* | Optional password set on `Root` during first boot (strongly recommended for public deploys!) |
 
 Example running the web interface on port `8080`:
 ```bash
@@ -96,22 +102,26 @@ On subsequent restarts, `world_file` is cleanly refreshed (clearing any stale cr
 
 ## First-Time Admin Setup (`Root` & `God`)
 
-### 1. Claim the Default `Root` Arch-Wizard Account
-On a brand-new install, `Root` (level `10001`, `LVL_ARCHWIZARD`) has **no preset password**. Log in as `Root` immediately after first boot to set your own password.
+### 1. Secure the Default `Root` Arch-Wizard Account
+Set `ABERMUD_ROOT_PASSWORD` before first boot so `Root` (level `10001`, `LVL_ARCHWIZARD`) cannot be claimed by another user:
+```bash
+ABERMUD_ROOT_PASSWORD=YourStrongPassword ABERMUD_ADMIN_USER=YourAdminName docker compose up --build -d
+```
+*(Note: AberMUD IV truncates passwords to 8 characters in its legacy `crypt()` auth — never reuse a real-world password!)*
 
 ### 2. Promoting Yourself to `God` (`level 68000`)
-To grant full God privileges (see [mud/WIZARD_GUIDE.md](mud/WIZARD_GUIDE.md) for all PFLAGS and rank rules):
+`DATA/priv/prived` ships **empty by default** for security (no legacy pre-authorized names). Set `ABERMUD_ADMIN_USER=YourAdminName` (or write your name into `/app/mud/DATA/priv/prived`), log in as `YourAdminName`, and run:
+```text
+unveil
+save
+```
+See [mud/WIZARD_GUIDE.md](mud/WIZARD_GUIDE.md) for all PFLAGS and rank rules.
 
-1. Replace the legacy default names in `/app/mud/DATA/priv/prived` inside the container (or mount your own `prived` file):
-   ```bash
-   docker compose exec abermud4 sh -c 'printf "YourAdminName\n" > /app/mud/DATA/priv/prived'
-   ```
-2. Log in as `YourAdminName` and run:
-   ```text
-   unveil
-   save
-   ```
-*(Tip: If you rebuild the image frequently, mount a host `./prived:/app/mud/DATA/priv/prived:ro` file in `docker-compose.yml` so your admin list persists across rebuilds.)*
+## Security Hardening Built In
+
+- **Non-root least-privilege container**: Runs as unprivileged `USER abermud` (`UID 10001`), with read-only application code (`/app/bridge`, `/app/web`), `cap_drop: [ALL]`, `no-new-privileges:true`, `pids_limit: 128`, and `mem_limit: 512m`.
+- **Network & WebSocket defenses**: Strict HTTP directory containment, CSP & security headers, WebSocket `Origin` validation (anti-CSWSH), 16 KB frame/buffer DoS cap, concurrent & per-IP rate limits, `abermudd` 64-connection cap without blocking DNS lookups, and localhost-only default binding for plaintext Telnet (`127.0.0.1:6715:6715`).
+- **TLS for Internet Deployments**: For public internet deployments, place port `6780` behind a TLS reverse proxy (Caddy, Nginx, or Traefik) — the web client automatically upgrades WebSockets to `wss://` when served over HTTPS.
 
 ---
 

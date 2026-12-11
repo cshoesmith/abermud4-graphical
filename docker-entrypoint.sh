@@ -17,15 +17,24 @@ done
 
 cd "${MUD_DIR}"
 
+# Optional host-configured God candidate (DATA/priv/prived is empty by default)
+if [ -n "${ABERMUD_ADMIN_USER:-}" ]; then
+  printf "%s\n" "${ABERMUD_ADMIN_USER}" > "${MUD_DIR}/DATA/priv/prived"
+  echo "==> Configured admin privilege entry in DATA/priv/prived."
+fi
+
 # Fresh install initialization when player database does not exist yet
+FIRST_BOOT=0
 if [ ! -f "${PLAYER_DIR}/uaf_rand" ]; then
-  echo "==> First boot: creating clean AberMUD IV player database (uninitialized Root)..."
+  echo "==> First boot: creating clean AberMUD IV player database..."
   ./generate uaf "${PLAYER_DIR}/uaf_rand"
+  FIRST_BOOT=1
 fi
 
 if [ ! -f "${PLAYER_DIR}/user_file" ]; then
   echo "==> First boot: creating clean AberMUD IV user_file..."
   ./generate userfile "${PLAYER_DIR}/user_file"
+  FIRST_BOOT=1
 fi
 
 # Always initialize a fresh world_file on container startup (clears stale slots)
@@ -34,22 +43,30 @@ echo "==> Populating live world_file (objects & mobiles)..."
 ./generate world world_file
 echo 0 > DATA/system/reset_n
 
-UF_BAK="/tmp/abermud_uf.$$"
-UAF_BAK="/tmp/abermud_uaf.$$"
-cp "${PLAYER_DIR}/user_file" "${UF_BAK}"
-cp "${PLAYER_DIR}/uaf_rand" "${UAF_BAK}"
-cleanup_restore() {
-  [ -f "${UF_BAK}" ] && mv -f "${UF_BAK}" "${PLAYER_DIR}/user_file"
-  [ -f "${UAF_BAK}" ] && mv -f "${UAF_BAK}" "${PLAYER_DIR}/uaf_rand"
-}
-trap cleanup_restore EXIT
+if [ "${FIRST_BOOT}" = "1" ] && [ -n "${ABERMUD_ROOT_PASSWORD:-}" ]; then
+  echo "==> Securing default Root Arch-Wizard account with configured ABERMUD_ROOT_PASSWORD..."
+  printf "root\ny\n%s\n%s\n\n1\nreset\nquit\n0\n" "${ABERMUD_ROOT_PASSWORD}" "${ABERMUD_ROOT_PASSWORD}" | ./abermud >/dev/null 2>&1 || true
+else
+  if [ "${FIRST_BOOT}" = "1" ]; then
+    echo "==> Notice: ABERMUD_ROOT_PASSWORD not set — log in as Root promptly to claim it."
+  fi
+  UF_BAK="/tmp/abermud_uf.$$"
+  UAF_BAK="/tmp/abermud_uaf.$$"
+  cp "${PLAYER_DIR}/user_file" "${UF_BAK}"
+  cp "${PLAYER_DIR}/uaf_rand" "${UAF_BAK}"
+  cleanup_restore() {
+    [ -f "${UF_BAK}" ] && mv -f "${UF_BAK}" "${PLAYER_DIR}/user_file"
+    [ -f "${UAF_BAK}" ] && mv -f "${UAF_BAK}" "${PLAYER_DIR}/uaf_rand"
+  }
+  trap cleanup_restore EXIT
 
-./generate userfile "${PLAYER_DIR}/user_file"
-./generate uaf "${PLAYER_DIR}/uaf_rand"
-printf "root\ny\nbootpass\nbootpass\n\n1\nreset\nquit\n0\n" | ./abermud >/dev/null 2>&1 || true
+  ./generate userfile "${PLAYER_DIR}/user_file"
+  ./generate uaf "${PLAYER_DIR}/uaf_rand"
+  printf "root\ny\nbootpass\nbootpass\n\n1\nreset\nquit\n0\n" | ./abermud >/dev/null 2>&1 || true
 
-cleanup_restore
-trap - EXIT
+  cleanup_restore
+  trap - EXIT
+fi
 
 # Start AberMUD IV Telnet/GMCP daemon (abermudd forks itself into background)
 ./Up

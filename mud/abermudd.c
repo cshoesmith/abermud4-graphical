@@ -27,28 +27,36 @@
 #define	DEF_PROG	"Exec"
 #define	EXEC_TRIES	6
 #define	EXEC_DELAY	10
+#define	MAX_CONNS	64
 #define	LOGFILE		"DATA/logs/socket.log"
+
+static volatile sig_atomic_t active_children = 0;
 
 static void
 reapchild(int sig)
 {
+  pid_t pid;
   (void)sig;
   while (1)
     {
-      switch (waitpid(-1, NULL, WNOHANG))
-	{
-	case 0 :
-	  return;
-	case -1 :
-	  if (errno == ECHILD)
-	    return;
-	  if (errno == EINTR)
-	    break;
-	  perror("wait3()");
-	  exit(errno);
-	default:
-	  break;
-	}
+      pid = waitpid(-1, NULL, WNOHANG);
+      if (pid > 0)
+        {
+          if (active_children > 0)
+            active_children--;
+          continue;
+        }
+      if (pid == 0)
+        return;
+      if (errno == ECHILD)
+        {
+          active_children = 0;
+          return;
+        }
+      if (errno == EINTR)
+        continue;
+      perror("waitpid()");
+      return;
     }
 }
 
@@ -218,21 +226,34 @@ main (int argc, char **argv)
       printf("New socket %d, error %d\n", ns, errno);
 #endif
 
-      /* Get host information */
-      hinfo = gethostbyaddr (&name.sin_addr, sizeof(struct in_addr),
-			     name.sin_family);
-      if (hinfo != NULL)
-	host = hinfo->h_name;
-      else
-	host = inet_ntoa(name.sin_addr);
+      /* Reap any exited children before checking concurrency limit */
+      reapchild(0);
+
+      /* Log numeric client IP directly (avoid blocking reverse-DNS lookups) */
+      host = inet_ntoa(name.sin_addr);
       now = time(NULL);
+
+      if (active_children >= MAX_CONNS)
+	{
+	  const char *busy = "Server is currently full. Please try again shortly.\r\n";
+	  printf("rejected at %.24s from %s (max %d connections)\n", ctime(&now), host, MAX_CONNS);
+	  fflush(stdout);
+	  (void)write(ns, busy, strlen(busy));
+	  close(ns);
+	  continue;
+	}
+
       printf("connect at %.24s from %s\n", ctime(&now), host);
       fflush(stdout);
 
       /* Fork a new process and hand off the socket */
       if ((rc = fork()) == -1)
 	perror("fork(client)");
-      else if (!rc)
+      else if (rc > 0)
+	{
+	  active_children++;
+	}
+      else
 	{
 	  int tries = EXEC_TRIES;
 

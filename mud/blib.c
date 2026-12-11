@@ -137,8 +137,8 @@ void sec_write(FILE *unit, int *block, int pos, int len)
 void
 cls()
 {
+    fputs("\033[H\033[2J", stdout);
     fflush(stdout);
-    (void)system("exec clear");
 }
 
 /* Convert a string to lowercase */

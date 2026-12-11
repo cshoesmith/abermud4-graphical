@@ -6,6 +6,13 @@ All notable features, artwork milestones, server telemetry updates, and deployme
 
 ## [1.0.0] — Complete Illustrated World, Multiplayer UI & Docker Deployment
 
+### Security Hardening (Ports `6780` & `6715`, C Engine & Docker)
+- **Admin Privilege Lockdown** (`mud/DATA/priv/prived`, `docker-entrypoint.sh`): Cleared legacy pre-authorized `prived` names (`Fish`, `Lad`, `Bernie`, `Jaf`, `Hogan`) by default and added optional `ABERMUD_ADMIN_USER` and `ABERMUD_ROOT_PASSWORD` first-boot env vars.
+- **Hardened Non-Root Docker Container** (`Dockerfile`, `docker-compose.yml`): Runs as unprivileged `USER abermud` (`UID 10001`) with read-only app/web files, `cap_drop: [ALL]`, `no-new-privileges:true`, `pids_limit: 128`, `mem_limit: 512m`, and localhost-only default binding for plaintext Telnet (`127.0.0.1:6715:6715`).
+- **Node HTTP/WebSocket Bridge Hardening** (`bridge/server.mjs`): Added strict `path.resolve()` directory containment, HTTP security headers & CSP, WebSocket `Origin` validation (anti-CSWSH), 16 KB frame/buffer DoS cap, 64 KB GMCP cap, concurrent & per-IP rate limits (`MAX_WS_CONNS`, `MAX_WS_PER_IP`, `MAX_WS_RATE_PER_MIN`), 30-min idle timeout, 3s `/api/world` & `/api/art` caching, and sanitized `/api/health` & error responses.
+- **Legacy C Server Hardening** (`mud/abermudd.c`, `mud/mudprog.c`, `mud/maint.c`, `mud/parse.c`, `mud/blib.c`, `mud/GNUmakefile`): Removed blocking `gethostbyaddr()` DNS lookup, added `MAX_CONNS = 64` fork cap, fixed `block[128]` → `block[256]` stack buffer size mismatch in `mudprog.c`, guarded `crypt() == NULL`, replaced `system()` calls in `systat` and `cls`, and compiled with `-O2 -fstack-protector-strong -D_FORTIFY_SOURCE=2 -fPIE -pie`.
+- **Client XSS Polish** (`web/public/app.js`): Added single-quote escaping (`'` → `&#39;`) in `escapeXml()`.
+
 ### Docker & Clean New-Install Packaging
 - **Multi-stage Docker build** (`Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.gitattributes`):
   - Compiles native Linux AberMUD IV binaries (`abermud`, `abermudd`, `generate`, `goaway`) in a Debian builder stage and packages them with Node 22 and the zero-dependency `bridge/server.mjs` + 100% world artwork.

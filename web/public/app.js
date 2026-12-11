@@ -2201,7 +2201,7 @@ function renderMiniMap(room) {
 }
 
 function escapeXml(str) {
-  return String(str).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  return String(str).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 /* ---------------- Text Stream Fallback (Weather, Password Prompt & Non-GMCP Room Match) ---------------- */

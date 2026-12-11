@@ -29,6 +29,71 @@ const HTTP_PORT = parseInt(process.env.WEB_PORT || '6780', 10);
 const MUD_HOST = process.env.MUD_HOST || '127.0.0.1';
 const MUD_PORT = parseInt(process.env.MUD_PORT || '6715', 10);
 
+// Defensive network limits (configurable via env)
+const MAX_WS_CONNS = parseInt(process.env.MAX_WS_CONNS || '40', 10);
+const MAX_WS_PER_IP = parseInt(process.env.MAX_WS_PER_IP || '6', 10);
+const MAX_WS_RATE_PER_MIN = parseInt(process.env.MAX_WS_RATE_PER_MIN || '20', 10);
+const MAX_WS_FRAME_BYTES = 16 * 1024;
+const MAX_GMCP_BYTES = 64 * 1024;
+const WS_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+const WORLD_CACHE_MS = 3000;
+const ALLOWED_ORIGINS = new Set(
+  (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+);
+
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Content-Security-Policy':
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'",
+};
+
+let worldCache = { expiresAt: 0, json: null };
+let artCache = { expiresAt: 0, json: null };
+
+let activeWsCount = 0;
+const activeWsByIp = new Map();
+const wsConnectTimestampsByIp = new Map();
+
+function getClientIp(req) {
+  return String(req.socket?.remoteAddress || 'unknown');
+}
+
+function isOriginAllowed(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true; // Non-browser clients omit Origin
+  let parsed;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+  if (ALLOWED_ORIGINS.size > 0 && ALLOWED_ORIGINS.has(parsed.origin.toLowerCase())) {
+    return true;
+  }
+  const reqHost = String(req.headers.host || '').trim().toLowerCase();
+  return Boolean(reqHost) && parsed.host.toLowerCase() === reqHost;
+}
+
+function checkWsRateLimit(ip) {
+  const now = Date.now();
+  const windowStart = now - 60_000;
+  const list = (wsConnectTimestampsByIp.get(ip) || []).filter((ts) => ts > windowStart);
+  if (list.length >= MAX_WS_RATE_PER_MIN) {
+    wsConnectTimestampsByIp.set(ip, list);
+    return false;
+  }
+  list.push(now);
+  wsConnectTimestampsByIp.set(ip, list);
+  return true;
+}
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
@@ -115,36 +180,70 @@ function getAvailableObjectArt() {
   return { files, byId, byName };
 }
 
-function serveFile(res, filePath) {
-  if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+function serveFileSafe(res, baseDir, relPath) {
+  const resolvedBase = path.resolve(baseDir);
+  const resolved = path.resolve(resolvedBase, relPath);
+  if (resolved !== resolvedBase && !resolved.startsWith(resolvedBase + path.sep)) {
     return false;
   }
-  const ext = path.extname(filePath).toLowerCase();
+  if (!fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
+    return false;
+  }
+  const ext = path.extname(resolved).toLowerCase();
   const isImage = ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.ico'].includes(ext);
   res.writeHead(200, {
+    ...SECURITY_HEADERS,
     'Content-Type': MIME[ext] || 'application/octet-stream',
     'Cache-Control': isImage ? 'public, max-age=300' : 'no-cache',
   });
-  fs.createReadStream(filePath).pipe(res);
+  fs.createReadStream(resolved).pipe(res);
   return true;
 }
 
 const server = http.createServer((req, res) => {
-  const urlPath = (req.url || '/').split('?')[0];
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Method Not Allowed');
+    return;
+  }
+
+  let urlPath;
+  try {
+    urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  } catch {
+    res.writeHead(400, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Bad Request');
+    return;
+  }
+  if (urlPath.includes('\0')) {
+    res.writeHead(400, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Bad Request');
+    return;
+  }
 
   if (urlPath === '/api/health') {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ok: true, mudHost: MUD_HOST, mudPort: MUD_PORT }));
+    res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    res.end(JSON.stringify({ ok: true }));
     return;
   }
 
   if (urlPath === '/api/art') {
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
-    res.end(JSON.stringify(getAvailableRoomArt()));
+    const now = Date.now();
+    if (!artCache.json || now >= artCache.expiresAt) {
+      artCache = { expiresAt: now + WORLD_CACHE_MS, json: JSON.stringify(getAvailableRoomArt()) };
+    }
+    res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    res.end(artCache.json);
     return;
   }
 
   if (urlPath === '/api/world') {
+    const now = Date.now();
+    if (worldCache.json && now < worldCache.expiresAt) {
+      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.end(worldCache.json);
+      return;
+    }
     const worldPath = path.join(dataDir, 'world.json');
     if (fs.existsSync(worldPath)) {
       const world = JSON.parse(fs.readFileSync(worldPath, 'utf8'));
@@ -160,25 +259,26 @@ const server = http.createServer((req, res) => {
       world.stats.illustratedRooms = count;
       world.mobArt = getAvailableMobArt();
       world.objectArt = getAvailableObjectArt();
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
-      res.end(JSON.stringify(world));
+      const serialized = JSON.stringify(world);
+      worldCache = { expiresAt: now + WORLD_CACHE_MS, json: serialized };
+      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.end(serialized);
       return;
     }
-    res.writeHead(404, { 'Content-Type': 'application/json' });
+    res.writeHead(404, { ...SECURITY_HEADERS, 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: 'world.json not generated yet. Run: npm run extract' }));
     return;
   }
 
-  // Serve room art, static data, and web client directly from web/public
-  const safeRel = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, '').replace(/^[/\\]+/, '');
-  const pubTarget = safeRel || 'index.html';
-  if (serveFile(res, path.join(webPublicDir, pubTarget))) return;
+  // Serve room art, static data, and web client with strict directory containment
+  const relPath = urlPath.replace(/^[/\\]+/, '') || 'index.html';
+  if (serveFileSafe(res, webPublicDir, relPath)) return;
 
   // Fallback to web/dist if present
-  if (serveFile(res, path.join(webDistDir, pubTarget))) return;
-  if (serveFile(res, path.join(webDistDir, 'index.html'))) return;
+  if (serveFileSafe(res, webDistDir, relPath)) return;
+  if (serveFileSafe(res, webDistDir, 'index.html')) return;
 
-  res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+  res.writeHead(404, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
   res.end('Not Found');
 });
 
@@ -314,7 +414,7 @@ function createTelnetFilter(mudSocket, onGmcp) {
       } else if (state === 4) {
         if (b === 255) {
           state = 5;
-        } else {
+        } else if (sbBuf.length < MAX_GMCP_BYTES) {
           sbBuf.push(b);
         }
       } else if (state === 5) {
@@ -325,7 +425,7 @@ function createTelnetFilter(mudSocket, onGmcp) {
           sbBuf = [];
           state = 0;
         } else if (b === 255) {
-          sbBuf.push(255);
+          if (sbBuf.length < MAX_GMCP_BYTES) sbBuf.push(255);
           state = 4;
         } else {
           state = 4;
@@ -338,18 +438,53 @@ function createTelnetFilter(mudSocket, onGmcp) {
 
 /* ---------------- WebSocket Upgrade -> TCP 6715 Bridge ---------------- */
 
+function rejectUpgrade(socket, statusLine) {
+  if (!socket.destroyed) {
+    socket.write(`HTTP/1.1 ${statusLine}\r\nConnection: close\r\n\r\n`);
+    socket.destroy();
+  }
+}
+
 server.on('upgrade', (req, socket) => {
   const urlPath = (req.url || '/').split('?')[0];
   if (urlPath !== '/ws') {
-    socket.destroy();
+    rejectUpgrade(socket, '404 Not Found');
+    return;
+  }
+
+  if (!isOriginAllowed(req)) {
+    rejectUpgrade(socket, '403 Forbidden');
     return;
   }
 
   const key = req.headers['sec-websocket-key'];
-  if (!key) {
-    socket.destroy();
+  if (!key || typeof key !== 'string' || key.length > 64) {
+    rejectUpgrade(socket, '400 Bad Request');
     return;
   }
+
+  const clientIp = getClientIp(req);
+  if (activeWsCount >= MAX_WS_CONNS) {
+    rejectUpgrade(socket, '503 Service Unavailable');
+    return;
+  }
+  const ipActive = activeWsByIp.get(clientIp) || 0;
+  if (ipActive >= MAX_WS_PER_IP || !checkWsRateLimit(clientIp)) {
+    rejectUpgrade(socket, '429 Too Many Requests');
+    return;
+  }
+
+  activeWsCount++;
+  activeWsByIp.set(clientIp, ipActive + 1);
+  let released = false;
+  const releaseSlot = () => {
+    if (released) return;
+    released = true;
+    activeWsCount = Math.max(0, activeWsCount - 1);
+    const cur = (activeWsByIp.get(clientIp) || 1) - 1;
+    if (cur <= 0) activeWsByIp.delete(clientIp);
+    else activeWsByIp.set(clientIp, cur);
+  };
 
   const accept = crypto
     .createHash('sha1')
@@ -366,6 +501,11 @@ server.on('upgrade', (req, socket) => {
       '',
     ].join('\r\n')
   );
+
+  socket.setTimeout(WS_IDLE_TIMEOUT_MS, () => {
+    if (!mud.destroyed) mud.end();
+    if (!socket.destroyed) socket.end();
+  });
 
   const mud = net.createConnection({ host: MUD_HOST, port: MUD_PORT });
   let lastHistoryPlayer = null;
@@ -391,7 +531,7 @@ server.on('upgrade', (req, socket) => {
   });
 
   mud.on('connect', () => {
-    wsSendJson(socket, { type: 'status', connected: true, host: MUD_HOST, port: MUD_PORT });
+    wsSendJson(socket, { type: 'status', connected: true });
   });
 
   mud.on('data', (chunk) => {
@@ -401,10 +541,10 @@ server.on('upgrade', (req, socket) => {
     }
   });
 
-  mud.on('error', (err) => {
+  mud.on('error', () => {
     wsSendJson(socket, {
       type: 'error',
-      message: `Cannot reach AberMUD IV server at ${MUD_HOST}:${MUD_PORT} (${err.message}). Make sure ./start-server.sh is running in WSL Ubuntu.`,
+      message: 'Game server is currently unreachable. Please try reconnecting shortly.',
     });
   });
 
@@ -415,6 +555,12 @@ server.on('upgrade', (req, socket) => {
 
   let rxBuf = Buffer.alloc(0);
   socket.on('data', (chunk) => {
+    if (rxBuf.length + chunk.length > MAX_WS_FRAME_BYTES) {
+      if (!mud.destroyed) mud.destroy();
+      socket.write(Buffer.from([0x88, 0x02, 0x03, 0xf1])); // WS Close 1009 (Message Too Big)
+      socket.destroy();
+      return;
+    }
     rxBuf = Buffer.concat([rxBuf, chunk]);
     while (rxBuf.length >= 2) {
       const opcode = rxBuf[0] & 0x0f;
@@ -428,8 +574,22 @@ server.on('upgrade', (req, socket) => {
         offset = 4;
       } else if (payloadLen === 127) {
         if (rxBuf.length < 10) return;
-        payloadLen = Number(rxBuf.readBigUInt64BE(2));
+        const bigLen = rxBuf.readBigUInt64BE(2);
+        if (bigLen > BigInt(MAX_WS_FRAME_BYTES)) {
+          if (!mud.destroyed) mud.destroy();
+          socket.write(Buffer.from([0x88, 0x02, 0x03, 0xf1]));
+          socket.destroy();
+          return;
+        }
+        payloadLen = Number(bigLen);
         offset = 10;
+      }
+
+      if (payloadLen > MAX_WS_FRAME_BYTES) {
+        if (!mud.destroyed) mud.destroy();
+        socket.write(Buffer.from([0x88, 0x02, 0x03, 0xf1]));
+        socket.destroy();
+        return;
       }
 
       const maskLen = masked ? 4 : 0;
@@ -455,9 +615,10 @@ server.on('upgrade', (req, socket) => {
         try {
           const msg = JSON.parse(payload.toString('utf8'));
           if (msg.type === 'input' && typeof msg.data === 'string' && !mud.destroyed) {
-            mud.write(msg.data, 'utf8');
+            mud.write(msg.data.slice(0, 1024), 'utf8');
           } else if (msg.type === 'command' && typeof msg.text === 'string' && !mud.destroyed) {
-            mud.write(msg.text + '\r\n', 'utf8');
+            const cleanCmd = msg.text.replace(/[\r\n\0]/g, ' ').slice(0, 1024);
+            mud.write(cleanCmd + '\r\n', 'utf8');
           }
         } catch {
           // Ignore malformed client frames
@@ -467,10 +628,12 @@ server.on('upgrade', (req, socket) => {
   });
 
   socket.on('close', () => {
+    releaseSlot();
     if (!mud.destroyed) mud.end();
   });
 
   socket.on('error', () => {
+    releaseSlot();
     if (!mud.destroyed) mud.destroy();
   });
 });

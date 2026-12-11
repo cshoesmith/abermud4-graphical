@@ -8,12 +8,26 @@ services:
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-6780}:6780"
-      - "${MUD_PORT:-6715}:6715"
+      # Classic Telnet port is bound to localhost by default for safety.
+      # To expose plaintext Telnet on LAN, change to "${MUD_PORT:-6715}:6715".
+      - "127.0.0.1:${MUD_PORT:-6715}:6715"
     environment:
       WEB_HOST: "0.0.0.0"
       WEB_PORT: "6780"
       MUD_HOST: "127.0.0.1"
       MUD_PORT: "6715"
+      MAX_WS_CONNS: "${MAX_WS_CONNS:-40}"
+      MAX_WS_PER_IP: "${MAX_WS_PER_IP:-6}"
+      MAX_WS_RATE_PER_MIN: "${MAX_WS_RATE_PER_MIN:-20}"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-}"
+      ABERMUD_ADMIN_USER: "${ABERMUD_ADMIN_USER:-}"
+      ABERMUD_ROOT_PASSWORD: "${ABERMUD_ROOT_PASSWORD:-}"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 512m
     volumes:
       - abermud_player_data:/app/mud/DATA/player
       - abermud_logs:/app/mud/DATA/logs

@@ -7,8 +7,8 @@ FFLAGS	= -DEXE_FILE="\"${EXEC}\"" -DGAME_DIR="\"${HOMEDIR}\""
 
 CC	= gcc
 CPP	= $(CC) -E -I.
-LFLAGS	= -lcrypt
-CFLAGS	= -O -g -fcommon -DSETVBUF -Wno-implicit-function-declaration -Wno-implicit-int -Wno-return-type -Wno-format -Wno-pointer-to-int-cast -Wno-int-to-pointer-cast
+LFLAGS	= -pie -lcrypt
+CFLAGS	= -O2 -g -fcommon -fstack-protector-strong -D_FORTIFY_SOURCE=2 -fPIE -DSETVBUF -Wno-implicit-function-declaration -Wno-implicit-int -Wno-return-type -Wno-format -Wno-pointer-to-int-cast -Wno-int-to-pointer-cast
 
 S_GEN = generate.c blib.c
 O_GEN = $(S_GEN:.c=.o)
@@ -43,7 +43,7 @@ convertloc: convertloc.c
 
 generate $(EXEC) abermudd goaway convertloc:
 	rm -f $@
-	${CC} -o $@ $^ ${LFLAGS}
+	${CC} ${CFLAGS} -o $@ $^ ${LFLAGS}
 
 pflags.h pflagnames.h lflags.h lflagnames.h oflags.h oflagnames.h: %: %.awk
 	awk -f $^ >$@

@@ -494,10 +494,7 @@ void doaction(int n)
     becom();
     break;
   case VERB_SYSTAT:
-    if (plev(mynum) >= LVL_WIZARD)
-      system("uptime; who");
-    else
-      system("finger");
+    usercom();
     break;
   case VERB_CONVERSE:
     convcom();
