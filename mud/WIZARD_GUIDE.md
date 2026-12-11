@@ -243,3 +243,18 @@ Used in `DATA/system/actions` (`aflags.h`) to define social/emote actions (`hug`
    - `lflags` — current room's LFLAGS
    - `show <object>` / `where <name>` — inspect object flags/state or locate anything
    - `zones` / `locations <zone>` — browse the 33 zones and 742 rooms
+
+---
+
+## 8. Graphical Web Client Privileges by Rank
+
+The graphical client (`web/public/app.js`) mirrors classic AberMUD IV information boundaries using real-time GMCP telemetry (`gmcp.c`):
+
+| Feature | Mortal (`0–11`) | Wizard (`12–9999`) | Arch-Wizard (`10000–67999`) | God (`68000+`) |
+| :--- | :--- | :--- | :--- | :--- |
+| **In-Room Player Sprite** | Adventurer silhouette coloured by level tier (6 tiers) | Radiant Gold **Wizard sprite** (hat, robes, orb staff) | Celestial Cyan-Gold **Wizard sprite + dashed halo** | Solar White-Gold **Wizard sprite + solid halo** |
+| **Active Users Popout (`user` / `users`)** | Player names + level colour dot/star | Names + **current room title & zone key** (`START1`) | Same as Wizard | Same as Wizard |
+| **Objects in Room** | Visible objects only (sprite + name + `LIT`) | Also sees **invisible & destroyed objects** (`INVIS` / `INVIS · --`, violet dashed outline) | Same as Wizard | Same as Wizard |
+| **Item `ATK` / `AC` Stats** | Hidden (only `(wielded)` / `(worn)` & point value) | Shown in **Inventory** & **Inspect Card** | Same as Wizard | Same as Wizard |
+| **Combat Spell Buttons** | `Missile`, `Fireball`, `Shock`, `Frost` (★ if catalyst carried, disabled if HP < 10 or `NoMagic`), PvP `Cripple`/`Blind`, `Potion` | Same + **`Zap`** & **`Heal`** (100% cast rate, ignores `NoMagic` & HP floor) | Same as Wizard | Same as Wizard |
+| **🎭 Mask Debug Overlay (`Ctrl+Shift+M`)** | Hidden | Hidden | **Enabled** (live mask overlay, 10% grid, `x%/y%` cursor, weather preview) | **Enabled** |
