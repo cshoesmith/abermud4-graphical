@@ -9,7 +9,7 @@ A modern illustrated graphical & multiplayer web interface built on top of **Abe
 - **Exploration, Combat & Multiplayer UI**: Per-player explored Zone Map (reveals visited rooms only), Local Map & Exits, clickable Movement/Sit-Stand/Flee controls, compact Item & Mob Inspect Cards (clicking or typing `examine`), Active Users header popout (names only for mortals; room locations for Wizards+), level-coloured player icons with distinct Wizard+ sprites, overhead & remote tell speech bubbles with a session Messages inbox, level/inventory-aware Combat Spell buttons (with Sulphur/Lodestone/Wintergreen ★ catalyst highlights & Powerstone cast-% tooltips), and rank-gated Wizard+/Arch-Wizard+ tools (invisible room objects, item `ATK`/`AC` stats, `🎭 Mask` preview).
 - **Zero-Dependency Runtime Bridge**: `bridge/server.mjs` uses only built-in Node.js modules — no `npm install` needed to run!
 
-See [CHANGELOG.md](CHANGELOG.md) for the full list of changes, [TODO.md](TODO.md) for the completed artwork & feature breakdown, and [mud/WIZARD_GUIDE.md](mud/WIZARD_GUIDE.md) for staff flags and rank-gated graphical features.
+See [DOCKER.md](DOCKER.md) for the full Docker install, volume backup, and admin setup guide, [CHANGELOG.md](CHANGELOG.md) for the full list of changes, [TODO.md](TODO.md) for the completed artwork & feature breakdown, and [mud/WIZARD_GUIDE.md](mud/WIZARD_GUIDE.md) for staff flags and rank-gated graphical features.
 
 ---
 
