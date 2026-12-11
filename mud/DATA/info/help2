@@ -8,7 +8,7 @@ WIZLOCK   WIZUNLOCK  ZAP                         |
 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 A[7mInformationalA[0m                                    | A[7mCommunicationA[0m
 LFLAGS    LOCATIONS  MOBILES  MWHO     OBJECTS   | WIZ
-PRIVS     TREASURES  SHOW     STATS    ZONES     |
+PFLAGS    TREASURES  SHOW     STATS    ZONES     |
 -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 A[7mSpells -- A[1;33mCombat spells kill mortals!A[0m            | A[7mWeather ControlA[0m
 BANG      BLIND      CRIPPLE  CURE     DEAFEN    | SUN   RAIN   STORM
