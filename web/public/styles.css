@@ -3181,9 +3181,80 @@ body.login-mode .terminal-content {
   border: 1px solid rgba(228, 184, 94, 0.2);
   border-radius: 8px;
   padding: 11px 13px;
-  max-height: 220px;
+  max-height: 300px;
   overflow-y: auto;
   white-space: pre-wrap;
+}
+
+.help-cmd-desc.is-pre-tabular {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  tab-size: 8;
+}
+
+.help-cmd-desc.has-table {
+  white-space: normal;
+}
+
+.help-desc-intro {
+  margin: 0 0 10px 0;
+  white-space: pre-wrap;
+}
+
+.help-flag-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.help-flag-table th {
+  text-align: left;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--gold);
+  padding: 5px 8px;
+  border-bottom: 1px solid rgba(228, 184, 94, 0.38);
+  background: rgba(228, 184, 94, 0.08);
+}
+
+.help-flag-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid rgba(228, 184, 94, 0.12);
+  vertical-align: middle;
+}
+
+.help-flag-table tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.help-flag-table td.flag-num {
+  width: 34px;
+  text-align: right;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
+  color: var(--gold-bright);
+  padding-right: 6px;
+}
+
+.help-flag-table td.flag-label {
+  color: #efe5d1;
+  padding-right: 14px;
+}
+
+.help-flag-table td.flag-sep {
+  border-left: 1px solid rgba(228, 184, 94, 0.24);
+}
+
+.help-flag-table td.flag-clickable {
+  cursor: pointer;
+}
+
+.help-flag-table td.flag-clickable:hover {
+  color: #fff6d6;
+  background: rgba(228, 184, 94, 0.14);
 }
 
 .help-example-box {

@@ -3602,11 +3602,93 @@ function showHelpGridView() {
   }
 }
 
+function renderHelpCommandDesc(cmdKey, desc) {
+  if (!el.helpCmdDesc) return;
+  el.helpCmdDesc.classList.remove('is-pre-tabular', 'has-table');
+
+  if (cmdKey === 'PFLAGS' || cmdKey === 'PRIVS') {
+    const lines = String(desc || '').split(/\r?\n/);
+    const introLines = [];
+    const flags = [];
+    for (const line of lines) {
+      // Match one or two "<num>\t<label>" columns on each line
+      const pairMatches = [...line.matchAll(/(?:^|\t+)(\d{1,2})\t+([^\t]+)/g)];
+      if (pairMatches.length > 0 && /^\s*\d{1,2}\t/.test(line)) {
+        for (const pm of pairMatches) {
+          flags.push({ num: Number(pm[1]), label: pm[2].trim() });
+        }
+      } else if (flags.length === 0) {
+        introLines.push(line);
+      }
+    }
+
+    if (flags.length > 0) {
+      flags.sort((a, b) => a.num - b.num);
+      const half = Math.ceil(flags.length / 2);
+      const left = flags.slice(0, half);
+      const right = flags.slice(half);
+      const introText = introLines.join('\n').trim();
+
+      let rowsHtml = '';
+      for (let i = 0; i < half; i++) {
+        const l = left[i];
+        const r = right[i];
+        rowsHtml += `
+          <tr>
+            <td class="flag-num flag-clickable" data-flag-num="${l.num}" title="Click to insert flag ${l.num}">${l.num}</td>
+            <td class="flag-label flag-clickable" data-flag-num="${l.num}" title="Click to insert flag ${l.num}">${escapeXml(l.label)}</td>
+            ${r
+              ? `<td class="flag-num flag-sep flag-clickable" data-flag-num="${r.num}" title="Click to insert flag ${r.num}">${r.num}</td>
+                 <td class="flag-label flag-clickable" data-flag-num="${r.num}" title="Click to insert flag ${r.num}">${escapeXml(r.label)}</td>`
+              : `<td class="flag-num flag-sep"></td><td class="flag-label"></td>`}
+          </tr>
+        `;
+      }
+
+      el.helpCmdDesc.classList.add('has-table');
+      el.helpCmdDesc.innerHTML = `
+        ${introText ? `<p class="help-desc-intro">${escapeXml(introText)}</p>` : ''}
+        <table class="help-flag-table" aria-label="PFLAGS reference table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Privilege</th>
+              <th class="flag-sep">#</th>
+              <th>Privilege</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+
+      el.helpCmdDesc.querySelectorAll('[data-flag-num]').forEach((cell) => {
+        cell.addEventListener('click', () => {
+          const num = cell.getAttribute('data-flag-num');
+          if (!el.helpCmdInput || !num) return;
+          const cur = el.helpCmdInput.value.trim();
+          const parts = cur.split(/\s+/);
+          const verb = parts[0] || cmdKey.toLowerCase();
+          const player = parts[1] && !/^\d+$/.test(parts[1]) ? parts[1] : '<player>';
+          const val = parts[3] === '0' ? '0' : '1';
+          el.helpCmdInput.value = `${verb} ${player} ${num} ${val}`;
+          el.helpCmdInput.focus();
+        });
+      });
+      return;
+    }
+  }
+
+  if (/\t/.test(desc)) {
+    el.helpCmdDesc.classList.add('is-pre-tabular');
+  }
+  el.helpCmdDesc.textContent = desc;
+}
+
 function showHelpCommandView(rawCmd) {
   const info = resolveHelpCommandInfo(rawCmd);
   if (el.helpCmdName) el.helpCmdName.textContent = info.key;
   if (el.helpCmdSyntax) el.helpCmdSyntax.textContent = info.syntax;
-  if (el.helpCmdDesc) el.helpCmdDesc.textContent = info.desc;
+  renderHelpCommandDesc(info.key, info.desc);
   if (el.helpCmdExample) {
     el.helpCmdExample.textContent = info.example;
     el.helpCmdExample.dataset.example = info.example;
