@@ -10,7 +10,10 @@
     "bridge": "node bridge/server.mjs",
     "dev:web": "npm --prefix web run dev",
     "build": "node scripts/extract-world.mjs && npm --prefix web run build",
-    "start": "node scripts/extract-world.mjs && node bridge/server.mjs"
+    "start": "node scripts/extract-world.mjs && node bridge/server.mjs",
+    "docker:build": "docker build -t abermud4-graphical .",
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down"
   },
   "dependencies": {
     "@google/genai": "^3.8.0"

@@ -59,7 +59,7 @@ pflags <player> <bit> <0|1>         # Turn flag <bit> off (0) or on (1) (require
 | **`3`** | `Operator` | Required to use `raw <msg>` (`parse.c`), which broadcasts a `** SYSTEM : <msg>` alert with bell characters to every player online. |
 | **`11`** | `Echo` | Allows using `echo`, `echoall`, and `echoto` (sending unattributed room/global text) even below `LVL_ARCHWIZARD` (`weather.c`). |
 | **`13`** | `Emote` | Allows using `emote` / `emoteto` even below level `11` (`LVL_NECROMANCER`) (`weather.c`). |
-| **`22`** | `ChangeTitle` | Allows a wizard (level `> 12`) to edit **their own** title in `DATA/player/titles` via `change title <me> <format>` (`change.c`). Example: `change title madman %s the Wise` (`%s` is replaced by the character's name). |
+| **`22`** | `ChangeTitle` | Allows a wizard (level `> 12`) to edit **their own** title in `DATA/player/titles` via `change title <me> <format>` (`change.c`). Example: `change title merlin %s the Wise` (`%s` is replaced by the character's name). |
 
 #### Protection & Stealth Flags
 

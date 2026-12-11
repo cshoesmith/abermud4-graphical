@@ -22,8 +22,9 @@ const masksDir = path.join(roomsDir, 'masks');
 const mobsDir = path.join(webPublicDir, 'mobs');
 const objectsDir = path.join(webPublicDir, 'objects');
 const dataDir = path.join(webPublicDir, 'data');
-const mapHistoryPath = path.join(rootDir, 'mud', 'DATA', 'player', 'map_history.json');
+const mapHistoryPath = process.env.MAP_HISTORY_PATH || path.join(rootDir, 'mud', 'DATA', 'player', 'map_history.json');
 
+const WEB_HOST = process.env.WEB_HOST || '127.0.0.1';
 const HTTP_PORT = parseInt(process.env.WEB_PORT || '6780', 10);
 const MUD_HOST = process.env.MUD_HOST || '127.0.0.1';
 const MUD_PORT = parseInt(process.env.MUD_PORT || '6715', 10);
@@ -474,7 +475,14 @@ server.on('upgrade', (req, socket) => {
   });
 });
 
-server.listen(HTTP_PORT, '127.0.0.1', () => {
-  console.log(`AberMUD IV Graphical Bridge listening on http://127.0.0.1:${HTTP_PORT}`);
+server.listen(HTTP_PORT, WEB_HOST, () => {
+  console.log(`AberMUD IV Graphical Bridge listening on http://${WEB_HOST}:${HTTP_PORT}`);
   console.log(`Bridging WebSocket /ws -> AberMUD IV TCP ${MUD_HOST}:${MUD_PORT}`);
 });
+
+for (const sig of ['SIGTERM', 'SIGINT']) {
+  process.on(sig, () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 2000).unref();
+  });
+}

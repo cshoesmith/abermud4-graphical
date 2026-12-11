@@ -1,0 +1,23 @@
+services:
+  abermud4:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: abermud4-graphical:latest
+    container_name: abermud4-graphical
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-6780}:6780"
+      - "${MUD_PORT:-6715}:6715"
+    environment:
+      WEB_HOST: "0.0.0.0"
+      WEB_PORT: "6780"
+      MUD_HOST: "127.0.0.1"
+      MUD_PORT: "6715"
+    volumes:
+      - abermud_player_data:/app/mud/DATA/player
+      - abermud_logs:/app/mud/DATA/logs
+
+volumes:
+  abermud_player_data:
+  abermud_logs:
