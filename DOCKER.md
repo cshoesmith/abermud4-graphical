@@ -133,8 +133,8 @@ An optional Compose overlay ([docker-compose.cloudflare.yml](docker-compose.clou
    - Go to **Cloudflare Zero Trust → Networks → Tunnels → Create a tunnel** (Cloudflared).
    - Name it (e.g. `abermud4`) and copy the **Tunnel Token**.
 2. **Route your custom domain**:
-   - Under **Public Hostname**, add your hostname (e.g. `mud.yourdomain.com`).
-   - Set **Service Type** to **`HTTP`** and **URL** to **`abermud4:6780`** *(Docker's internal service name — WebSockets work automatically!)*.
+   - Under **Routes → Add published application** (or **Public Hostname**), add your hostname (e.g. `mud.yourdomain.com` or apex `yourdomain.com`).
+   - Set **Service URL** to **`http://127.0.0.1:6780`** *(the `cloudflared` sidecar uses `network_mode: "service:abermud4"` so `127.0.0.1:6780` reaches the bridge directly and passes Cloudflare's URL validator — WebSockets work automatically!)*.
 3. **Set your `.env` file** (gitignored, never committed) next to `docker-compose.yml`:
    ```env
    CLOUDFLARE_TUNNEL_TOKEN=eyJhIjoi...your-token...
