@@ -45,14 +45,48 @@ const ALLOWED_ORIGINS = new Set(
     .filter(Boolean)
 );
 
-const SECURITY_HEADERS = {
+const BASE_SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-  'Content-Security-Policy':
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'",
 };
+
+const CSP_HTTP =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'";
+const CSP_HTTPS =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' wss:; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'";
+
+function getForwardedProto(req) {
+  if (!isTrustedProxyIp(req.socket?.remoteAddress)) return '';
+  const xfp = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  if (xfp === 'http' || xfp === 'https') return xfp;
+  const cfVisitor = req.headers['cf-visitor'];
+  if (typeof cfVisitor === 'string') {
+    try {
+      const scheme = String(JSON.parse(cfVisitor)?.scheme || '').toLowerCase();
+      if (scheme === 'http' || scheme === 'https') return scheme;
+    } catch {
+      // Ignore malformed header
+    }
+  }
+  return '';
+}
+
+function getSecurityHeaders(req) {
+  const isHttps = getForwardedProto(req) === 'https';
+  if (isHttps) {
+    return {
+      ...BASE_SECURITY_HEADERS,
+      'Strict-Transport-Security': 'max-age=31536000',
+      'Content-Security-Policy': CSP_HTTPS,
+    };
+  }
+  return {
+    ...BASE_SECURITY_HEADERS,
+    'Content-Security-Policy': CSP_HTTP,
+  };
+}
 
 let worldCache = { expiresAt: 0, json: null };
 let artCache = { expiresAt: 0, json: null };
@@ -218,7 +252,15 @@ function getClientIp(req) {
 
 function isOriginAllowed(req) {
   const origin = req.headers.origin;
-  if (!origin) return true; // Non-browser clients omit Origin
+  const trustedProxy = isTrustedProxyIp(req.socket?.remoteAddress);
+  const isProxiedPublic =
+    trustedProxy &&
+    Boolean(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.headers['x-forwarded-host']);
+  if (!origin) {
+    // Reject Origin-less WebSocket upgrades on public/proxied connections or when ALLOWED_ORIGINS is enforced.
+    // Direct local non-browser clients (without proxy headers or ALLOWED_ORIGINS) remain allowed.
+    return !isProxiedPublic && ALLOWED_ORIGINS.size === 0;
+  }
   let parsed;
   try {
     parsed = new URL(origin);
@@ -234,7 +276,7 @@ function isOriginAllowed(req) {
   if (reqHost && originHost === reqHost) return true;
 
   // Support local / Docker reverse proxies (Cloudflare Tunnel, Tailscale, Caddy, Nginx)
-  if (isTrustedProxyIp(req.socket?.remoteAddress)) {
+  if (trustedProxy) {
     const fwdHost = String(req.headers['x-forwarded-host'] || '').split(',')[0].trim().toLowerCase();
     if (fwdHost && originHost === fwdHost) return true;
   }
@@ -340,7 +382,7 @@ function getAvailableObjectArt() {
   return { files, byId, byName };
 }
 
-function serveFileSafe(res, baseDir, relPath) {
+function serveFileSafe(req, res, baseDir, relPath) {
   const resolvedBase = path.resolve(baseDir);
   const resolved = path.resolve(resolvedBase, relPath);
   if (resolved !== resolvedBase && !resolved.startsWith(resolvedBase + path.sep)) {
@@ -352,7 +394,7 @@ function serveFileSafe(res, baseDir, relPath) {
   const ext = path.extname(resolved).toLowerCase();
   const isImage = ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.ico'].includes(ext);
   res.writeHead(200, {
-    ...SECURITY_HEADERS,
+    ...getSecurityHeaders(req),
     'Content-Type': MIME[ext] || 'application/octet-stream',
     'Cache-Control': isImage ? 'public, max-age=300' : 'no-cache',
   });
@@ -361,8 +403,21 @@ function serveFileSafe(res, baseDir, relPath) {
 }
 
 const server = http.createServer((req, res) => {
+  const secHeaders = getSecurityHeaders(req);
+
+  // Defense-in-depth: redirect plaintext HTTP behind a reverse proxy to HTTPS
+  if (getForwardedProto(req) === 'http') {
+    const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    if (/^[a-z0-9.-]+(?::\d{1,5})?$/i.test(rawHost)) {
+      const targetUrl = typeof req.url === 'string' && req.url.startsWith('/') ? req.url : '/';
+      res.writeHead(301, { ...secHeaders, Location: `https://${rawHost}${targetUrl}` });
+      res.end();
+      return;
+    }
+  }
+
   if (req.method !== 'GET' && req.method !== 'HEAD') {
-    res.writeHead(405, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+    res.writeHead(405, { ...secHeaders, 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Method Not Allowed');
     return;
   }
@@ -371,25 +426,25 @@ const server = http.createServer((req, res) => {
   try {
     urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
   } catch {
-    res.writeHead(400, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+    res.writeHead(400, { ...secHeaders, 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Bad Request');
     return;
   }
   if (urlPath.includes('\0')) {
-    res.writeHead(400, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+    res.writeHead(400, { ...secHeaders, 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Bad Request');
     return;
   }
 
   if (urlPath === '/api/health') {
-    res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    res.writeHead(200, { ...secHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
     res.end(JSON.stringify({ ok: true }));
     return;
   }
 
   if (urlPath === '/api/help') {
     if (!helpCache) helpCache = buildHelpPayload();
-    res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    res.writeHead(200, { ...secHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
     res.end(helpCache);
     return;
   }
@@ -399,7 +454,7 @@ const server = http.createServer((req, res) => {
     if (!artCache.json || now >= artCache.expiresAt) {
       artCache = { expiresAt: now + WORLD_CACHE_MS, json: JSON.stringify(getAvailableRoomArt()) };
     }
-    res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    res.writeHead(200, { ...secHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
     res.end(artCache.json);
     return;
   }
@@ -407,7 +462,7 @@ const server = http.createServer((req, res) => {
   if (urlPath === '/api/world') {
     const now = Date.now();
     if (worldCache.json && now < worldCache.expiresAt) {
-      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.writeHead(200, { ...secHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(worldCache.json);
       return;
     }
@@ -428,24 +483,24 @@ const server = http.createServer((req, res) => {
       world.objectArt = getAvailableObjectArt();
       const serialized = JSON.stringify(world);
       worldCache = { expiresAt: now + WORLD_CACHE_MS, json: serialized };
-      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.writeHead(200, { ...secHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(serialized);
       return;
     }
-    res.writeHead(404, { ...SECURITY_HEADERS, 'Content-Type': 'application/json' });
+    res.writeHead(404, { ...secHeaders, 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: 'world.json not generated yet. Run: npm run extract' }));
     return;
   }
 
   // Serve room art, static data, and web client with strict directory containment
   const relPath = urlPath.replace(/^[/\\]+/, '') || 'index.html';
-  if (serveFileSafe(res, webPublicDir, relPath)) return;
+  if (serveFileSafe(req, res, webPublicDir, relPath)) return;
 
   // Fallback to web/dist if present
-  if (serveFileSafe(res, webDistDir, relPath)) return;
-  if (serveFileSafe(res, webDistDir, 'index.html')) return;
+  if (serveFileSafe(req, res, webDistDir, relPath)) return;
+  if (serveFileSafe(req, res, webDistDir, 'index.html')) return;
 
-  res.writeHead(404, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+  res.writeHead(404, { ...secHeaders, 'Content-Type': 'text/plain; charset=utf-8' });
   res.end('Not Found');
 });
 
@@ -619,6 +674,11 @@ server.on('upgrade', (req, socket) => {
     return;
   }
 
+  if (getForwardedProto(req) === 'http') {
+    rejectUpgrade(socket, '403 Forbidden');
+    return;
+  }
+
   if (!isOriginAllowed(req)) {
     rejectUpgrade(socket, '403 Forbidden');
     return;
@@ -782,9 +842,10 @@ server.on('upgrade', (req, socket) => {
         try {
           const msg = JSON.parse(payload.toString('utf8'));
           if (msg.type === 'input' && typeof msg.data === 'string' && !mud.destroyed) {
-            mud.write(msg.data.slice(0, 1024), 'utf8');
+            const cleanInput = msg.data.replace(/[\x00\u00ff]/g, '').slice(0, 1024);
+            if (cleanInput) mud.write(cleanInput, 'utf8');
           } else if (msg.type === 'command' && typeof msg.text === 'string' && !mud.destroyed) {
-            const cleanCmd = msg.text.replace(/[\r\n\0]/g, ' ').slice(0, 1024);
+            const cleanCmd = msg.text.replace(/[\r\n\x00\u00ff]/g, ' ').slice(0, 1024);
             mud.write(cleanCmd + '\r\n', 'utf8');
           }
         } catch {
