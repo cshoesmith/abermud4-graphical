@@ -13,6 +13,7 @@
     "start": "node scripts/extract-world.mjs && node bridge/server.mjs",
     "docker:build": "docker build -t abermud4-graphical .",
     "docker:up": "docker compose up --build -d",
+    "docker:up:cf": "docker compose -f docker-compose.yml -f docker-compose.cloudflare.yml up -d",
     "docker:down": "docker compose down"
   },
   "dependencies": {

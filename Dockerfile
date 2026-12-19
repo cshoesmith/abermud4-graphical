@@ -47,9 +47,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 # Keep application code & static web assets root-owned (read-only to abermud)
+# Copy large static artwork before small JS files to maximize layer caching
 COPY package.json /app/package.json
-COPY bridge /app/bridge
 COPY web /app/web
+COPY bridge /app/bridge
 COPY scripts/extract-world.mjs /app/scripts/extract-world.mjs
 COPY docker-entrypoint.sh /app/docker-entrypoint.sh
 COPY --from=mud-builder /app/mud /app/mud

@@ -121,7 +121,34 @@ See [mud/WIZARD_GUIDE.md](mud/WIZARD_GUIDE.md) for all PFLAGS and rank rules.
 
 - **Non-root least-privilege container**: Runs as unprivileged `USER abermud` (`UID 10001`), with read-only application code (`/app/bridge`, `/app/web`), `cap_drop: [ALL]`, `no-new-privileges:true`, `pids_limit: 128`, and `mem_limit: 512m`.
 - **Network & WebSocket defenses**: Strict HTTP directory containment, CSP & security headers, WebSocket `Origin` validation (anti-CSWSH), 16 KB frame/buffer DoS cap, concurrent & per-IP rate limits, `abermudd` 64-connection cap without blocking DNS lookups, and localhost-only default binding for plaintext Telnet (`127.0.0.1:6715:6715`).
-- **TLS for Internet Deployments**: For public internet deployments, place port `6780` behind a TLS reverse proxy (Caddy, Nginx, or Traefik) — the web client automatically upgrades WebSockets to `wss://` when served over HTTPS.
+- **TLS for Internet Deployments**: For public internet deployments, place port `6780` behind a TLS reverse proxy (Cloudflare Tunnel, Caddy, Nginx, or Traefik) — the web client automatically upgrades WebSockets to `wss://` when served over HTTPS, and `bridge/server.mjs` honors `CF-Connecting-IP`, `X-Forwarded-For`, and `X-Forwarded-Host` from trusted local/Docker proxy hops.
+
+---
+
+## Publishing on a Custom Domain with Cloudflare Tunnel
+
+An optional Compose overlay ([docker-compose.cloudflare.yml](docker-compose.cloudflare.yml)) runs the official `cloudflare/cloudflared` sidecar alongside `abermud4-graphical` — giving you free HTTPS + `wss://` on your own domain with **zero open router ports**:
+
+1. **Create a Tunnel in Cloudflare Zero Trust**:
+   - Go to **Cloudflare Zero Trust → Networks → Tunnels → Create a tunnel** (Cloudflared).
+   - Name it (e.g. `abermud4`) and copy the **Tunnel Token**.
+2. **Route your custom domain**:
+   - Under **Public Hostname**, add your hostname (e.g. `mud.yourdomain.com`).
+   - Set **Service Type** to **`HTTP`** and **URL** to **`abermud4:6780`** *(Docker's internal service name — WebSockets work automatically!)*.
+3. **Set your `.env` file** (gitignored, never committed) next to `docker-compose.yml`:
+   ```env
+   CLOUDFLARE_TUNNEL_TOKEN=eyJhIjoi...your-token...
+   ABERMUD_ROOT_PASSWORD=ChooseAStrong8CharPwd
+   ABERMUD_ADMIN_USER=YourAdminName
+   ALLOWED_ORIGINS=https://mud.yourdomain.com
+   ```
+   > **Important:** Set `ABERMUD_ROOT_PASSWORD` (or log in as `Root` locally first) **before** starting the public tunnel so nobody on the internet can claim the default `Root` Arch-Wizard account!
+4. **Launch both containers**:
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.cloudflare.yml up -d
+   ```
+   *(Or `npm run docker:up:cf`.)*
+5. Open **`https://mud.yourdomain.com`** — the graphical client automatically connects over encrypted **`wss://mud.yourdomain.com/ws`**, while your local machine can still reach `http://127.0.0.1:6780` and `127.0.0.1:6715`.
 
 ---
 

@@ -186,8 +186,34 @@ let activeWsCount = 0;
 const activeWsByIp = new Map();
 const wsConnectTimestampsByIp = new Map();
 
+function isTrustedProxyIp(rawIp) {
+  const ip = String(rawIp || '').replace(/^::ffff:/i, '');
+  if (!ip) return false;
+  if (ip === '127.0.0.1' || ip === '::1') return true;
+  if (/^10\./.test(ip)) return true;
+  if (/^192\.168\./.test(ip)) return true;
+  const m172 = ip.match(/^172\.(\d+)\./);
+  if (m172) {
+    const second = Number(m172[1]);
+    if (second >= 16 && second <= 31) return true;
+  }
+  return false;
+}
+
 function getClientIp(req) {
-  return String(req.socket?.remoteAddress || 'unknown');
+  const remoteIp = String(req.socket?.remoteAddress || 'unknown');
+  if (isTrustedProxyIp(remoteIp)) {
+    const cfIp = req.headers['cf-connecting-ip'];
+    if (typeof cfIp === 'string' && cfIp.trim()) {
+      return cfIp.trim();
+    }
+    const xff = req.headers['x-forwarded-for'];
+    if (typeof xff === 'string' && xff.trim()) {
+      const first = xff.split(',')[0].trim();
+      if (first) return first;
+    }
+  }
+  return remoteIp;
 }
 
 function isOriginAllowed(req) {
@@ -203,8 +229,16 @@ function isOriginAllowed(req) {
   if (ALLOWED_ORIGINS.size > 0 && ALLOWED_ORIGINS.has(parsed.origin.toLowerCase())) {
     return true;
   }
+  const originHost = parsed.host.toLowerCase();
   const reqHost = String(req.headers.host || '').trim().toLowerCase();
-  return Boolean(reqHost) && parsed.host.toLowerCase() === reqHost;
+  if (reqHost && originHost === reqHost) return true;
+
+  // Support local / Docker reverse proxies (Cloudflare Tunnel, Tailscale, Caddy, Nginx)
+  if (isTrustedProxyIp(req.socket?.remoteAddress)) {
+    const fwdHost = String(req.headers['x-forwarded-host'] || '').split(',')[0].trim().toLowerCase();
+    if (fwdHost && originHost === fwdHost) return true;
+  }
+  return false;
 }
 
 function checkWsRateLimit(ip) {

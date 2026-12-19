@@ -1,0 +1,30 @@
+# Cloudflare Tunnel sidecar overlay for custom domain HTTPS + WSS access
+# Usage:
+#   1. Create a tunnel in Cloudflare Zero Trust -> Networks -> Tunnels
+#   2. Add a Public Hostname (e.g. mud.yourdomain.com) -> HTTP -> abermud4:6780
+#   3. Set CLOUDFLARE_TUNNEL_TOKEN (and ABERMUD_ROOT_PASSWORD!) in .env or shell
+#   4. Start both containers:
+#        docker compose -f docker-compose.yml -f docker-compose.cloudflare.yml up -d
+
+services:
+  abermud4:
+    ports:
+      # When serving publicly via Cloudflare Tunnel, keep host ports bound to localhost
+      - "127.0.0.1:${WEB_PORT:-6780}:6780"
+      - "127.0.0.1:${MUD_PORT:-6715}:6715"
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: abermud4-cloudflared
+    restart: unless-stopped
+    depends_on:
+      abermud4:
+        condition: service_healthy
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: "${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in .env or environment}"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
