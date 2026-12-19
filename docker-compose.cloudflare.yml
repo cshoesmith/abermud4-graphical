@@ -8,7 +8,7 @@
 
 services:
   abermud4:
-    ports:
+    ports: !override
       # When serving publicly via Cloudflare Tunnel, keep host ports bound to localhost
       - "127.0.0.1:${WEB_PORT:-6780}:6780"
       - "127.0.0.1:${MUD_PORT:-6715}:6715"
