@@ -13,8 +13,12 @@
     "start": "node scripts/extract-world.mjs && node bridge/server.mjs",
     "docker:build": "docker build -t abermud4-graphical .",
     "docker:up": "docker compose up --build -d",
-    "docker:up:cf": "docker compose -f docker-compose.yml -f docker-compose.cloudflare.yml up -d",
-    "docker:down": "docker compose down"
+    "docker:up:cf": "docker compose --env-file .env -f docker-compose.yml -f docker-compose.cloudflare.yml up --build -d",
+    "docker:down": "docker compose down",
+    "deploy": "node scripts/deploy.mjs",
+    "deploy:local": "node scripts/deploy.mjs --local",
+    "ship": "node scripts/deploy.mjs --commit",
+    "backup": "node scripts/backup-players.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.8.0"

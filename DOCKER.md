@@ -154,11 +154,26 @@ An optional Compose overlay ([docker-compose.cloudflare.yml](docker-compose.clou
 
 ## Updating & Rebuilding Without Losing Players
 
-Pull new commits and rebuild — your `abermud_player_data` volume stays intact:
+See [WORKFLOW.md](WORKFLOW.md) for the full single-source-of-truth Git + Docker pipeline. For day-to-day updates from your local folder, use one command:
+
+```bash
+# Syntax-check -> commit & push to GitHub -> rebuild Docker -> verify /api/health
+npm run ship -- "Describe your change"
+
+# Or rebuild & verify Docker only (without committing to Git yet)
+npm run deploy
+
+# Back up live player accounts & explored maps to ./backups/ (gitignored)
+npm run backup
+```
+
+Your `abermud_player_data` volume stays intact across all rebuilds, and `Dockerfile` layer caching makes UI/bridge edits rebuild in seconds.
+
+Pulling updates on another machine:
 
 ```bash
 git pull
-docker compose up --build -d
+npm run deploy
 ```
 
 ---

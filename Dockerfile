@@ -35,6 +35,7 @@ RUN find /app/mud -maxdepth 1 -type f \( -name "*.sh" -o -name "Up" \) -exec sed
 
 # ==============================================================================
 # Stage 2: Hardened non-root runtime (Node 22 + AberMUD IV + 100% Artwork)
+# Layer order is optimized so small UI/bridge edits reuse cached MUD & artwork layers (~5s rebuilds).
 # ==============================================================================
 FROM node:22-bookworm-slim AS runtime
 
@@ -46,21 +47,27 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-# Keep application code & static web assets root-owned (read-only to abermud)
-# Copy large static artwork before small JS files to maximize layer caching
-COPY package.json /app/package.json
-COPY web /app/web
-COPY bridge /app/bridge
-COPY scripts/extract-world.mjs /app/scripts/extract-world.mjs
-COPY docker-entrypoint.sh /app/docker-entrypoint.sh
+# 1. Compiled MUD server & writable runtime tree (only invalidated when mud/ changes)
 COPY --from=mud-builder /app/mud /app/mud
-
-# Normalize entrypoint line endings, refresh world.json, and restrict write ownership to /app/mud
-RUN sed -i 's/\r$//' /app/docker-entrypoint.sh \
-  && chmod 0755 /app/docker-entrypoint.sh /app/mud/Up /app/mud/reset-fresh-install.sh \
-  && node /app/scripts/extract-world.mjs \
+RUN chmod 0755 /app/mud/Up /app/mud/reset-fresh-install.sh \
   && chmod -R u+rwX /app/mud \
   && chown -R abermud:abermud /app/mud
+
+# 2. Large static artwork & world data (root-owned / read-only to abermud; cached across JS/CSS edits)
+COPY web/public/rooms /app/web/public/rooms
+COPY web/public/mobs /app/web/public/mobs
+COPY web/public/objects /app/web/public/objects
+COPY web/public/data /app/web/public/data
+COPY scripts/extract-world.mjs /app/scripts/extract-world.mjs
+RUN node /app/scripts/extract-world.mjs
+
+# 3. Entrypoint & small frequently-edited web/bridge code LAST for fast incremental deploys
+COPY package.json /app/package.json
+COPY docker-entrypoint.sh /app/docker-entrypoint.sh
+RUN sed -i 's/\r$//' /app/docker-entrypoint.sh \
+  && chmod 0755 /app/docker-entrypoint.sh
+COPY web/public/*.html web/public/*.css web/public/*.js /app/web/public/
+COPY bridge /app/bridge
 
 ENV TERM=xterm-256color \
     WEB_HOST=0.0.0.0 \

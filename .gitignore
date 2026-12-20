@@ -1,6 +1,7 @@
 # Node / Web
 node_modules/
 web/dist/
+backups/
 .env
 .env.*
 
