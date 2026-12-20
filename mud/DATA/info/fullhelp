@@ -250,6 +250,7 @@ as a hostile action.  Wizards  may summon items,  either by name or by
 object number.  This spell is available to Conjurer and above.
 ^
 TRANSLOCATE [user/mobile/item]
+TRANS [user/mobile/item]
 
 Same as summon, but without the unpleasant side effect of dropping
 everything.  This spell is available to Necromancer and above.
@@ -509,7 +510,7 @@ sends a lightning bolt at your victim.
 ^
 EXORCISE [player]
 
-Wizard command.  Kick someone off the game without killing them.
+Arch-Wizard command.  Kick someone off the game without killing them.
 ^
 CRASH
 
@@ -758,4 +759,66 @@ Example: "*help mail"
 DELETEUSER [player]
 
 Deletes a player from the game data files.
+^
+FROB <player>
+
+Arch-Wizard command.  Interactively edit a player's level, score, and
+strength (works on both online players and offline saved personas).
+Arch-Wizards cannot frob other Arch-Wizards or promote above level 9999;
+only a God can frob Arch-Wizards or promote to Arch-Wizard/God.
+^
+OBJECTS
+
+Wizard command.  Lists all objects in the world along with their current
+locations, flags, and states.
+^
+TREASURES
+
+Wizard command.  Lists all treasures currently in the world that have not
+yet been dropped into a sacrificial pit.
+^
+WHERE <object>
+
+Locates all instances of an object in the world (and shows who carries or
+holds it).  Available to Necromancers and above (always succeeds for Wizards).
+^
+MISSILE <target>
+
+Hurls a magic missile at a mobile or player in the same room.  Cast chance
+scales with your level and any Powerstones carried (always succeeds for Wizards).
+^
+SHOCK <target>
+
+Blasts a target with a bolt of lightning.  Carrying a Lodestone empowers
+the spell for extra damage.  Combat spells can kill mortals.
+^
+FIREBALL <target>
+
+Launches a blazing fireball at a target.  Carrying Sulphur empowers the
+spell for extra damage.  Combat spells can kill mortals.
+^
+FROST <target>
+
+Blasts a target with an icy cone of frost.  Carrying Wintergreen empowers
+the spell for extra damage.  Combat spells can kill mortals.
+^
+BLIND <player>
+
+Casts blindness on a player so they cannot see rooms or objects until
+cured (see CURE).  Cannot affect players with the NoHassle flag.
+^
+CRIPPLE <player>
+
+Cripples a player so they cannot move between rooms until cured (see CURE).
+Cannot affect players with the NoHassle flag.
+^
+DEAFEN <player>
+
+Deafens a player so they cannot hear speech or shouts until cured (see CURE).
+Cannot affect players with the NoHassle flag.
+^
+MUTE <player>
+
+Silences a player so they cannot speak or shout until cured (see CURE).
+Cannot affect players with the NoHassle flag.
 ^
