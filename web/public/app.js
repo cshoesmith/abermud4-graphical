@@ -64,6 +64,7 @@ const state = {
   gmcpActive: false,
   inGame: false,
   lastGmcp: null,
+  lastLiveExitsJson: '',
   ws: null,
   connected: false,
   passwordMode: false,
@@ -368,9 +369,16 @@ function handleGmcp(data) {
   if (data.room && typeof data.room.id === 'number') {
     if (!state.inGame) setInGameMode(true);
     const room = state.roomsById.get(data.room.id) || state.roomsByKey.get(data.room.key);
+    const exitsJson = JSON.stringify(data.room.exits || null);
     if (room && (!state.currentRoom || state.currentRoom.id !== room.id)) {
+      state.lastLiveExitsJson = exitsJson;
       hidePopover();
       renderRoomScene(room);
+    } else if (room && exitsJson !== state.lastLiveExitsJson) {
+      // Live exits changed while staying in the same room (e.g. push mirror, open door, light torch)
+      state.lastLiveExitsJson = exitsJson;
+      renderCompass(room);
+      renderMiniMap(room);
     }
   }
 
@@ -2158,8 +2166,26 @@ function renderRoomScene(room) {
   }
 }
 
+function getActiveExits(room) {
+  if (!room) return {};
+  if (
+    state.gmcpActive &&
+    state.lastGmcp?.room?.id === room.id &&
+    state.lastGmcp.room.exits &&
+    typeof state.lastGmcp.room.exits === 'object'
+  ) {
+    return state.lastGmcp.room.exits;
+  }
+  // Fallback before GMCP arrives: never reveal closed/untriggered door or special exits (> 0)
+  const visible = {};
+  for (const [dir, target] of Object.entries(room.exits || {})) {
+    if (typeof target === 'number' && target < 0) visible[dir] = target;
+  }
+  return visible;
+}
+
 function renderCompass(room) {
-  const exits = room.exits || {};
+  const exits = getActiveExits(room);
   document.querySelectorAll('.dir-btn[data-dir]').forEach((btn) => {
     const dir = btn.dataset.dir;
     const target = exits[dir];
@@ -2191,7 +2217,7 @@ function renderMiniMap(room) {
   };
 
   let markup = '';
-  const exits = room.exits || {};
+  const exits = getActiveExits(room);
 
   for (const [dir, target] of Object.entries(exits)) {
     const [dx, dy] = offsets[dir] || [0, 0];
@@ -3911,7 +3937,7 @@ el.btnFlee.addEventListener('click', () => {
   if (state.lastGmcp?.vitals?.sitting) {
     sendCommand('stand', { recordHistory: false });
   }
-  const exits = Object.entries(state.currentRoom?.exits || {});
+  const exits = Object.entries(getActiveExits(state.currentRoom));
   const openExit = exits.find(([, target]) => target < 0) || exits[0];
   sendCommand(openExit ? `flee ${openExit[0]}` : 'flee');
 });

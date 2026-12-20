@@ -14,6 +14,8 @@
 #include "pflags.h"
 #include "objects.h"
 #include "mobiles.h"
+#include "locations.h"
+#include "loctable.h"
 #include "support.h"
 #include "objsys.h"
 #include "blood.h"
@@ -139,11 +141,41 @@ void gmcp_send_state(void)
   json_append_str(&p, end, rkey);
   json_appendf(&p, end, ",\"title\":");
   json_append_str(&p, end, exists(loc) ? sdesc(loc) : "Unknown");
-  json_appendf(&p, end, ",\"dark\":%s,\"blind\":%s,\"peaceful\":%s,\"weather\":\"%s\"}",
+  json_appendf(&p, end, ",\"dark\":%s,\"blind\":%s,\"peaceful\":%s,\"weather\":\"%s\",\"exits\":{",
                dark ? "true" : "false",
                blind ? "true" : "false",
                testpeace() ? "true" : "false",
                wname);
+  if (!dark && !blind && exists(loc)) {
+    static const char *dir_names[6] = { "north", "east", "south", "west", "up", "down" };
+    first = 1;
+    for (i = 0; i < 6; i++) {
+      int newch = getexit(loc, i);
+      if (newch == 10200) {
+        if (state(OBJ_PIT) == 0)
+          newch = -162;
+      } else if (newch == 10000) {
+        newch = -2445;
+      } else if (newch == 10001) {
+        newch = -2444;
+      } else if (newch > 999 && newch < 2000) {
+        int drnum = newch - 1000;
+        int droff = drnum ^ 1;
+        if (drnum >= 0 && drnum < numobs && droff >= 0 && droff < numobs && state(drnum) == 0) {
+          newch = oloc(droff);
+        }
+      }
+      if (newch == RM_OPERA8 && i == 0 && state(OBJ_RUBBLE) == 0) {
+        newch = 0;
+      }
+      if (newch >= 0)
+        continue;
+      if (!first) json_appendf(&p, end, ",");
+      first = 0;
+      json_appendf(&p, end, "\"%s\":%d", dir_names[i], newch);
+    }
+  }
+  json_appendf(&p, end, "}}");
 
   json_appendf(&p, end, ",\"vitals\":{\"name\":");
   json_append_str(&p, end, pname(mynum));
