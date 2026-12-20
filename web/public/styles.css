@@ -1572,12 +1572,16 @@ body.login-mode .terminal-content {
   height: 100%;
   object-fit: cover;
   opacity: 0;
+  pointer-events: none;
+  z-index: 0;
   transition: opacity 0.65s ease;
   transform: scale(1.02);
 }
 
 .scene-img.visible {
   opacity: 1;
+  pointer-events: auto;
+  z-index: 1;
 }
 
 .scene-vignette {

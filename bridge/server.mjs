@@ -310,6 +310,15 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 
+function assetVersionTag(filePath) {
+  try {
+    const st = fs.statSync(filePath);
+    return `${st.size.toString(36)}-${Math.floor(st.mtimeMs / 1000).toString(36)}`;
+  } catch {
+    return '0';
+  }
+}
+
 function getAvailableRoomArt() {
   const map = {};
   if (!fs.existsSync(roomsDir)) return map;
@@ -317,7 +326,8 @@ function getAvailableRoomArt() {
     const ext = path.extname(file).toLowerCase();
     if (!['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) continue;
     const key = path.basename(file, ext).toLowerCase();
-    map[key] = `/rooms/${file}`;
+    const v = assetVersionTag(path.join(roomsDir, file));
+    map[key] = `/rooms/${file}?v=${v}`;
   }
   return map;
 }
@@ -329,7 +339,8 @@ function getAvailableWeatherMasks() {
     const ext = path.extname(file).toLowerCase();
     if (!['.png', '.webp', '.svg'].includes(ext)) continue;
     const key = path.basename(file, ext).toLowerCase();
-    map[key] = `/rooms/masks/${file}`;
+    const v = assetVersionTag(path.join(masksDir, file));
+    map[key] = `/rooms/masks/${file}?v=${v}`;
   }
   return map;
 }
@@ -352,7 +363,8 @@ function getAvailableMobArt() {
       }
     }
     if (!map[slug]) map[slug] = {};
-    map[slug][state] = `/mobs/${file}`;
+    const v = assetVersionTag(path.join(mobsDir, file));
+    map[slug][state] = `/mobs/${file}?v=${v}`;
   }
   return map;
 }
@@ -364,7 +376,8 @@ function getAvailableObjectArt() {
       const ext = path.extname(file).toLowerCase();
       if (!['.png', '.webp', '.svg'].includes(ext)) continue;
       const slug = path.basename(file, ext).toLowerCase();
-      files[slug] = `/objects/${file}`;
+      const v = assetVersionTag(path.join(objectsDir, file));
+      files[slug] = `/objects/${file}?v=${v}`;
     }
   }
   let byId = {};
