@@ -406,10 +406,29 @@ function serveFileSafe(req, res, baseDir, relPath) {
   }
   const ext = path.extname(resolved).toLowerCase();
   const isImage = ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.ico'].includes(ext);
+
+  // Inject cache-busting ?v= tags into index.html so Cloudflare/browser caches
+  // never serve stale styles.css or app.js after a deploy.
+  if (ext === '.html' && path.basename(resolved) === 'index.html') {
+    const dir = path.dirname(resolved);
+    const cssV = assetVersionTag(path.join(dir, 'styles.css'));
+    const jsV = assetVersionTag(path.join(dir, 'app.js'));
+    const html = fs.readFileSync(resolved, 'utf8')
+      .replace(/href="\/styles\.css(?:\?[^"]*)?"/g, `href="/styles.css?v=${cssV}"`)
+      .replace(/src="\/app\.js(?:\?[^"]*)?"/g, `src="/app.js?v=${jsV}"`);
+    res.writeHead(200, {
+      ...getSecurityHeaders(req),
+      'Content-Type': MIME[ext],
+      'Cache-Control': 'no-store, no-cache, must-revalidate',
+    });
+    res.end(html);
+    return true;
+  }
+
   res.writeHead(200, {
     ...getSecurityHeaders(req),
     'Content-Type': MIME[ext] || 'application/octet-stream',
-    'Cache-Control': isImage ? 'public, max-age=300' : 'no-cache',
+    'Cache-Control': isImage ? 'public, max-age=300' : 'no-store, no-cache, must-revalidate',
   });
   fs.createReadStream(resolved).pipe(res);
   return true;

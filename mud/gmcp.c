@@ -146,36 +146,58 @@ void gmcp_send_state(void)
                blind ? "true" : "false",
                testpeace() ? "true" : "false",
                wname);
-  if (!dark && !blind && exists(loc)) {
+  {
     static const char *dir_names[6] = { "north", "east", "south", "west", "up", "down" };
-    first = 1;
-    for (i = 0; i < 6; i++) {
-      int newch = getexit(loc, i);
-      if (newch == 10200) {
-        if (state(OBJ_PIT) == 0)
-          newch = -162;
-      } else if (newch == 10000) {
-        newch = -2445;
-      } else if (newch == 10001) {
-        newch = -2444;
-      } else if (newch > 999 && newch < 2000) {
-        int drnum = newch - 1000;
-        int droff = drnum ^ 1;
-        if (drnum >= 0 && drnum < numobs && droff >= 0 && droff < numobs && state(drnum) == 0) {
-          newch = oloc(droff);
+    int secret_dest[6] = { 0, 0, 0, 0, 0, 0 };
+    int is_wiz = (plev(mynum) >= LVL_WIZARD) ? 1 : 0;
+
+    if (!dark && !blind && exists(loc)) {
+      first = 1;
+      for (i = 0; i < 6; i++) {
+        int newch = getexit(loc, i);
+        if (newch == 10200) {
+          if (state(OBJ_PIT) == 0)
+            newch = -162;
+          else if (is_wiz)
+            secret_dest[i] = -162;
+        } else if (newch == 10000) {
+          newch = -2445;
+        } else if (newch == 10001) {
+          newch = -2444;
+        } else if (newch > 999 && newch < 2000) {
+          int drnum = newch - 1000;
+          int droff = drnum ^ 1;
+          if (drnum >= 0 && drnum < numobs && droff >= 0 && droff < numobs) {
+            if (state(drnum) == 0) {
+              newch = oloc(droff);
+            } else if (is_wiz && oloc(droff) < 0) {
+              secret_dest[i] = oloc(droff);
+            }
+          }
         }
+        if (newch == RM_OPERA8 && i == 0 && state(OBJ_RUBBLE) == 0) {
+          if (is_wiz) secret_dest[i] = RM_OPERA8;
+          newch = 0;
+        }
+        if (newch >= 0)
+          continue;
+        if (!first) json_appendf(&p, end, ",");
+        first = 0;
+        json_appendf(&p, end, "\"%s\":%d", dir_names[i], newch);
       }
-      if (newch == RM_OPERA8 && i == 0 && state(OBJ_RUBBLE) == 0) {
-        newch = 0;
-      }
-      if (newch >= 0)
-        continue;
-      if (!first) json_appendf(&p, end, ",");
-      first = 0;
-      json_appendf(&p, end, "\"%s\":%d", dir_names[i], newch);
     }
+    json_appendf(&p, end, "},\"secretExits\":{");
+    if (is_wiz && !dark && !blind && exists(loc)) {
+      first = 1;
+      for (i = 0; i < 6; i++) {
+        if (secret_dest[i] >= 0) continue;
+        if (!first) json_appendf(&p, end, ",");
+        first = 0;
+        json_appendf(&p, end, "\"%s\":%d", dir_names[i], secret_dest[i]);
+      }
+    }
+    json_appendf(&p, end, "}}");
   }
-  json_appendf(&p, end, "}}");
 
   json_appendf(&p, end, ",\"vitals\":{\"name\":");
   json_append_str(&p, end, pname(mynum));

@@ -369,7 +369,10 @@ function handleGmcp(data) {
   if (data.room && typeof data.room.id === 'number') {
     if (!state.inGame) setInGameMode(true);
     const room = state.roomsById.get(data.room.id) || state.roomsByKey.get(data.room.key);
-    const exitsJson = JSON.stringify(data.room.exits || null);
+    const exitsJson = JSON.stringify({
+      exits: data.room.exits || null,
+      secretExits: data.room.secretExits || null,
+    });
     if (room && (!state.currentRoom || state.currentRoom.id !== room.id)) {
       state.lastLiveExitsJson = exitsJson;
       hidePopover();
@@ -2184,20 +2187,44 @@ function getActiveExits(room) {
   return visible;
 }
 
+function getWizardSecretExits(room) {
+  if (!room || !isWizard()) return {};
+  if (
+    state.gmcpActive &&
+    state.lastGmcp?.room?.id === room.id &&
+    state.lastGmcp.room.secretExits &&
+    typeof state.lastGmcp.room.secretExits === 'object'
+  ) {
+    return state.lastGmcp.room.secretExits;
+  }
+  return {};
+}
+
 function renderCompass(room) {
   const exits = getActiveExits(room);
+  const secretExits = getWizardSecretExits(room);
   document.querySelectorAll('.dir-btn[data-dir]').forEach((btn) => {
     const dir = btn.dataset.dir;
     const target = exits[dir];
+    const secretTarget = !target ? secretExits[dir] : null;
     if (target) {
       btn.classList.add('active');
+      btn.classList.remove('secret-exit');
       const destRoom = target < 0 ? state.roomsById.get(target) : null;
       const known = destRoom && state.visitedKeys.has(destRoom.key.toLowerCase());
       btn.title = known
         ? `${dir.toUpperCase()} → ${destRoom.title} (${destRoom.key.toUpperCase()})`
         : `${dir.toUpperCase()} → Unexplored`;
+    } else if (secretTarget) {
+      btn.classList.remove('active');
+      btn.classList.add('secret-exit');
+      const destRoom = secretTarget < 0 ? state.roomsById.get(secretTarget) : null;
+      btn.title = destRoom
+        ? `${dir.toUpperCase()} (Wizard sight: closed/secret) → ${destRoom.title} (${destRoom.key.toUpperCase()})`
+        : `${dir.toUpperCase()} (Wizard sight: closed/secret exit)`;
     } else {
       btn.classList.remove('active');
+      btn.classList.remove('secret-exit');
       btn.title = `${dir.toUpperCase()} (No exit)`;
     }
   });
@@ -2218,14 +2245,23 @@ function renderMiniMap(room) {
 
   let markup = '';
   const exits = getActiveExits(room);
+  const secretExits = getWizardSecretExits(room);
 
   for (const [dir, target] of Object.entries(exits)) {
     const [dx, dy] = offsets[dir] || [0, 0];
     const x2 = cx + dx;
     const y2 = cy + dy;
-    const dashed = target > 0 || dir === 'up' || dir === 'down' ? 'stroke-dasharray="4 3"' : '';
+    const dashed = dir === 'up' || dir === 'down' ? 'stroke-dasharray="4 3"' : '';
     const lineColor = dir === 'up' || dir === 'down' ? 'rgba(110,212,229,0.6)' : 'rgba(228,184,94,0.48)';
     markup += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="${lineColor}" stroke-width="1.6" ${dashed} />`;
+  }
+
+  for (const [dir] of Object.entries(secretExits)) {
+    if (exits[dir]) continue;
+    const [dx, dy] = offsets[dir] || [0, 0];
+    const x2 = cx + dx;
+    const y2 = cy + dy;
+    markup += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="rgba(167,139,250,0.65)" stroke-width="1.5" stroke-dasharray="4 3" />`;
   }
 
   for (const [dir, target] of Object.entries(exits)) {
@@ -2249,6 +2285,28 @@ function renderMiniMap(room) {
         <title>${escapeXml(fullTitle)}</title>
         <rect x="${nx - 55}" y="${ny - 15}" width="110" height="30" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${visited ? 1.4 : 1}" />
         <text x="${nx}" y="${ny + 3.5}" text-anchor="middle" fill="${textFill}" font-size="10.2" font-family="system-ui,sans-serif"><tspan fill="#f8d88a" font-weight="700">${dirLetter}:</tspan> ${escapeXml(shortName)}</text>
+      </g>
+    `;
+  }
+
+  for (const [dir, target] of Object.entries(secretExits)) {
+    if (exits[dir]) continue;
+    const [dx, dy] = offsets[dir] || [0, 0];
+    const nx = cx + dx;
+    const ny = cy + dy;
+    const dest = target < 0 ? state.roomsById.get(target) : null;
+    const dirLetter = dir[0].toUpperCase();
+    const rawName = dest ? dest.title : 'Secret';
+    const shortName = rawName.length > 11 ? rawName.slice(0, 10) + '…' : rawName;
+    const fullTitle = dest
+      ? `${dir.toUpperCase()} (Wizard sight: closed/secret) → ${dest.title} (${dest.key.toUpperCase()})`
+      : `${dir.toUpperCase()} (Wizard sight: closed/secret exit)`;
+
+    markup += `
+      <g class="map-node is-secret" data-dir="${dir}" style="cursor:pointer">
+        <title>${escapeXml(fullTitle)}</title>
+        <rect x="${nx - 55}" y="${ny - 15}" width="110" height="30" rx="6" fill="rgba(42,27,68,0.68)" stroke="rgba(167,139,250,0.75)" stroke-width="1.2" stroke-dasharray="4 3" />
+        <text x="${nx}" y="${ny + 3.5}" text-anchor="middle" fill="#d8c8ff" font-size="10" font-family="system-ui,sans-serif"><tspan fill="#c4b5fd" font-weight="700">${dirLetter}✦:</tspan> ${escapeXml(shortName)}</text>
       </g>
     `;
   }

@@ -2232,6 +2232,19 @@ body.login-mode .terminal-content {
   transform: translateY(-1px);
 }
 
+.dir-btn.secret-exit {
+  background: rgba(42, 27, 68, 0.58);
+  border: 1px dashed rgba(167, 139, 250, 0.72);
+  color: #d8c8ff;
+  box-shadow: 0 0 8px rgba(167, 139, 250, 0.16);
+}
+
+.dir-btn.secret-exit:hover {
+  background: rgba(65, 42, 108, 0.72);
+  border-color: #c4b5fd;
+  transform: translateY(-1px);
+}
+
 .dir-btn.dir-look {
   color: var(--parchment);
   border-color: rgba(255, 240, 210, 0.18);
