@@ -38,6 +38,9 @@
       </div>
 
       <div class="topbar-actions">
+        <button type="button" id="btnSuggestions" class="btn btn-subtle suggestions-header-btn" title="Send enhancement ideas or bug reports to the Gods">
+          💡 Suggestions <span class="suggestions-count-badge" id="suggestionsCount" hidden>0</span>
+        </button>
         <div class="audio-control" id="audioControl">
           <button type="button" id="btnAudioToggle" class="btn btn-subtle" title="Toggle ambient weather &amp; hearth audio">
             🔇 Sound
@@ -415,6 +418,60 @@
           </div>
         </form>
       </div>
+    </div>
+  </div>
+
+  <!-- Global Suggestions & Bug Reports Modal -->
+  <div class="modal-backdrop" id="suggestionsModal" hidden>
+    <div class="modal-panel suggestions-modal-panel" role="dialog" aria-modal="true" aria-labelledby="suggestionsModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="suggestionsModalTitle">💡 Suggestions to the Gods</h2>
+          <p class="muted" id="suggestionsModalSubtitle">Share enhancement ideas or report bugs — global list saved on the server</p>
+        </div>
+        <div class="help-header-controls">
+          <button type="button" id="btnNewSuggestion" class="btn btn-gold" hidden>+ New Suggestion</button>
+          <button type="button" id="btnCloseSuggestions" class="btn btn-subtle">Close</button>
+        </div>
+      </div>
+
+      <div class="suggestions-toolbar" id="suggestionsToolbar">
+        <div class="suggestions-filter-tabs" role="tablist" aria-label="Filter suggestions">
+          <button type="button" class="btn btn-mini is-active" data-sugg-filter="all" id="suggTabAll">All (0)</button>
+          <button type="button" class="btn btn-mini" data-sugg-filter="enhancement" id="suggTabEnh">✨ Enhancements (0)</button>
+          <button type="button" class="btn btn-mini" data-sugg-filter="bug" id="suggTabBug">🐞 Bugs (0)</button>
+        </div>
+        <span class="suggestions-role-hint" id="suggestionsRoleHint"></span>
+      </div>
+
+      <div class="suggestions-feedback" id="suggestionsFeedback" hidden></div>
+
+      <form class="suggestions-form" id="suggestionsForm" hidden autocomplete="off">
+        <div class="suggestions-form-row">
+          <label class="suggestions-field-label">
+            Type
+            <select id="suggKind" class="suggestions-select">
+              <option value="enhancement">✨ Enhancement Idea</option>
+              <option value="bug">🐞 Bug Report</option>
+            </select>
+          </label>
+          <span class="suggestions-room-tag" id="suggRoomTag" hidden></span>
+        </div>
+        <label class="suggestions-field-label">
+          Title
+          <input type="text" id="suggTitle" class="suggestions-input" maxlength="120" required placeholder="Short summary (e.g., Add boat icon on Sea rooms)" />
+        </label>
+        <label class="suggestions-field-label">
+          Details <span class="muted">(optional)</span>
+          <textarea id="suggBody" class="suggestions-textarea" maxlength="800" rows="3" placeholder="Describe the enhancement idea or steps to reproduce the bug…"></textarea>
+        </label>
+        <div class="suggestions-form-actions">
+          <button type="button" id="btnCancelSuggestion" class="btn btn-subtle">Cancel</button>
+          <button type="submit" id="btnSubmitSuggestion" class="btn btn-gold">Send to the Gods</button>
+        </div>
+      </form>
+
+      <div class="suggestions-list" id="suggestionsList"></div>
     </div>
   </div>
 

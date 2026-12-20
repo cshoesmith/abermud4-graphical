@@ -24,6 +24,7 @@ const objectsDir = path.join(webPublicDir, 'objects');
 const dataDir = path.join(webPublicDir, 'data');
 const infoDir = path.join(rootDir, 'mud', 'DATA', 'info');
 const mapHistoryPath = process.env.MAP_HISTORY_PATH || path.join(rootDir, 'mud', 'DATA', 'player', 'map_history.json');
+const suggestionsPath = process.env.SUGGESTIONS_PATH || path.join(rootDir, 'mud', 'DATA', 'player', 'suggestions.json');
 
 const WEB_HOST = process.env.WEB_HOST || '127.0.0.1';
 const HTTP_PORT = parseInt(process.env.WEB_PORT || '6780', 10);
@@ -583,6 +584,168 @@ function recordPlayerVisit(playerName, roomKey) {
   return { changed, visited: entry.visited };
 }
 
+/* ---------------- Persistent Global Suggestions & Bug Reports ---------------- */
+
+const MAX_SUGGESTIONS = 200;
+const MAX_SUGGESTION_TITLE = 120;
+const MAX_SUGGESTION_BODY = 800;
+const MAX_RESPONSES_PER_ITEM = 20;
+const SUGGESTION_RATE_WINDOW_MS = 10 * 60 * 1000;
+const SUGGESTION_RATE_MAX = 5;
+const wsClients = new Set();
+
+function loadSuggestionsStore() {
+  try {
+    if (fs.existsSync(suggestionsPath)) {
+      const parsed = JSON.parse(fs.readFileSync(suggestionsPath, 'utf8'));
+      if (parsed && Array.isArray(parsed.items)) {
+        const nextId = Number.isInteger(parsed.nextId) && parsed.nextId > 0
+          ? parsed.nextId
+          : parsed.items.reduce((m, it) => Math.max(m, Number(it.id) || 0), 0) + 1;
+        return { schemaVersion: 1, nextId, items: parsed.items };
+      }
+    }
+  } catch {
+    // Fallback to empty store on corrupt file
+  }
+  return { schemaVersion: 1, nextId: 1, items: [] };
+}
+
+let suggestionsStore = loadSuggestionsStore();
+
+function saveSuggestionsStore() {
+  try {
+    fs.mkdirSync(path.dirname(suggestionsPath), { recursive: true });
+    const tmpPath = `${suggestionsPath}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(suggestionsStore, null, 2), 'utf8');
+    fs.renameSync(tmpPath, suggestionsPath);
+  } catch {
+    // Fallback direct write if rename fails across mounts
+    try {
+      fs.writeFileSync(suggestionsPath, JSON.stringify(suggestionsStore, null, 2), 'utf8');
+    } catch {
+      // Non-fatal
+    }
+  }
+}
+
+function broadcastSuggestions() {
+  const payload = JSON.stringify({ type: 'suggestions_list', items: suggestionsStore.items });
+  for (const client of wsClients) {
+    if (client.playerName && !client.socket.destroyed) {
+      wsSendText(client.socket, payload);
+    }
+  }
+}
+
+function handleSuggestionMessage(client, msg) {
+  const sendAck = (action, ok, extra = {}) => {
+    wsSendJson(client.socket, { type: 'suggestions_ack', action, ok, ...extra });
+  };
+
+  if (!client.playerName) {
+    sendAck(msg.type, false, { error: 'Please log into the game first.' });
+    return;
+  }
+
+  const isStaff = client.playerLevel >= 12;
+
+  if (msg.type === 'suggestions_get') {
+    wsSendJson(client.socket, { type: 'suggestions_list', items: suggestionsStore.items });
+    return;
+  }
+
+  if (msg.type === 'suggestions_add') {
+    const kind = msg.kind === 'bug' ? 'bug' : 'enhancement';
+    const title = String(msg.title || '').replace(/[\r\n\x00]/g, ' ').trim().slice(0, MAX_SUGGESTION_TITLE);
+    const body = String(msg.body || '').replace(/\x00/g, '').trim().slice(0, MAX_SUGGESTION_BODY);
+    if (title.length < 3) {
+      sendAck('add', false, { error: 'Please enter a title (at least 3 characters).' });
+      return;
+    }
+    if (suggestionsStore.items.length >= MAX_SUGGESTIONS) {
+      sendAck('add', false, { error: 'The suggestion list is currently full. Ask a Wizard to clear old items.' });
+      return;
+    }
+    if (!isStaff) {
+      const now = Date.now();
+      client.addTimestamps = client.addTimestamps.filter((ts) => now - ts < SUGGESTION_RATE_WINDOW_MS);
+      if (client.addTimestamps.length >= SUGGESTION_RATE_MAX) {
+        sendAck('add', false, { error: 'Please wait a few minutes before submitting another suggestion.' });
+        return;
+      }
+      client.addTimestamps.push(now);
+    }
+    const item = {
+      id: suggestionsStore.nextId++,
+      kind,
+      title,
+      body,
+      author: client.playerName,
+      authorLevel: client.playerLevel,
+      roomKey: client.roomKey || null,
+      createdAt: new Date().toISOString(),
+      responses: [],
+    };
+    suggestionsStore.items.unshift(item);
+    saveSuggestionsStore();
+    broadcastSuggestions();
+    sendAck('add', true, { id: item.id });
+    return;
+  }
+
+  if (msg.type === 'suggestions_respond') {
+    if (!isStaff) {
+      sendAck('respond', false, { error: 'Only Wizards and above can respond to suggestions.' });
+      return;
+    }
+    const id = Number(msg.id);
+    const text = String(msg.text || '').replace(/\x00/g, '').trim().slice(0, MAX_SUGGESTION_BODY);
+    const item = suggestionsStore.items.find((it) => it.id === id);
+    if (!item) {
+      sendAck('respond', false, { error: 'Suggestion not found.' });
+      return;
+    }
+    if (!text) {
+      sendAck('respond', false, { error: 'Please enter a response message.' });
+      return;
+    }
+    if (!Array.isArray(item.responses)) item.responses = [];
+    if (item.responses.length >= MAX_RESPONSES_PER_ITEM) {
+      sendAck('respond', false, { error: 'Maximum responses reached for this entry.' });
+      return;
+    }
+    item.responses.push({
+      id: item.responses.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0) + 1,
+      author: client.playerName,
+      authorLevel: client.playerLevel,
+      text,
+      createdAt: new Date().toISOString(),
+    });
+    saveSuggestionsStore();
+    broadcastSuggestions();
+    sendAck('respond', true, { id: item.id });
+    return;
+  }
+
+  if (msg.type === 'suggestions_delete') {
+    if (!isStaff) {
+      sendAck('delete', false, { error: 'Only Wizards and above can delete suggestions.' });
+      return;
+    }
+    const id = Number(msg.id);
+    const idx = suggestionsStore.items.findIndex((it) => it.id === id);
+    if (idx === -1) {
+      sendAck('delete', false, { error: 'Suggestion not found.' });
+      return;
+    }
+    suggestionsStore.items.splice(idx, 1);
+    saveSuggestionsStore();
+    broadcastSuggestions();
+    sendAck('delete', true, { id });
+  }
+}
+
 /* ---------------- Minimal RFC 6455 WebSocket helpers ---------------- */
 
 function wsSendText(socket, text) {
@@ -767,6 +930,15 @@ server.on('upgrade', (req, socket) => {
   });
 
   const mud = net.createConnection({ host: MUD_HOST, port: MUD_PORT });
+  const wsClient = {
+    socket,
+    playerName: null,
+    playerLevel: 0,
+    roomKey: null,
+    addTimestamps: [],
+  };
+  wsClients.add(wsClient);
+
   let lastHistoryPlayer = null;
   const filterTelnet = createTelnetFilter(mud, (rawJson) => {
     try {
@@ -776,6 +948,15 @@ server.on('upgrade', (req, socket) => {
       // Persist & sync per-character exploration history using canonical room keys
       const playerName = data?.vitals?.name;
       const roomKey = data?.room?.key;
+      if (playerName) {
+        const wasLoggedIn = Boolean(wsClient.playerName);
+        wsClient.playerName = String(playerName).trim();
+        wsClient.playerLevel = Number(data?.vitals?.level || 0);
+        if (roomKey) wsClient.roomKey = String(roomKey).trim().toLowerCase();
+        if (!wasLoggedIn) {
+          wsSendJson(socket, { type: 'suggestions_list', items: suggestionsStore.items });
+        }
+      }
       if (playerName && roomKey) {
         const pNorm = String(playerName).trim().toLowerCase();
         const { changed, visited } = recordPlayerVisit(playerName, roomKey);
@@ -879,6 +1060,8 @@ server.on('upgrade', (req, socket) => {
           } else if (msg.type === 'command' && typeof msg.text === 'string' && !mud.destroyed) {
             const cleanCmd = msg.text.replace(/[\r\n\x00\u00ff]/g, ' ').slice(0, 1024);
             mud.write(cleanCmd + '\r\n', 'utf8');
+          } else if (typeof msg.type === 'string' && msg.type.startsWith('suggestions_')) {
+            handleSuggestionMessage(wsClient, msg);
           }
         } catch {
           // Ignore malformed client frames
@@ -888,11 +1071,13 @@ server.on('upgrade', (req, socket) => {
   });
 
   socket.on('close', () => {
+    wsClients.delete(wsClient);
     releaseSlot();
     if (!mud.destroyed) mud.end();
   });
 
   socket.on('error', () => {
+    wsClients.delete(wsClient);
     releaseSlot();
     if (!mud.destroyed) mud.destroy();
   });

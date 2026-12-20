@@ -44,6 +44,11 @@ const state = {
   usersPopoutFilter: '',
   helpData: null, // cached /api/help payload
   helpMode: 'help', // 'help' | 'wizhelp'
+  suggestions: [],
+  suggestionsFilter: 'all', // 'all' | 'enhancement' | 'bug'
+  suggestionsOpenReplyId: null,
+  suggestionsConfirmDeleteId: null,
+  suggestionsConfirmTimer: null,
   messages: [], // Session message store: [{ id, time, sender, recipient, text, kind, remote, unread }]
   nextMessageId: 1,
   actorBubbles: new Map(), // lowercase sender -> { sender, text, kind, createdAt, expiresAt }
@@ -198,6 +203,23 @@ const el = {
   helpCmdInput: document.getElementById('helpCmdInput'),
   btnHelpBack: document.getElementById('btnHelpBack'),
   btnHelpCancel: document.getElementById('btnHelpCancel'),
+  btnSuggestions: document.getElementById('btnSuggestions'),
+  suggestionsCount: document.getElementById('suggestionsCount'),
+  suggestionsModal: document.getElementById('suggestionsModal'),
+  btnNewSuggestion: document.getElementById('btnNewSuggestion'),
+  btnCloseSuggestions: document.getElementById('btnCloseSuggestions'),
+  suggTabAll: document.getElementById('suggTabAll'),
+  suggTabEnh: document.getElementById('suggTabEnh'),
+  suggTabBug: document.getElementById('suggTabBug'),
+  suggestionsRoleHint: document.getElementById('suggestionsRoleHint'),
+  suggestionsFeedback: document.getElementById('suggestionsFeedback'),
+  suggestionsForm: document.getElementById('suggestionsForm'),
+  suggKind: document.getElementById('suggKind'),
+  suggRoomTag: document.getElementById('suggRoomTag'),
+  suggTitle: document.getElementById('suggTitle'),
+  suggBody: document.getElementById('suggBody'),
+  btnCancelSuggestion: document.getElementById('btnCancelSuggestion'),
+  suggestionsList: document.getElementById('suggestionsList'),
   // Explored Per-Zone Game Map Modal
   zoneMapModal: document.getElementById('zoneMapModal'),
   btnCloseZoneMap: document.getElementById('btnCloseZoneMap'),
@@ -323,8 +345,11 @@ function setInGameMode(active) {
     state.lastOppSlot = null;
     state.activeUsers = [];
     state.messages = [];
+    state.suggestions = [];
     state.actorBubbles.clear();
     if (el.msgToastStack) el.msgToastStack.innerHTML = '';
+    closeSuggestionsModal();
+    renderSuggestionsBadge();
     renderActiveUsers();
     renderMessagesBadge();
     closeUsersPopout();
@@ -3124,6 +3149,28 @@ function connect() {
           refreshZoneMapSelect();
           renderZoneMap(state.zoneMapSelectedZone || state.currentRoom?.zone);
         }
+      } else if (msg.type === 'suggestions_list' && Array.isArray(msg.items)) {
+        state.suggestions = msg.items;
+        renderSuggestionsBadge();
+        if (el.suggestionsModal && !el.suggestionsModal.hidden) {
+          renderSuggestionsList();
+        }
+      } else if (msg.type === 'suggestions_ack') {
+        if (!msg.ok && msg.error) {
+          showSuggestionsFeedback(msg.error, true);
+        } else if (msg.ok && msg.action === 'add') {
+          if (el.suggestionsForm) el.suggestionsForm.hidden = true;
+          if (el.suggTitle) el.suggTitle.value = '';
+          if (el.suggBody) el.suggBody.value = '';
+          showSuggestionsFeedback('Suggestion sent to the Gods!', false);
+        } else if (msg.ok && msg.action === 'respond') {
+          state.suggestionsOpenReplyId = null;
+          showSuggestionsFeedback('Response posted.', false);
+          renderSuggestionsList();
+        } else if (msg.ok && msg.action === 'delete') {
+          state.suggestionsConfirmDeleteId = null;
+          showSuggestionsFeedback('Entry deleted.', false);
+        }
       } else if (msg.type === 'status') {
         if (msg.connected) {
           setConnStatus(true, `Game server UP (${msg.host}:${msg.port})`);
@@ -4290,6 +4337,309 @@ el.btnCopyPrompt.addEventListener('click', async () => {
     setTimeout(() => { el.btnCopyPrompt.textContent = 'Copy 1980s Art Prompt'; }, 1500);
   } catch {
     el.btnCopyPrompt.textContent = 'Select & Copy Below';
+  }
+});
+
+/* ---------------- Global Suggestions to the Gods ---------------- */
+
+let suggFeedbackTimer = null;
+
+function showSuggestionsFeedback(message, isError = false) {
+  if (!el.suggestionsFeedback) return;
+  if (suggFeedbackTimer) clearTimeout(suggFeedbackTimer);
+  el.suggestionsFeedback.textContent = message;
+  el.suggestionsFeedback.className = 'suggestions-feedback' + (isError ? ' is-error' : ' is-ok');
+  el.suggestionsFeedback.hidden = false;
+  suggFeedbackTimer = setTimeout(() => {
+    if (el.suggestionsFeedback) el.suggestionsFeedback.hidden = true;
+  }, 4200);
+}
+
+function formatSuggestionDate(iso) {
+  if (!iso) return '';
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '';
+  }
+}
+
+function renderSuggestionsBadge() {
+  if (!el.suggestionsCount) return;
+  const total = Array.isArray(state.suggestions) ? state.suggestions.length : 0;
+  if (state.inGame && total > 0) {
+    el.suggestionsCount.textContent = String(total);
+    el.suggestionsCount.hidden = false;
+  } else {
+    el.suggestionsCount.hidden = true;
+  }
+}
+
+function sendSuggestionWs(payload) {
+  if (!state.ws || state.ws.readyState !== WebSocket.OPEN) {
+    showSuggestionsFeedback('Not connected to the game server.', true);
+    return false;
+  }
+  state.ws.send(JSON.stringify(payload));
+  return true;
+}
+
+function renderSuggestionsList() {
+  if (!el.suggestionsList) return;
+  const items = Array.isArray(state.suggestions) ? state.suggestions : [];
+  const enhCount = items.filter((it) => it.kind !== 'bug').length;
+  const bugCount = items.filter((it) => it.kind === 'bug').length;
+
+  if (el.suggTabAll) {
+    el.suggTabAll.textContent = `All (${items.length})`;
+    el.suggTabAll.classList.toggle('is-active', state.suggestionsFilter === 'all');
+  }
+  if (el.suggTabEnh) {
+    el.suggTabEnh.textContent = `✨ Enhancements (${enhCount})`;
+    el.suggTabEnh.classList.toggle('is-active', state.suggestionsFilter === 'enhancement');
+  }
+  if (el.suggTabBug) {
+    el.suggTabBug.textContent = `🐞 Bugs (${bugCount})`;
+    el.suggTabBug.classList.toggle('is-active', state.suggestionsFilter === 'bug');
+  }
+
+  const staff = isWizard();
+  if (el.btnNewSuggestion) el.btnNewSuggestion.hidden = !state.inGame;
+  if (el.suggestionsRoleHint) {
+    el.suggestionsRoleHint.textContent = !state.inGame
+      ? 'Log in to view or submit suggestions'
+      : staff
+        ? '✦ Wizard+ permissions: View, Add, Respond & Delete'
+        : 'Player permissions: View & Add';
+  }
+
+  el.suggestionsList.innerHTML = '';
+
+  if (!state.inGame) {
+    el.suggestionsList.innerHTML =
+      '<div class="users-popout-empty">Please log into AberMUD IV to view or submit suggestions to the Gods.</div>';
+    return;
+  }
+
+  const filtered = items.filter((it) => {
+    if (state.suggestionsFilter === 'bug') return it.kind === 'bug';
+    if (state.suggestionsFilter === 'enhancement') return it.kind !== 'bug';
+    return true;
+  });
+
+  if (!filtered.length) {
+    el.suggestionsList.innerHTML =
+      '<div class="users-popout-empty">No suggestions in this category yet. Click <strong>+ New Suggestion</strong> to send one to the Gods!</div>';
+    return;
+  }
+
+  for (const item of filtered) {
+    const isBug = item.kind === 'bug';
+    const authorStyle = getPlayerLevelStyle(Number(item.authorLevel || 0));
+    const responses = Array.isArray(item.responses) ? item.responses : [];
+    const card = document.createElement('article');
+    card.className = 'suggestion-card' + (isBug ? ' is-bug' : ' is-enhancement');
+
+    const responsesHtml = responses.length
+      ? `<div class="suggestion-responses">${responses
+          .map((r) => {
+            const rStyle = getPlayerLevelStyle(Number(r.authorLevel || 12));
+            return `
+              <div class="suggestion-response-item">
+                <div class="suggestion-response-meta">
+                  <span class="suggestion-staff-author" style="color:${rStyle.stroke}">✦ ${escapeXml(r.author || 'Wizard')}</span>
+                  <span class="suggestion-time">${escapeXml(formatSuggestionDate(r.createdAt))}</span>
+                </div>
+                <div class="suggestion-response-text">${escapeXml(r.text || '')}</div>
+              </div>
+            `;
+          })
+          .join('')}</div>`
+      : '';
+
+    const roomBadge = item.roomKey
+      ? `<span class="suggestion-room-badge">${escapeXml(String(item.roomKey).toUpperCase())}</span>`
+      : '';
+
+    card.innerHTML = `
+      <div class="suggestion-card-head">
+        <span class="suggestion-kind-pill ${isBug ? 'is-bug' : 'is-enhancement'}">${isBug ? '🐞 Bugfix' : '✨ Enhancement'}</span>
+        <span class="suggestion-card-meta">
+          <span class="suggestion-author" style="color:${authorStyle.stroke}">${escapeXml(item.author || 'Adventurer')}</span>
+          ${roomBadge}
+          <span class="suggestion-time">${escapeXml(formatSuggestionDate(item.createdAt))}</span>
+        </span>
+      </div>
+      <div class="suggestion-card-title">${escapeXml(item.title || '')}</div>
+      ${item.body ? `<div class="suggestion-card-body">${escapeXml(item.body)}</div>` : ''}
+      ${responsesHtml}
+      ${staff ? '<div class="suggestion-staff-actions"></div>' : ''}
+    `;
+
+    if (staff) {
+      const actionsRow = card.querySelector('.suggestion-staff-actions');
+      const replyOpen = state.suggestionsOpenReplyId === item.id;
+      const confirmingDel = state.suggestionsConfirmDeleteId === item.id;
+
+      const btnReply = document.createElement('button');
+      btnReply.type = 'button';
+      btnReply.className = 'btn btn-mini btn-gold';
+      btnReply.textContent = replyOpen ? 'Close Reply' : 'Respond';
+      btnReply.addEventListener('click', () => {
+        state.suggestionsOpenReplyId = replyOpen ? null : item.id;
+        renderSuggestionsList();
+        if (!replyOpen) {
+          el.suggestionsList.querySelector('.suggestion-reply-input')?.focus();
+        }
+      });
+
+      const btnDel = document.createElement('button');
+      btnDel.type = 'button';
+      btnDel.className = 'btn btn-mini btn-danger';
+      btnDel.textContent = confirmingDel ? 'Confirm Delete?' : 'Delete';
+      btnDel.addEventListener('click', () => {
+        if (state.suggestionsConfirmDeleteId === item.id) {
+          if (state.suggestionsConfirmTimer) clearTimeout(state.suggestionsConfirmTimer);
+          state.suggestionsConfirmDeleteId = null;
+          sendSuggestionWs({ type: 'suggestions_delete', id: item.id });
+        } else {
+          state.suggestionsConfirmDeleteId = item.id;
+          if (state.suggestionsConfirmTimer) clearTimeout(state.suggestionsConfirmTimer);
+          state.suggestionsConfirmTimer = setTimeout(() => {
+            if (state.suggestionsConfirmDeleteId === item.id) {
+              state.suggestionsConfirmDeleteId = null;
+              if (el.suggestionsModal && !el.suggestionsModal.hidden) renderSuggestionsList();
+            }
+          }, 4000);
+          renderSuggestionsList();
+        }
+      });
+
+      actionsRow.appendChild(btnReply);
+      actionsRow.appendChild(btnDel);
+
+      if (replyOpen) {
+        const replyForm = document.createElement('form');
+        replyForm.className = 'suggestion-reply-form';
+        replyForm.innerHTML = `
+          <textarea class="suggestions-textarea suggestion-reply-input" rows="2" maxlength="800" required placeholder="Write a response from the Gods…"></textarea>
+          <div class="suggestions-form-actions">
+            <button type="button" class="btn btn-mini btn-subtle btn-reply-cancel">Cancel</button>
+            <button type="submit" class="btn btn-mini btn-gold">Post Response</button>
+          </div>
+        `;
+        replyForm.querySelector('.btn-reply-cancel')?.addEventListener('click', () => {
+          state.suggestionsOpenReplyId = null;
+          renderSuggestionsList();
+        });
+        replyForm.addEventListener('submit', (ev) => {
+          ev.preventDefault();
+          const txt = (replyForm.querySelector('.suggestion-reply-input')?.value || '').trim();
+          if (!txt) return;
+          sendSuggestionWs({ type: 'suggestions_respond', id: item.id, text: txt });
+        });
+        card.appendChild(replyForm);
+      }
+    }
+
+    el.suggestionsList.appendChild(card);
+  }
+}
+
+function openSuggestionsModal() {
+  if (!el.suggestionsModal) return;
+  closeUsersPopout();
+  closeMessagesPopout();
+  closeHelpModal();
+  hidePopover();
+  state.suggestionsOpenReplyId = null;
+  state.suggestionsConfirmDeleteId = null;
+  if (el.suggestionsForm) el.suggestionsForm.hidden = true;
+  if (el.suggestionsFeedback) el.suggestionsFeedback.hidden = true;
+  if (el.suggRoomTag) {
+    if (state.currentRoom?.key) {
+      el.suggRoomTag.textContent = `Room: ${state.currentRoom.key.toUpperCase()}`;
+      el.suggRoomTag.hidden = false;
+    } else {
+      el.suggRoomTag.hidden = true;
+    }
+  }
+  el.suggestionsModal.hidden = false;
+  if (state.inGame) {
+    sendSuggestionWs({ type: 'suggestions_get' });
+  }
+  renderSuggestionsList();
+}
+
+function closeSuggestionsModal() {
+  if (!el.suggestionsModal) return;
+  el.suggestionsModal.hidden = true;
+  state.suggestionsOpenReplyId = null;
+  state.suggestionsConfirmDeleteId = null;
+}
+
+if (el.btnSuggestions) {
+  el.btnSuggestions.addEventListener('click', openSuggestionsModal);
+}
+if (el.btnCloseSuggestions) {
+  el.btnCloseSuggestions.addEventListener('click', () => {
+    closeSuggestionsModal();
+    el.cmdInput?.focus();
+  });
+}
+if (el.suggestionsModal) {
+  el.suggestionsModal.addEventListener('click', (ev) => {
+    if (ev.target === el.suggestionsModal) {
+      closeSuggestionsModal();
+      el.cmdInput?.focus();
+    }
+  });
+}
+if (el.btnNewSuggestion) {
+  el.btnNewSuggestion.addEventListener('click', () => {
+    if (!state.inGame || !el.suggestionsForm) return;
+    const willShow = el.suggestionsForm.hidden;
+    el.suggestionsForm.hidden = !willShow;
+    if (willShow) {
+      if (el.suggRoomTag && state.currentRoom?.key) {
+        el.suggRoomTag.textContent = `Room: ${state.currentRoom.key.toUpperCase()}`;
+        el.suggRoomTag.hidden = false;
+      }
+      el.suggTitle?.focus();
+    }
+  });
+}
+if (el.btnCancelSuggestion) {
+  el.btnCancelSuggestion.addEventListener('click', () => {
+    if (el.suggestionsForm) el.suggestionsForm.hidden = true;
+  });
+}
+if (el.suggestionsForm) {
+  el.suggestionsForm.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const kind = el.suggKind?.value === 'bug' ? 'bug' : 'enhancement';
+    const title = (el.suggTitle?.value || '').trim();
+    const body = (el.suggBody?.value || '').trim();
+    if (title.length < 3) {
+      showSuggestionsFeedback('Please enter a title (at least 3 characters).', true);
+      el.suggTitle?.focus();
+      return;
+    }
+    sendSuggestionWs({ type: 'suggestions_add', kind, title, body });
+  });
+}
+for (const tab of [el.suggTabAll, el.suggTabEnh, el.suggTabBug]) {
+  tab?.addEventListener('click', () => {
+    state.suggestionsFilter = tab.dataset.suggFilter || 'all';
+    renderSuggestionsList();
+  });
+}
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && el.suggestionsModal && !el.suggestionsModal.hidden) {
+    closeSuggestionsModal();
+    el.cmdInput?.focus();
   }
 });
 
