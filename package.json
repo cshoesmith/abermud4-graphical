@@ -17,8 +17,11 @@
     "docker:down": "docker compose down",
     "deploy": "node scripts/deploy.mjs",
     "deploy:local": "node scripts/deploy.mjs --local",
+    "deploy:remote": "node scripts/deploy.mjs --remote",
     "ship": "node scripts/deploy.mjs --commit",
-    "backup": "node scripts/backup-players.mjs"
+    "ship:remote": "node scripts/deploy.mjs --commit --remote",
+    "backup": "node scripts/backup-players.mjs",
+    "backup:remote": "node scripts/deploy.mjs --remote-backup"
   },
   "dependencies": {
     "@google/genai": "^3.8.0"

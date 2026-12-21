@@ -3,11 +3,15 @@
  * Single-Source-of-Truth Deploy & Ship Helper for AberMUD IV Graphical Edition
  *
  * Usage:
- *   npm run deploy                         # Syntax-check + rebuild/restart live Docker stack + verify health
+ *   npm run deploy                         # Syntax-check + rebuild/restart local Docker stack + verify health
  *   npm run deploy:local                   # Same, using docker-compose.yml only (no Cloudflare sidecar)
- *   npm run ship -- "Fix tooltip spacing"  # Syntax-check + git commit & push to origin/main + Docker deploy + verify
+ *   npm run ship -- "Fix tooltip spacing"  # Syntax-check + git commit & push to origin/main + local Docker deploy + verify
+ *   npm run deploy:remote                  # Deploy to dedicated server PC over SSH (e.g. 192.168.0.222)
+ *   npm run ship:remote -- "Fix tooltip"   # Syntax-check + git commit & push + remote SSH Docker deploy + verify
+ *   npm run backup:remote                  # Trigger player volume backup on dedicated server PC over SSH
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -21,6 +25,8 @@ const flags = new Set(args.filter((a) => a.startsWith('--')));
 const positional = args.filter((a) => !a.startsWith('--'));
 const doCommitAndPush = flags.has('--commit') || flags.has('--ship');
 const forceLocal = flags.has('--local');
+const isRemote = flags.has('--remote');
+const isRemoteBackup = flags.has('--remote-backup');
 const skipVerify = flags.has('--skip-verify');
 
 function parseDotEnv(filePath) {
@@ -41,6 +47,14 @@ function parseDotEnv(filePath) {
   return env;
 }
 
+function expandHome(p) {
+  if (!p) return p;
+  if (p.startsWith('~/') || p.startsWith('~\\')) {
+    return path.join(os.homedir(), p.slice(2));
+  }
+  return p;
+}
+
 function runCapture(cmd, cmdArgs) {
   return execFileSync(cmd, cmdArgs, { cwd: rootDir, encoding: 'utf8' }).trim();
 }
@@ -50,6 +64,53 @@ function runInherit(cmd, cmdArgs) {
   if (res.status !== 0) {
     process.exit(res.status ?? 1);
   }
+}
+
+function buildSshBaseArgs(dotEnv) {
+  const host = dotEnv.DEPLOY_SSH_HOST || process.env.DEPLOY_SSH_HOST || '192.168.0.222';
+  const user = dotEnv.DEPLOY_SSH_USER || process.env.DEPLOY_SSH_USER || 'user';
+  const key = expandHome(dotEnv.DEPLOY_SSH_KEY || process.env.DEPLOY_SSH_KEY || path.join(os.homedir(), '.ssh', 'abermud_server'));
+  const remoteDir =
+    dotEnv.DEPLOY_SSH_DIR ||
+    process.env.DEPLOY_SSH_DIR ||
+    `C:\\Users\\${user}\\OneDrive\\code\\first_app\\abermud4-graphical`;
+
+  if (!fs.existsSync(key)) {
+    console.error(`Error: SSH private key not found at ${key}`);
+    process.exit(1);
+  }
+
+  const baseArgs = [
+    '-i', key,
+    '-o', 'BatchMode=yes',
+    '-o', 'StrictHostKeyChecking=accept-new',
+    '-o', 'ConnectTimeout=10',
+    `${user}@${host}`,
+  ];
+  return { host, user, key, remoteDir, baseArgs };
+}
+
+async function waitForRemoteOneDriveSync(ssh, expectedSha, maxWaitMs = 45_000) {
+  const started = Date.now();
+  process.stdout.write(`  Waiting for OneDrive sync on ${ssh.host} (target HEAD ${expectedSha})...`);
+  while (Date.now() - started < maxWaitMs) {
+    const res = spawnSync(
+      'ssh',
+      [
+        ...ssh.baseArgs,
+        `powershell -NoProfile -Command "Get-Content -Raw '${ssh.remoteDir}\\.git\\refs\\heads\\main' -ErrorAction SilentlyContinue"`,
+      ],
+      { cwd: rootDir, encoding: 'utf8' }
+    );
+    if (res.status === 0 && (res.stdout || '').trim().startsWith(expectedSha)) {
+      console.log(' synced!');
+      return true;
+    }
+    process.stdout.write('.');
+    await new Promise((r) => setTimeout(r, 2500));
+  }
+  console.log(' proceeding (OneDrive sync check timed out; verify files are synced).');
+  return false;
 }
 
 async function waitForHealth(url, label, attempts = 15, delayMs = 1500) {
@@ -75,7 +136,20 @@ async function waitForHealth(url, label, attempts = 15, delayMs = 1500) {
 }
 
 async function main() {
-  console.log('\n=== AberMUD IV Graphical — Deploy Pipeline ===\n');
+  const dotEnv = parseDotEnv(envPath);
+
+  // Remote-only backup shortcut
+  if (isRemoteBackup) {
+    const ssh = buildSshBaseArgs(dotEnv);
+    console.log(`\n=== Triggering Remote Player Backup on ${ssh.user}@${ssh.host} ===\n`);
+    runInherit('ssh', [
+      ...ssh.baseArgs,
+      `powershell -ExecutionPolicy Bypass -File "${ssh.remoteDir}\\scripts\\backup-server.ps1"`,
+    ]);
+    return;
+  }
+
+  console.log(`\n=== AberMUD IV Graphical — ${isRemote ? 'Remote' : 'Local'} Deploy Pipeline ===\n`);
 
   // 1. Fast JS syntax check before touching Git or live Docker
   const jsFiles = [
@@ -101,7 +175,7 @@ async function main() {
       const msg = positional.join(' ').trim();
       if (!msg) {
         console.error('Error: Please provide a commit message, e.g.:');
-        console.error('  npm run ship -- "Describe your change"');
+        console.error(`  npm run ${isRemote ? 'ship:remote' : 'ship'} -- "Describe your change"`);
         process.exit(1);
       }
       runInherit('git', ['add', '-A']);
@@ -122,8 +196,8 @@ async function main() {
     const shortSha = runCapture('git', ['rev-parse', '--short', 'HEAD']);
     console.log(`  Branch: ${branch} @ ${shortSha}`);
     if (statusPorcelain) {
-      console.log('  Note: You have uncommitted local changes (deploying them to Docker without pushing to Git).');
-      console.log('        Use `npm run ship -- "Your message"` when ready to commit, push, and deploy together.');
+      console.log('  Note: You have uncommitted local changes (deploying without committing to Git).');
+      console.log(`        Use \`npm run ${isRemote ? 'ship:remote' : 'ship'} -- "Your message"\` to commit, push, and deploy together.`);
     } else {
       try {
         const ahead = Number(runCapture('git', ['rev-list', '--count', `origin/${branch}..HEAD`]));
@@ -139,8 +213,32 @@ async function main() {
   }
   console.log('');
 
-  // 3. Rebuild & restart Docker stack (preserving player volumes)
-  const dotEnv = parseDotEnv(envPath);
+  // 3. Rebuild & restart Docker (either remotely over SSH or locally)
+  if (isRemote) {
+    const ssh = buildSshBaseArgs(dotEnv);
+    const localHead = runCapture('git', ['rev-parse', 'HEAD']);
+    console.log(`[3/4] Deploying over SSH to ${ssh.user}@${ssh.host} (${ssh.remoteDir})...`);
+    await waitForRemoteOneDriveSync(ssh, localHead.slice(0, 12));
+    runInherit('ssh', [
+      ...ssh.baseArgs,
+      `powershell -ExecutionPolicy Bypass -File "${ssh.remoteDir}\\scripts\\update-server.ps1"`,
+    ]);
+    console.log('');
+
+    if (!skipVerify) {
+      console.log('[4/4] Verifying public endpoint from dev PC...');
+      const origins = (dotEnv.ALLOWED_ORIGINS || process.env.ALLOWED_ORIGINS || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => s.startsWith('https://'));
+      const primaryOrigin = origins[0] || 'https://abermud.online';
+      const ok = await waitForHealth(`${primaryOrigin}/api/health`, 'Public Cloudflare Domain');
+      if (!ok) process.exit(1);
+    }
+    console.log(`\n=== Remote deploy complete! Dev PC, GitHub, and ${ssh.host} are synced & healthy. ===\n`);
+    return;
+  }
+
   const hasCfToken = Boolean(dotEnv.CLOUDFLARE_TUNNEL_TOKEN || process.env.CLOUDFLARE_TUNNEL_TOKEN);
   const useCloudflare = !forceLocal && hasCfToken;
 
