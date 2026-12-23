@@ -25,6 +25,7 @@ const dataDir = path.join(webPublicDir, 'data');
 const infoDir = path.join(rootDir, 'mud', 'DATA', 'info');
 const mapHistoryPath = process.env.MAP_HISTORY_PATH || path.join(rootDir, 'mud', 'DATA', 'player', 'map_history.json');
 const suggestionsPath = process.env.SUGGESTIONS_PATH || path.join(rootDir, 'mud', 'DATA', 'player', 'suggestions.json');
+const loginHistoryPath = process.env.LOGIN_HISTORY_PATH || path.join(rootDir, 'mud', 'DATA', 'player', 'login_history.json');
 
 const WEB_HOST = process.env.WEB_HOST || '127.0.0.1';
 const HTTP_PORT = parseInt(process.env.WEB_PORT || '6780', 10);
@@ -746,6 +747,164 @@ function handleSuggestionMessage(client, msg) {
   }
 }
 
+/* ---------------- Persistent Wizard+ Login History (`last`) ---------------- */
+
+const MAX_LOGIN_SESSIONS = 250;
+
+function loadLoginHistoryStore() {
+  try {
+    if (fs.existsSync(loginHistoryPath)) {
+      const parsed = JSON.parse(fs.readFileSync(loginHistoryPath, 'utf8'));
+      if (parsed && Array.isArray(parsed.sessions)) {
+        let dirty = false;
+        const nowIso = new Date().toISOString();
+        for (const s of parsed.sessions) {
+          if (!s.logoutAt) {
+            // Close any session left open by a prior server restart
+            s.logoutAt = s.lastSeenAt || s.loginAt || nowIso;
+            const startMs = Date.parse(s.loginAt || s.logoutAt);
+            const endMs = Date.parse(s.logoutAt);
+            s.durationMs = Number.isFinite(startMs) && Number.isFinite(endMs) ? Math.max(0, endMs - startMs) : 0;
+            dirty = true;
+          }
+        }
+        const nextId = Number.isInteger(parsed.nextId) && parsed.nextId > 0
+          ? parsed.nextId
+          : parsed.sessions.reduce((m, it) => Math.max(m, Number(it.id) || 0), 0) + 1;
+        const store = { schemaVersion: 1, nextId, sessions: parsed.sessions.slice(0, MAX_LOGIN_SESSIONS) };
+        if (dirty) {
+          try {
+            fs.mkdirSync(path.dirname(loginHistoryPath), { recursive: true });
+            fs.writeFileSync(loginHistoryPath, JSON.stringify(store, null, 2), 'utf8');
+          } catch {
+            // Non-fatal
+          }
+        }
+        return store;
+      }
+    }
+  } catch {
+    // Fallback to empty store
+  }
+  return { schemaVersion: 1, nextId: 1, sessions: [] };
+}
+
+let loginHistoryStore = loadLoginHistoryStore();
+
+function saveLoginHistoryStore() {
+  try {
+    fs.mkdirSync(path.dirname(loginHistoryPath), { recursive: true });
+    const tmpPath = `${loginHistoryPath}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(loginHistoryStore, null, 2), 'utf8');
+    fs.renameSync(tmpPath, loginHistoryPath);
+  } catch {
+    try {
+      fs.writeFileSync(loginHistoryPath, JSON.stringify(loginHistoryStore, null, 2), 'utf8');
+    } catch {
+      // Non-fatal
+    }
+  }
+}
+
+function formatDurationShort(ms) {
+  const totalSec = Math.max(0, Math.floor(Number(ms || 0) / 1000));
+  const days = Math.floor(totalSec / 86400);
+  const hrs = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  if (days > 0) return `${days}d ${hrs}h ${mins}m`;
+  if (hrs > 0) return `${hrs}h ${mins}m`;
+  if (mins > 0) return `${mins}m ${secs}s`;
+  return `${secs}s`;
+}
+
+function getSerializedLoginSessions() {
+  const now = Date.now();
+  return loginHistoryStore.sessions.map((s) => {
+    const active = !s.logoutAt;
+    const startMs = Date.parse(s.loginAt);
+    const durationMs = active
+      ? (Number.isFinite(startMs) ? Math.max(0, now - startMs) : 0)
+      : Number(s.durationMs || 0);
+    return {
+      id: s.id,
+      name: s.name,
+      level: s.level,
+      ip: s.ip,
+      loginAt: s.loginAt,
+      logoutAt: s.logoutAt || null,
+      active,
+      durationMs,
+    };
+  });
+}
+
+function startLoginSession(wsClient, name, level) {
+  if (wsClient.loginSession) endLoginSession(wsClient);
+  const nowIso = new Date().toISOString();
+  const entry = {
+    id: loginHistoryStore.nextId++,
+    name,
+    level: Number(level || 0),
+    ip: String(wsClient.clientIp || 'unknown').replace(/^::ffff:/i, ''),
+    loginAt: nowIso,
+    lastSeenAt: nowIso,
+    logoutAt: null,
+    durationMs: 0,
+  };
+  loginHistoryStore.sessions.unshift(entry);
+  if (loginHistoryStore.sessions.length > MAX_LOGIN_SESSIONS) {
+    loginHistoryStore.sessions.length = MAX_LOGIN_SESSIONS;
+  }
+  wsClient.loginSession = entry;
+  saveLoginHistoryStore();
+}
+
+function endLoginSession(wsClient) {
+  const entry = wsClient.loginSession;
+  if (!entry || entry.logoutAt) {
+    wsClient.loginSession = null;
+    return;
+  }
+  const now = Date.now();
+  entry.logoutAt = new Date(now).toISOString();
+  entry.lastSeenAt = entry.logoutAt;
+  const startMs = Date.parse(entry.loginAt);
+  entry.durationMs = Number.isFinite(startMs) ? Math.max(0, now - startMs) : 0;
+  wsClient.loginSession = null;
+  saveLoginHistoryStore();
+}
+
+function formatLastTerminalOutput(filter = '') {
+  const q = String(filter || '').trim().toLowerCase();
+  const all = getSerializedLoginSessions();
+  const rows = (q
+    ? all.filter((s) => s.name.toLowerCase().includes(q) || s.ip.toLowerCase().includes(q))
+    : all
+  ).slice(0, 30);
+
+  const lines = [];
+  lines.push('');
+  lines.push(q ? `--- Recent Logins matching "${filter}" ---` : '--- Recent Logins (last) ---');
+  if (!rows.length) {
+    lines.push('  No matching login records yet.');
+  } else {
+    lines.push(`${'Player'.padEnd(16)} ${'Lvl'.padEnd(6)} ${'IP Address'.padEnd(20)} ${'Logged In (UTC)'.padEnd(20)} Duration`);
+    lines.push('-'.repeat(78));
+    for (const r of rows) {
+      const when = r.loginAt ? r.loginAt.replace('T', ' ').slice(0, 16) : '-';
+      const dur = r.active
+        ? `still logged in (${formatDurationShort(r.durationMs)})`
+        : formatDurationShort(r.durationMs);
+      lines.push(
+        `${String(r.name).slice(0, 15).padEnd(16)} ${String(r.level).padEnd(6)} ${String(r.ip).slice(0, 19).padEnd(20)} ${when.padEnd(20)} ${dur}`
+      );
+    }
+  }
+  lines.push('');
+  return lines.join('\r\n');
+}
+
 /* ---------------- Minimal RFC 6455 WebSocket helpers ---------------- */
 
 function wsSendText(socket, text) {
@@ -932,9 +1091,11 @@ server.on('upgrade', (req, socket) => {
   const mud = net.createConnection({ host: MUD_HOST, port: MUD_PORT });
   const wsClient = {
     socket,
+    clientIp,
     playerName: null,
     playerLevel: 0,
     roomKey: null,
+    loginSession: null,
     addTimestamps: [],
   };
   wsClients.add(wsClient);
@@ -949,12 +1110,19 @@ server.on('upgrade', (req, socket) => {
       const playerName = data?.vitals?.name;
       const roomKey = data?.room?.key;
       if (playerName) {
-        const wasLoggedIn = Boolean(wsClient.playerName);
-        wsClient.playerName = String(playerName).trim();
-        wsClient.playerLevel = Number(data?.vitals?.level || 0);
+        const cleanName = String(playerName).trim();
+        const level = Number(data?.vitals?.level || 0);
+        const prevName = wsClient.playerName;
+        wsClient.playerName = cleanName;
+        wsClient.playerLevel = level;
         if (roomKey) wsClient.roomKey = String(roomKey).trim().toLowerCase();
-        if (!wasLoggedIn) {
+
+        if (!prevName || prevName.toLowerCase() !== cleanName.toLowerCase()) {
+          startLoginSession(wsClient, cleanName, level);
           wsSendJson(socket, { type: 'suggestions_list', items: suggestionsStore.items });
+        } else if (wsClient.loginSession) {
+          wsClient.loginSession.level = level;
+          wsClient.loginSession.lastSeenAt = new Date().toISOString();
         }
       }
       if (playerName && roomKey) {
@@ -989,6 +1157,7 @@ server.on('upgrade', (req, socket) => {
   });
 
   mud.on('close', () => {
+    endLoginSession(wsClient);
     wsSendJson(socket, { type: 'status', connected: false });
     if (!socket.destroyed) socket.end();
   });
@@ -1059,7 +1228,19 @@ server.on('upgrade', (req, socket) => {
             if (cleanInput) mud.write(cleanInput, 'utf8');
           } else if (msg.type === 'command' && typeof msg.text === 'string' && !mud.destroyed) {
             const cleanCmd = msg.text.replace(/[\r\n\x00\u00ff]/g, ' ').slice(0, 1024);
-            mud.write(cleanCmd + '\r\n', 'utf8');
+            const lastMatch = wsClient.playerLevel >= 12 ? cleanCmd.trim().match(/^last(?:\s+(\S+))?$/i) : null;
+            if (lastMatch) {
+              wsSendJson(socket, { type: 'output', data: formatLastTerminalOutput(lastMatch[1] || '') });
+              wsSendJson(socket, { type: 'last_list', sessions: getSerializedLoginSessions() });
+            } else {
+              mud.write(cleanCmd + '\r\n', 'utf8');
+            }
+          } else if (msg.type === 'last_get') {
+            if (wsClient.playerName && wsClient.playerLevel >= 12) {
+              wsSendJson(socket, { type: 'last_list', sessions: getSerializedLoginSessions() });
+            } else {
+              wsSendJson(socket, { type: 'last_error', error: 'Only Wizards and above can view login history.' });
+            }
           } else if (typeof msg.type === 'string' && msg.type.startsWith('suggestions_')) {
             handleSuggestionMessage(wsClient, msg);
           }
@@ -1071,12 +1252,14 @@ server.on('upgrade', (req, socket) => {
   });
 
   socket.on('close', () => {
+    endLoginSession(wsClient);
     wsClients.delete(wsClient);
     releaseSlot();
     if (!mud.destroyed) mud.end();
   });
 
   socket.on('error', () => {
+    endLoginSession(wsClient);
     wsClients.delete(wsClient);
     releaseSlot();
     if (!mud.destroyed) mud.destroy();
@@ -1090,6 +1273,7 @@ server.listen(HTTP_PORT, WEB_HOST, () => {
 
 for (const sig of ['SIGTERM', 'SIGINT']) {
   process.on(sig, () => {
+    for (const c of wsClients) endLoginSession(c);
     server.close(() => process.exit(0));
     setTimeout(() => process.exit(0), 2000).unref();
   });

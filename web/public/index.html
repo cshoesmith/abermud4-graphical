@@ -35,6 +35,9 @@
             <ul class="users-popout-list" id="usersPopoutList"></ul>
           </div>
         </div>
+        <button type="button" class="stat-pill last-logins-pill" id="btnLastLogins" hidden title="Wizard+: View recent player logins, IP addresses &amp; durations">
+          🕒 Last
+        </button>
       </div>
 
       <div class="topbar-actions">
@@ -472,6 +475,40 @@
       </form>
 
       <div class="suggestions-list" id="suggestionsList"></div>
+    </div>
+  </div>
+
+  <!-- Wizard+ Recent Logins (`last`) Modal -->
+  <div class="modal-backdrop" id="lastModal" hidden>
+    <div class="modal-panel last-modal-panel" role="dialog" aria-modal="true" aria-labelledby="lastModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="lastModalTitle">🕒 Recent Logins (last)</h2>
+          <p class="muted">Wizard+ audit log of player logins, IP addresses, and session durations</p>
+        </div>
+        <div class="help-header-controls">
+          <button type="button" id="btnRefreshLast" class="btn btn-subtle">Refresh</button>
+          <button type="button" id="btnCloseLast" class="btn btn-subtle">Close</button>
+        </div>
+      </div>
+
+      <div class="help-filter-row">
+        <input type="text" id="lastFilterInput" class="help-filter-input" placeholder="Filter by player name or IP address…" autocomplete="off" spellcheck="false" />
+      </div>
+
+      <div class="last-table-wrap" id="lastTableWrap">
+        <table class="last-table" aria-label="Recent player logins">
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th>IP Address</th>
+              <th>Logged In</th>
+              <th>Duration</th>
+            </tr>
+          </thead>
+          <tbody id="lastTableBody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 

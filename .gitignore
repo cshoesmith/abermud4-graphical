@@ -40,6 +40,8 @@ mud/DATA/player/uaf_rand.bak
 mud/DATA/player/map_history.json
 mud/DATA/player/suggestions.json
 mud/DATA/player/suggestions.json.tmp
+mud/DATA/player/login_history.json
+mud/DATA/player/login_history.json.tmp
 mud/DATA/player/auf_rand
 mud/DATA/player/u
 mud/DATA/player/u1

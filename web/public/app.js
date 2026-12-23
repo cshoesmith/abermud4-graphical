@@ -49,6 +49,7 @@ const state = {
   suggestionsOpenReplyId: null,
   suggestionsConfirmDeleteId: null,
   suggestionsConfirmTimer: null,
+  lastSessions: [],
   messages: [], // Session message store: [{ id, time, sender, recipient, text, kind, remote, unread }]
   nextMessageId: 1,
   actorBubbles: new Map(), // lowercase sender -> { sender, text, kind, createdAt, expiresAt }
@@ -220,6 +221,12 @@ const el = {
   suggBody: document.getElementById('suggBody'),
   btnCancelSuggestion: document.getElementById('btnCancelSuggestion'),
   suggestionsList: document.getElementById('suggestionsList'),
+  btnLastLogins: document.getElementById('btnLastLogins'),
+  lastModal: document.getElementById('lastModal'),
+  btnRefreshLast: document.getElementById('btnRefreshLast'),
+  btnCloseLast: document.getElementById('btnCloseLast'),
+  lastFilterInput: document.getElementById('lastFilterInput'),
+  lastTableBody: document.getElementById('lastTableBody'),
   // Explored Per-Zone Game Map Modal
   zoneMapModal: document.getElementById('zoneMapModal'),
   btnCloseZoneMap: document.getElementById('btnCloseZoneMap'),
@@ -346,9 +353,12 @@ function setInGameMode(active) {
     state.activeUsers = [];
     state.messages = [];
     state.suggestions = [];
+    state.lastSessions = [];
     state.actorBubbles.clear();
     if (el.msgToastStack) el.msgToastStack.innerHTML = '';
+    if (el.btnLastLogins) el.btnLastLogins.hidden = true;
     closeSuggestionsModal();
+    closeLastModal();
     renderSuggestionsBadge();
     renderActiveUsers();
     renderMessagesBadge();
@@ -420,6 +430,7 @@ function handleGmcp(data) {
     if (el.btnMessages) el.btnMessages.hidden = !state.inGame;
     if (el.btnHelp) el.btnHelp.hidden = !state.inGame;
     if (el.btnWizHelp) el.btnWizHelp.hidden = !(state.inGame && isWizard());
+    if (el.btnLastLogins) el.btnLastLogins.hidden = !(state.inGame && isWizard());
     if (el.btnMaskDebug) el.btnMaskDebug.hidden = !canMask;
     if (!canMask && state.maskDebugOpen) toggleMaskDebug(false);
 
@@ -3171,6 +3182,11 @@ function connect() {
           state.suggestionsConfirmDeleteId = null;
           showSuggestionsFeedback('Entry deleted.', false);
         }
+      } else if (msg.type === 'last_list' && Array.isArray(msg.sessions)) {
+        state.lastSessions = msg.sessions;
+        if (el.lastModal && !el.lastModal.hidden) {
+          renderLastTable();
+        }
       } else if (msg.type === 'status') {
         if (msg.connected) {
           setConnStatus(true, `Game server UP (${msg.host}:${msg.port})`);
@@ -4641,7 +4657,114 @@ document.addEventListener('keydown', (ev) => {
     closeSuggestionsModal();
     el.cmdInput?.focus();
   }
+  if (ev.key === 'Escape' && el.lastModal && !el.lastModal.hidden) {
+    closeLastModal();
+    el.cmdInput?.focus();
+  }
 });
+
+/* ---------------- Wizard+ Recent Logins (`last`) Modal ---------------- */
+
+function formatSessionDuration(ms) {
+  const totalSec = Math.max(0, Math.floor(Number(ms || 0) / 1000));
+  const days = Math.floor(totalSec / 86400);
+  const hrs = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  if (days > 0) return `${days}d ${hrs}h ${mins}m`;
+  if (hrs > 0) return `${hrs}h ${mins}m`;
+  if (mins > 0) return `${mins}m ${secs}s`;
+  return `${secs}s`;
+}
+
+function renderLastTable() {
+  if (!el.lastTableBody) return;
+  const query = (el.lastFilterInput?.value || '').trim().toLowerCase();
+  const rows = (state.lastSessions || []).filter((s) => {
+    if (!query) return true;
+    return (
+      String(s.name || '').toLowerCase().includes(query) ||
+      String(s.ip || '').toLowerCase().includes(query)
+    );
+  });
+
+  if (!rows.length) {
+    el.lastTableBody.innerHTML =
+      '<tr><td colspan="4" class="last-empty-cell">No matching login records yet.</td></tr>';
+    return;
+  }
+
+  el.lastTableBody.innerHTML = rows
+    .map((s) => {
+      const pStyle = getPlayerLevelStyle(Number(s.level || 0));
+      const when = formatSuggestionDate(s.loginAt);
+      const durText = formatSessionDuration(s.durationMs);
+      const durHtml = s.active
+        ? `<span class="last-active-badge"><span class="last-active-dot" aria-hidden="true"></span>Online · ${escapeXml(durText)}</span>`
+        : escapeXml(durText);
+      return `
+        <tr>
+          <td>
+            <span class="last-player-name" style="color:${pStyle.stroke}">${escapeXml(s.name || 'Unknown')}</span>
+            <span class="last-player-lvl">Lv ${escapeXml(String(s.level ?? 0))}</span>
+          </td>
+          <td class="last-ip-cell">${escapeXml(s.ip || 'unknown')}</td>
+          <td class="last-time-cell">${escapeXml(when)}</td>
+          <td class="last-dur-cell">${durHtml}</td>
+        </tr>
+      `;
+    })
+    .join('');
+}
+
+function openLastModal() {
+  if (!el.lastModal || !state.inGame || !isWizard()) return;
+  closeUsersPopout();
+  closeMessagesPopout();
+  closeHelpModal();
+  closeSuggestionsModal();
+  hidePopover();
+  if (el.lastFilterInput) el.lastFilterInput.value = '';
+  el.lastModal.hidden = false;
+  if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+    state.ws.send(JSON.stringify({ type: 'last_get' }));
+  }
+  renderLastTable();
+  el.lastFilterInput?.focus();
+}
+
+function closeLastModal() {
+  if (!el.lastModal) return;
+  el.lastModal.hidden = true;
+}
+
+if (el.btnLastLogins) {
+  el.btnLastLogins.addEventListener('click', openLastModal);
+}
+if (el.btnRefreshLast) {
+  el.btnRefreshLast.addEventListener('click', () => {
+    if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+      state.ws.send(JSON.stringify({ type: 'last_get' }));
+    }
+  });
+}
+if (el.btnCloseLast) {
+  el.btnCloseLast.addEventListener('click', () => {
+    closeLastModal();
+    el.cmdInput?.focus();
+  });
+}
+if (el.lastModal) {
+  el.lastModal.addEventListener('click', (ev) => {
+    if (ev.target === el.lastModal) {
+      closeLastModal();
+      el.cmdInput?.focus();
+    }
+  });
+}
+if (el.lastFilterInput) {
+  el.lastFilterInput.addEventListener('input', () => renderLastTable());
+}
 
 /* ---------------- Boot ---------------- */
 
